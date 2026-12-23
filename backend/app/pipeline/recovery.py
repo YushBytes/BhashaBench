@@ -64,8 +64,8 @@ PROTECTED_RUN_IDS: frozenset[uuid.UUID] = frozenset(
 )
 """Historical runs recovery must never select or update.
 
-Both are `offline_simulation` runs left `running` by the defect Phase 0 fixed
-(docs/COMPETITION_READINESS_REPORT.md, section 6.5), and they are preserved
+Both are `offline_simulation` runs left `running` by the defect Phase 0 fixed,
+and they are preserved
 exactly as stored as the record of it. Full ids, matched exactly: a prefix
 match could one day catch an unrelated run. There is deliberately no flag to
 override this - closing either is a code change, reviewed as one.

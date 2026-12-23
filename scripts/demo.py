@@ -17,7 +17,7 @@ no Gnani request is made and no credit is consumed. Setting
 that - deliberately, and not by running this.
 
 Requires the backend to be running and `PIPELINE_FIXTURE_AUDIO_PATH` to be set
-for `run`; see docs/COMPETITION_DEMO_SCRIPT.md.
+for `run`; `docker-compose.local.yml` does both.
 
 Every route but health is private (Phase 14), so it signs in first with
 `BHASHABENCH_EMAIL` and `BHASHABENCH_PASSWORD` from the environment - never
@@ -221,7 +221,7 @@ def run(api: str) -> None:
 
     print()
     print("--- read it in the workspace ----------------------------------")
-    print(f"  http://localhost:3000/app/runs/{run_id}")
+    print(f"  http://localhost:8000/api/v1/test-runs/{run_id}/report")
     print()
     print("Note: the speech and transcription providers are the offline fakes,")
     print("so the bot transcript is scripted stub output and no recognition")
