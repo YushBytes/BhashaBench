@@ -25,7 +25,7 @@ from app.services.errors import ConflictError, NotFoundError
 from app.services.scenario_loader import spec_from_yaml, spec_to_yaml
 
 
-def _spec_to_columns(spec: ScenarioSpec) -> dict[str, object]:
+def columns_of(spec: ScenarioSpec) -> dict[str, object]:
     """Project a spec onto the scenario's own columns.
 
     `name`, `description` and `language` are duplicated out of the JSONB
@@ -62,7 +62,7 @@ def create_scenario(session: Session, *, suite_id: uuid.UUID, content: str) -> S
     if scenario_repo.get_by_name_in_suite(session, suite_id, spec.name) is not None:
         raise ConflictError(f"a scenario named '{spec.name}' already exists in this suite")
 
-    scenario = Scenario(suite_id=suite_id, **_spec_to_columns(spec))
+    scenario = Scenario(suite_id=suite_id, **columns_of(spec))
     try:
         scenario_repo.add(session, scenario)
     except IntegrityError as exc:
@@ -120,7 +120,7 @@ def replace_scenario(session: Session, scenario_id: uuid.UUID, *, content: str) 
         if clash is not None and clash.id != scenario.id:
             raise ConflictError(f"a scenario named '{spec.name}' already exists in this suite")
 
-    for column, value in _spec_to_columns(spec).items():
+    for column, value in columns_of(spec).items():
         setattr(scenario, column, value)
 
     try:
@@ -288,7 +288,7 @@ def copy_scenario(
 
     name = _resolve_target_name(session, target_suite_id=target_suite_id, desired_name=spec.name)
 
-    copy = Scenario(suite_id=target_suite_id, **_spec_to_columns(spec))
+    copy = Scenario(suite_id=target_suite_id, **columns_of(spec))
     try:
         scenario_repo.add(session, copy)
     except IntegrityError as exc:
@@ -338,7 +338,7 @@ def move_scenario(
         # Keep the stored document in step with the column, so the spec's own
         # `name` never disagrees with the row it lives on.
         spec = ScenarioSpec.model_validate(scenario.spec).model_copy(update={"name": new_name})
-        for column, value in _spec_to_columns(spec).items():
+        for column, value in columns_of(spec).items():
             setattr(scenario, column, value)
 
     scenario.suite_id = target_suite_id
@@ -431,7 +431,7 @@ def import_bundle(
         )
 
     for spec in importable:
-        session.add(Scenario(suite_id=suite_id, **_spec_to_columns(spec)))
+        session.add(Scenario(suite_id=suite_id, **columns_of(spec)))
 
     try:
         session.flush()

@@ -22,6 +22,7 @@ from sqlalchemy import func, select
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.router import api_router
+from app.api.v1.test_runs import BackgroundExecutor
 from app.caller.errors import (
     CallerConfigurationError,
     CallerError,
@@ -39,6 +40,7 @@ from app.core.metrics import Metrics
 from app.core.security import UNLIMITED_PATHS, SlidingWindowLimiter, client_key, security_headers
 from app.db.session import get_session_factory, session_scope
 from app.models.test_run import TestRun
+from app.pipeline.bot_test_runner import bot_test_runner
 from app.pipeline.errors import (
     AudioValidationError,
     BotAdapterError,
@@ -469,10 +471,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         threshold_seconds=settings.pipeline_run_timeout_seconds + 60,
     )
     recovery_loop.start()
+    # Unfinished bot tests (a restart, a full process) are picked up here.
+    bot_test_runner().start(
+        BackgroundExecutor(settings), sweep=settings.pipeline_recovery_interval_seconds > 0
+    )
     try:
         yield
     finally:
         await recovery_loop.stop()
+        await bot_test_runner().stop()
         await run_worker().drain()
     logger.info("Shutting down %s after %.1fs", settings.app_name, uptime_seconds())
 

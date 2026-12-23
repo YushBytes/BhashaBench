@@ -8,6 +8,7 @@ missing from this list silently disappears from migrations.
 
 from app.db.base import Base
 from app.models.bot_integration import BotIntegration, CheckStatus, IntegrationProtocol
+from app.models.bot_test import BotTest, BotTestStatus
 from app.models.call_session import CallSession, CallStatus
 from app.models.conversation_turn import ConversationTurn, Speaker
 from app.models.evaluation import RunEvaluation, TranscriptReference, Verdict
@@ -21,6 +22,8 @@ __all__ = [
     "AuthSession",
     "Base",
     "BotIntegration",
+    "BotTest",
+    "BotTestStatus",
     "CallSession",
     "CallStatus",
     "CheckStatus",

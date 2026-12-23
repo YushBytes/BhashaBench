@@ -473,6 +473,7 @@ class TestPersistence:
             "workspace_memberships",
             "projects",
             "bot_integrations",
+            "bot_tests",
         }
         tables = set(inspect(db_session.get_bind()).get_table_names())
         assert announced <= tables

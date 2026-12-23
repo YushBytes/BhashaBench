@@ -67,6 +67,14 @@ class TestRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
     )
 
+    # Set when the run is one conversation of an automatic bot test.
+    bot_test_id: Mapped[uuid.UUID | None] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("bot_tests.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
     status: Mapped[RunStatus] = mapped_column(
         # `native_enum=False` stores a VARCHAR instead of a PostgreSQL ENUM
         # type: a Postgres enum cannot have a value removed and needs DDL to

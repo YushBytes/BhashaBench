@@ -1,0 +1,384 @@
+"""Automatic bot tests ("Test my bot"): the pack, the runner, the findings.
+
+The end-to-end tests drive the real routes, runner, engine and evaluator
+against the reference bot on a loopback socket, answering from
+`reference_bot/appointment.json` - a booking bot with one real flaw: it does
+not understand a caller who never says "appointment".
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.api.v1.test_runs import _adapter_spec, get_background_executor, get_engine_factory
+from app.core.config import Settings
+from app.evaluation.findings import CaseResult, CaseStatus, changes, findings, typical_and_slowest
+from app.models import BotTest, BotTestStatus, Project
+from app.models import TestRun as RunModel
+from app.models.test_run import RunStatus
+from app.pipeline.bot_test_runner import bot_test_runner
+from app.pipeline.concurrency import get_run_slots
+from app.pipeline.errors import RunCapacityExhaustedError
+from app.repositories import bot_tests as repo
+from app.repositories import pipeline_runs
+from app.services.test_packs import packs
+from reference_bot.app import BotConfig, create_app
+from reference_bot.responder import load_path
+from tests.conftest import default_tenant
+from tests.socket_server import serve, unused_port
+from tests.test_background_runs import _Borrowed
+
+API = "/api/v1"
+TOKEN = "appointment-reference-bot-token-01"
+SCRIPT = Path(__file__).parents[1] / "reference_bot" / "appointment.json"
+
+
+@pytest.fixture
+def settings(settings: Settings) -> Settings:
+    return settings.model_copy(update={"bot_http_allow_loopback": True})
+
+
+@pytest.fixture(scope="module")
+def bot_url() -> Iterator[str]:
+    with serve(create_app(BotConfig(token=TOKEN, script=load_path(str(SCRIPT))))) as url:
+        yield url
+
+
+class _Executor:
+    """The production executor, bound to the test's rolled-back session."""
+
+    def __init__(self, session: Session, settings: Settings) -> None:
+        self._session = session
+        self._settings = settings
+        self.session_factory = lambda: _Borrowed(session)
+        self.executed: list[uuid.UUID] = []
+        self.error: Exception | None = None
+
+    async def execute(self, run_id: uuid.UUID) -> None:
+        if self.error is not None:
+            error, self.error = self.error, None
+            raise error
+        self.executed.append(run_id)
+        run = pipeline_runs.get_run(self._session, run_id)
+        assert run is not None
+        built = get_engine_factory(self._settings, self._session)(
+            _adapter_spec(pipeline_runs.pipeline_metadata_of(run))
+        )
+        await next(built).run_to_completion(run_id)
+        self._session.commit()
+
+
+@pytest.fixture
+def executor(
+    test_app: FastAPI, api_client: TestClient, db_session: Session, settings: Settings
+) -> _Executor:
+    made = _Executor(db_session, settings)
+    test_app.dependency_overrides[get_background_executor] = lambda: made
+    return made
+
+
+@pytest.fixture
+def project(api_client: TestClient, db_session: Session) -> Project:
+    return default_tenant(db_session)[2]
+
+
+def _connect(client: TestClient, project: Project, url: str, **body: Any) -> str:
+    response = client.post(
+        f"{API}/projects/{project.id}/bot-integrations",
+        json={"name": "Clinic bot", "protocol": "http", "url": url, "token": TOKEN, **body},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["id"]
+
+
+def _start(client: TestClient, bot: str, *languages: str) -> Any:
+    return client.post(
+        f"{API}/bot-integrations/{bot}/tests", json={"languages": list(languages or ["en-IN"])}
+    )
+
+
+def _finish(client: TestClient, test_id: str) -> dict[str, Any]:
+    client.portal.call(bot_test_runner().drain)  # type: ignore[attr-defined]
+    return client.get(f"{API}/bot-tests/{test_id}").json()
+
+
+class TestThePack:
+    def test_every_case_exists_in_every_language_with_the_same_facts(self) -> None:
+        pack = packs()["appointment"]
+        assert set(pack.specs) == {(c.key, lang) for c in pack.cases for lang in pack.languages}
+        for case in pack.cases:
+            facts = [set(pack.specs[case.key, lang].known_facts) for lang in pack.languages]
+            assert facts[0] == facts[1], case.key
+
+    def test_the_catalogue_names_what_each_conversation_checks(
+        self, api_client: TestClient
+    ) -> None:
+        (pack,) = api_client.get(f"{API}/test-packs").json()
+        assert pack["languages"] == ["en-IN", "hi-IN"]
+        assert len(pack["cases"]) == 5
+        assert all(c["question"].endswith("?") for c in pack["cases"])
+
+
+class TestTestMyBot:
+    def test_one_request_runs_every_conversation_and_reports_the_real_flaw(
+        self, api_client: TestClient, executor: _Executor, project: Project, bot_url: str
+    ) -> None:
+        bot = _connect(api_client, project, bot_url)
+        started = _start(api_client, bot, "hi-IN", "en-IN")
+        assert started.status_code == 202, started.text
+        assert started.json()["status"] == "running"
+        assert started.json()["total"] == 10
+
+        done = _finish(api_client, started.json()["id"])
+        assert done["status"] == "completed"
+        assert (done["passed"], done["failed"], done["unjudged"]) == (8, 2, 0)
+        failed = [c for c in done["cases"] if c["status"] == "failed"]
+        assert {c["case"] for c in failed} == {"vague"}
+        assert {c["language"] for c in failed} == {"en-IN", "hi-IN"}
+
+        (problem,) = [f for f in done["findings"] if f["severity"] == "problem"]
+        assert problem["kind"] == "no_progress"
+        assert problem["title"] == failed[0]["reason"] == "Did not understand the caller"
+        assert set(problem["run_ids"]) == {c["run_id"] for c in failed}
+        assert done["reply_time"]["replies"] > 20
+        assert done["changes"] is None
+        assert any("Hindi" in line for line in done["not_checked"])
+
+        turns = api_client.get(f"{API}/test-runs/{failed[0]['run_id']}/turns").json()["turns"]
+        assert "please repeat" in turns[1]["text"]
+
+    def test_testing_again_reports_what_changed(
+        self,
+        api_client: TestClient,
+        executor: _Executor,
+        project: Project,
+        bot_url: str,
+        db_session: Session,
+    ) -> None:
+        bot = _connect(api_client, project, bot_url)
+        first = _finish(api_client, _start(api_client, bot).json()["id"])
+        # The same bot, except that last time "simple" failed and "vague" passed.
+        from app.models import RunEvaluation, Verdict
+
+        flip = {"simple": Verdict.FAIL, "vague": Verdict.PASS}
+        for case in first["cases"]:
+            if case["case"] in flip:
+                row = (
+                    db_session.query(RunEvaluation)
+                    .filter_by(test_run_id=uuid.UUID(case["run_id"]))
+                    .one()
+                )
+                row.verdict = flip[case["case"]]
+        # One rolled-back transaction shares one now(); order them by hand.
+        earlier = db_session.get(BotTest, uuid.UUID(first["id"]))
+        assert earlier is not None and earlier.finished_at is not None
+        earlier.created_at = earlier.finished_at.replace(year=2025)
+        db_session.flush()
+
+        second = _finish(api_client, _start(api_client, bot).json()["id"])
+        names = {c["run_id"]: c["case"] for c in second["cases"]}
+        assert second["changes"]["previous_test_id"] == first["id"]
+        assert [names[r] for r in second["changes"]["fixed"]] == ["simple"]
+        assert [names[r] for r in second["changes"]["broken"]] == ["vague"]
+
+        path = f"{API}/projects/{project.id}/bot-tests"
+        assert [t["id"] for t in api_client.get(path).json()] == [second["id"], first["id"]]
+        assert [t["id"] for t in api_client.get(path, params={"latest": True}).json()] == [
+            second["id"]
+        ]
+
+    @pytest.mark.parametrize(
+        ("change", "words"),
+        [({"token": "a-wrong-token-0123456789"}, "API key"), ({"url": None}, "nothing answered")],
+    )
+    def test_a_bot_that_cannot_be_reached_is_one_message_and_no_test(
+        self,
+        api_client: TestClient,
+        executor: _Executor,
+        project: Project,
+        bot_url: str,
+        change: dict[str, Any],
+        words: str,
+    ) -> None:
+        body = {"url": bot_url, **change}
+        url = body.pop("url") or f"http://127.0.0.1:{unused_port()}"
+        bot = _connect(api_client, project, url, **body)
+        refused = _start(api_client, bot)
+        assert refused.status_code == 409, refused.text
+        assert words in refused.json()["error"]["message"]
+        assert api_client.get(f"{API}/projects/{project.id}/bot-tests").json() == []
+        assert api_client.get(f"{API}/bot-integrations/{bot}").json()["check_status"] == "failed"
+
+    def test_a_voice_bot_and_an_unknown_language_are_refused_plainly(
+        self, api_client: TestClient, executor: _Executor, project: Project, bot_url: str
+    ) -> None:
+        voice = _connect(api_client, project, "ws://127.0.0.1:9", protocol="ws_voice", name="v")
+        assert "text bots only" in _start(api_client, voice).json()["error"]["message"]
+        bot = _connect(api_client, project, bot_url)
+        assert _start(api_client, bot, "ta-IN").status_code == 422
+        assert (
+            api_client.post(
+                f"{API}/bot-integrations/{bot}/tests",
+                json={"pack": "nope", "languages": ["en-IN"]},
+            ).status_code
+            == 404
+        )
+
+
+class TestTheRunner:
+    @pytest.fixture
+    def waiting(
+        self,
+        api_client: TestClient,
+        executor: _Executor,
+        project: Project,
+        bot_url: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> dict[str, Any]:
+        """A created test that no process has started."""
+        monkeypatch.setattr(bot_test_runner(), "submit", lambda *_: None)
+        started = _start(api_client, _connect(api_client, project, bot_url))
+        assert started.status_code == 202, started.text
+        monkeypatch.undo()
+        return started.json()
+
+    def _resume(self, client: TestClient, executor: _Executor) -> None:
+        client.portal.call(bot_test_runner().resume, executor)  # type: ignore[attr-defined]
+
+    def test_a_restart_carries_on_and_never_blames_the_bot_for_the_interruption(
+        self,
+        api_client: TestClient,
+        executor: _Executor,
+        waiting: dict[str, Any],
+        db_session: Session,
+    ) -> None:
+        interrupted = db_session.get(RunModel, uuid.UUID(waiting["cases"][0]["run_id"]))
+        assert interrupted is not None
+        interrupted.status = RunStatus.RUNNING
+        db_session.flush()
+        self._resume(api_client, executor)
+        done = _finish(api_client, waiting["id"])
+        assert done["status"] == "completed"
+        assert done["cases"][0]["status"] == "unjudged"
+        assert (done["passed"], done["failed"], done["unjudged"]) == (3, 1, 1)
+        assert interrupted.id not in executor.executed
+
+    def test_a_full_server_makes_it_wait_not_fail(
+        self,
+        api_client: TestClient,
+        executor: _Executor,
+        waiting: dict[str, Any],
+        settings: Settings,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr("app.pipeline.bot_test_runner.SLOT_WAIT_SECONDS", 0.0)
+        executor.error = RunCapacityExhaustedError("every slot is taken")
+        self._resume(api_client, executor)
+        done = _finish(api_client, waiting["id"])
+        assert done["unjudged"] == 0 and done["passed"] == 4
+        assert get_run_slots(settings) is not None
+
+    def test_a_crash_costs_one_conversation_not_the_test(
+        self, api_client: TestClient, executor: _Executor, waiting: dict[str, Any]
+    ) -> None:
+        executor.error = RuntimeError("boom")
+        self._resume(api_client, executor)
+        done = _finish(api_client, waiting["id"])
+        assert done["status"] == "completed"
+        assert (done["passed"], done["failed"], done["unjudged"]) == (3, 1, 1)
+
+    def test_stopping_keeps_the_bot_and_ends_every_conversation(
+        self, api_client: TestClient, executor: _Executor, waiting: dict[str, Any]
+    ) -> None:
+        bot = f"{API}/bot-integrations/{waiting['integration_id']}"
+        assert api_client.post(f"{bot}/tests", json={"languages": ["en-IN"]}).status_code == 409
+        assert api_client.delete(bot).status_code == 409
+        assert api_client.patch(bot, json={"token": "another-token-0123456789"}).status_code == 409
+
+        stopped = api_client.post(f"{API}/bot-tests/{waiting['id']}/cancel")
+        assert stopped.status_code == 200, stopped.text
+        assert stopped.json()["status"] == "cancelled"
+        assert stopped.json()["unjudged"] == 5
+        assert api_client.post(f"{API}/bot-tests/{waiting['id']}/cancel").status_code == 409
+        self._resume(api_client, executor)
+        assert _finish(api_client, waiting["id"])["status"] == "cancelled"
+        assert executor.executed == []
+
+        assert api_client.delete(bot).status_code == 204
+        kept = api_client.get(f"{API}/bot-tests/{waiting['id']}").json()
+        assert kept["integration_id"] is None and kept["bot_name"] == "Clinic bot"
+
+    def test_only_unfinished_tests_are_resumed(
+        self, db_session: Session, waiting: dict[str, Any]
+    ) -> None:
+        assert repo.unfinished_ids(db_session) == [uuid.UUID(waiting["id"])]
+        test = db_session.get(BotTest, uuid.UUID(waiting["id"]))
+        assert test is not None and test.status is BotTestStatus.RUNNING
+
+
+def _case(status: CaseStatus, outcome: str | None = None, **more: Any) -> CaseResult:
+    return CaseResult(
+        run_id=uuid.uuid4(),
+        title="t",
+        question="q",
+        status=status,
+        outcome=outcome,
+        **{"case": "simple", "language": "en-IN", **more},
+    )
+
+
+class TestFindings:
+    def test_problems_come_first_and_the_most_common_leads(self) -> None:
+        cases = [
+            _case(CaseStatus.UNJUDGED, "abandoned"),
+            _case(CaseStatus.PASSED, "goal_achieved", latencies_ms=(100.0, 3000.1)),
+            _case(CaseStatus.FAILED, "bot_refused"),
+            _case(CaseStatus.FAILED, "no_progress"),
+            _case(CaseStatus.FAILED, "no_progress"),
+        ]
+        assert [(f.severity, f.kind, len(f.run_ids)) for f in findings(cases)] == [
+            ("problem", "no_progress", 2),
+            ("problem", "bot_refused", 1),
+            ("warning", "slow_reply", 1),
+            ("unjudged", "abandoned", 1),
+        ]
+
+    def test_an_unjudged_conversation_is_never_evidence_about_the_bot(self) -> None:
+        broken = _case(
+            CaseStatus.UNJUDGED, "provider_error", empty_replies=2, latencies_ms=(9000.0,)
+        )
+        assert [f.severity for f in findings([broken])] == ["unjudged"]
+
+    def test_caller_signals_become_warnings(self) -> None:
+        case = _case(
+            CaseStatus.PASSED,
+            "goal_achieved",
+            empty_replies=1,
+            caller_rules=frozenset({"bot.wrong_fact", "bot.misheard", "bot.asked_again"}),
+        )
+        assert {f.kind for f in findings([case])} == {
+            "wrong_detail", "empty_reply", "asked_to_repeat", "asked_again",
+        }  # fmt: skip
+
+    def test_a_clean_test_finds_nothing(self) -> None:
+        assert findings([_case(CaseStatus.PASSED, "goal_achieved", latencies_ms=(3000.0,))]) == []
+
+    def test_reply_times(self) -> None:
+        assert typical_and_slowest([_case(CaseStatus.PASSED)]) is None
+        cases = [_case(CaseStatus.PASSED, latencies_ms=(1.0, 9.0)), _case(CaseStatus.FAILED,
+                 latencies_ms=(2.0, 3.0))]  # fmt: skip
+        assert typical_and_slowest(cases) == (2.0, 9.0, 4)
+
+    def test_a_change_needs_a_result_both_times(self) -> None:
+        now = [_case(CaseStatus.PASSED), _case(CaseStatus.PASSED, language="hi-IN")]
+        before = [_case(CaseStatus.UNJUDGED), _case(CaseStatus.FAILED, language="hi-IN")]
+        fixed, broken = changes(now, before)
+        assert (fixed, broken) == ([now[1]], [])

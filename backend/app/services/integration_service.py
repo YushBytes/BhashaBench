@@ -37,6 +37,7 @@ from app.pipeline.bots.probe import ProbeResult, probe
 from app.pipeline.bots.protocol import BotAdapter
 from app.pipeline.bots.registry import build_integration_adapter, integration_policy
 from app.repositories import bot_integrations as repo
+from app.repositories import bot_tests as bot_test_repo
 from app.services import access_service
 from app.services.auth_service import Principal
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
@@ -224,6 +225,7 @@ def update(
     if default_language is not None:
         integration.default_language = _language(default_language)
     if changed_target:
+        _refuse_while_testing(session, integration)
         # A check proved the *old* URL and token. It proves nothing about these.
         integration.check_status = CheckStatus.UNVERIFIED
         integration.last_check = None
@@ -235,7 +237,14 @@ def update(
 
 def delete(session: Session, principal: Principal, integration_id: uuid.UUID) -> None:
     integration = _get_for(session, principal, integration_id, Permission.DELETE)
+    _refuse_while_testing(session, integration)
     repo.delete(session, integration)
+
+
+def _refuse_while_testing(session: Session, integration: BotIntegration) -> None:
+    """The rest of a running test would fail for a reason that is not the bot's."""
+    if bot_test_repo.is_running(session, integration.id):
+        raise ConflictError(f"'{integration.name}' is being tested; stop the test first")
 
 
 def _token(integration: BotIntegration, settings: Settings) -> SecretStr:
