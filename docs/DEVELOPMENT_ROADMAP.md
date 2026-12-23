@@ -62,7 +62,7 @@ remain in the Git history.) Use this table to translate.
 | 8 | Telephony Integration | 🟡 Partial — provider abstraction, guardrails, signed webhooks and a mocked provider; no real call placed or authorised |
 | 9 | Real-Time Conversation Engine | ✅ Complete (streaming turn-taking and recovery verified against the reference bot; STT/TTS still per utterance; energy VAD) |
 | 10 | Recording & Transcription | ✅ Complete (local filesystem storage; recordings assembled from turn audio, not captured live) |
-| 11 | Evaluation & Judge Engine | ✅ Complete (deterministic; LLM judge offline-only, not validated against human labels) |
+| 11 | Evaluation & Judge Engine | ✅ Complete (deterministic; LLM judge only as an opinion from a local model, not validated against human labels) |
 | 12 | Reporting & Analytics Backend | ✅ Complete (comparison, regression, aggregates, export; signed artefact URLs moved to Phase 10; no PDF) |
 | 13 | Frontend Dashboard | ✅ Complete (rebuilt 2026-12-24 as 8 pages around "Test my bot"; the earlier workspace, authoring and analytics screens were removed and remain in the API) |
 | 14 | CI/CD & Safety | ✅ Complete (auth, tenancy, rate limits, headers, dependency and secret scanning, regression gate; no nightly run) |
@@ -796,7 +796,8 @@ reproducible pass/fail with per-criterion reasoning (`POST
 are computed against reviewed references recorded per bot turn. Methodology:
 `docs/EVALUATION.md`.
 
-**Not delivered, and not claimed:** a live LLM judge (the interface and its
+**Not delivered, and not claimed:** a validated LLM judge (since 2026-12-24 a local
+model gives opinions on request; before that the interface and its
 validation exist and are tested with the scripted client; no model has judged
 anything, because live calls are not authorised) and agreement checks against
 a human-labelled set (none exists). Latency is the HTTP exchange only;

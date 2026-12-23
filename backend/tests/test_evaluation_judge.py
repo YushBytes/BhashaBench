@@ -89,7 +89,7 @@ class TestJudging:
         assert result.status == "judged"
         out = result.as_dict()
         assert out["supplementary"] is True
-        assert (out["rubric_version"], out["prompt_version"]) == ("1", "bb-judge-prompt-1")
+        assert (out["rubric_version"], out["prompt_version"]) == ("1", "bb-judge-prompt-2")
         assert client.requests[0].temperature == 0.0
         assert client.requests[0].response_schema is not None
 

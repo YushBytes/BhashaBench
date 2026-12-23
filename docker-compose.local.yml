@@ -104,6 +104,9 @@ services:
       TRANSCRIPTION_PROVIDER: fake
       SPEECH_PROVIDER: fake
       CALLER_PROVIDER: deterministic
+      # Free AI opinions, if Ollama is installed on this computer.
+      OPINION_OLLAMA_URL: ${OPINION_OLLAMA_URL-http://host.docker.internal:11434}
+      OPINION_MODEL: ${OPINION_MODEL:-qwen3.5:4b}
       TELEPHONY_PROVIDER: mock
       # Artefacts (turn audio, recordings) on the `artefacts` volume.
       CALLER_AUDIO_STORAGE_DIR: /storage
@@ -122,6 +125,8 @@ services:
       BOT_HTTP_ALLOWED_HOSTS: reference-bot
       BOT_HTTP_ALLOW_PRIVATE: "true"
       BOT_HTTP_ALLOW_PLAIN_PRIVATE: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - artefacts:/storage
     ports:

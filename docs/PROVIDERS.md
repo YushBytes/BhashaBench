@@ -82,6 +82,16 @@ not produce it. Reviewed phrase tables exist for `ta-IN`, `hi-IN` and `en-IN`;
 `caller_phrase_review: unreviewed`. A scenario in any other catalogue language
 is refused rather than answered in English.
 
+### AI opinion — Ollama, on this machine
+
+`app/caller/llm/clients/ollama.py`, from [docs.ollama.com/api/chat](https://docs.ollama.com/api/chat)
+and [docs.ollama.com/cloud/models](https://docs.ollama.com/cloud/models), read
+2026-12-24. **Verified live** against Ollama 0.40.22 with `qwen3.5:4b`, which
+costs nothing. Gaps: the documentation has no table of error statuses, so a
+refusal is reported in Ollama's own words; and `think: false` is documented but
+`qwen3-vl:2b` ignored it and spent its whole answer thinking, so that model does
+not work here.
+
 ### Caller — Sarvam language model (Phase 6)
 
 **No live call has been made, and none is authorised.** Everything below was

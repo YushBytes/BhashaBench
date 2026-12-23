@@ -687,6 +687,7 @@ class TestOpenApiSurface:
             "/api/v1/test-runs/bot-adapters/available",
             # Phase 11: evaluation.
             "/api/v1/test-runs/{run_id}/evaluations",
+            "/api/v1/test-runs/{run_id}/opinion",
             "/api/v1/test-runs/{run_id}/turns/{turn_index}/reference",
             "/api/v1/evaluation/metrics",
             "/api/v1/evaluation/error-rate",

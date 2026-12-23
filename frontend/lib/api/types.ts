@@ -188,3 +188,11 @@ export interface RunTurns {
   run_id: string;
   turns: RunTurn[];
 }
+
+/** `off`: this server has no local AI model. Never part of a result. */
+export interface Opinion {
+  status: "off" | "none" | "reading" | "done" | "failed";
+  model: string | null;
+  problem: string | null;
+  judgements: { question: string; answer: "pass" | "fail" | "uncertain"; reason: string; turns: number[] }[];
+}

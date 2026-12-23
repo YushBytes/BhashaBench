@@ -1,6 +1,6 @@
 # API reference
 
-The API exposes **74 paths and 94 HTTP operations**, plus one WebSocket route
+The API exposes **75 paths and 96 HTTP operations**, plus one WebSocket route
 that OpenAPI 3.1 cannot describe (`/api/v1/transcription/stream`), which is
 counted separately.
 
@@ -146,6 +146,7 @@ Every route below needs a session; a suite in a workspace you are not in is
 | `GET` | `/api/v1/test-runs/bot-adapters/available` | Bot adapters with their capabilities and whether each is configured, plus the execution modes a run may use |
 | `POST` | `/api/v1/test-runs/{id}/evaluations` | Evaluates the run from its stored evidence and appends the result: a `pass` / `fail` / `undetermined` verdict with per-criterion reasons, and every metric with its working. See [docs/EVALUATION.md](EVALUATION.md) |
 | `GET` | `/api/v1/test-runs/{id}/evaluations` | Every evaluation of the run, newest first |
+| `GET` / `POST` | `/api/v1/test-runs/{id}/opinion` | What a local AI model thinks of a finished conversation: `off`, `none`, `reading`, `done` or `failed` / ask it (202, member or above). Never part of a result |
 | `POST` | `/api/v1/test-runs/{id}/turns/{turn_index}/reference` | Records a reviewed reference transcript for a bot turn - the ground truth WER and CER need. Append-only; 409 for a caller turn |
 | `GET` | `/api/v1/test-runs/{id}/turns/{turn_index}/reference` | A bot turn's references, oldest first; the last is used |
 | `GET` | `/api/v1/evaluation/metrics` | Every metric's definition, formula, evidence, direction, missing-data rule and limitations. `composite_score` is always null |

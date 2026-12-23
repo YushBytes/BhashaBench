@@ -137,7 +137,7 @@ A failed transcription with a reference is **excluded** from the error rates
 and counted as excluded, not scored as deletions — that failure is ours, and is
 reported under `transcription_failure_rate` instead.
 
-## The LLM judge — supplementary, offline only
+## The LLM judge — supplementary
 
 `backend/app/evaluation/judge.py`. A judge scores a versioned rubric
 (`DEFAULT_RUBRIC`: did the bot address the objective, were its statements
@@ -152,17 +152,29 @@ retried within `max_attempts` (at most 3), and every attempt is logged.
 - **Information boundary.** `JudgeInput` holds the language, the objective,
   the expected outcomes and the turns — nothing else. The deterministic
   verdict is not shown to it, so it cannot anchor on it.
-- **Versioned.** Rubric name and version, prompt version (`bb-judge-prompt-1`),
+- **Versioned.** Rubric name and version, prompt version (`bb-judge-prompt-2`),
   model requested and model reported are recorded with every judgement.
-- **Cost and live calls.** It speaks through the caller's `LlmClient`, so it
-  inherits the code-level live gate (`LIVE_CALLS_AUTHORISED = False`), the
-  worst-case costing of unknown usage, and the rule that clients never retry.
+- **Cost and live calls.** It speaks through the caller's `LlmClient`. Sarvam's
+  client stays behind the code-level live gate (`LIVE_CALLS_AUTHORISED =
+  False`). The Ollama client needs no gate because it cannot leave the machine.
 
-**Not wired into the API, and not validated.** The only model client is
-Sarvam's, which is not authorised for live calls, so no judgement has ever
-been produced by a model, and its agreement with human labels has not been
-measured — no labelled set exists. It is tested end to end with the scripted
-client only.
+### Where it is used: "What an AI thinks"
+
+On a finished conversation a person can ask a free open-source model, running
+in [Ollama](https://ollama.com) on the same machine, three questions the fixed
+rules cannot answer (`CONVERSATION_RUBRIC`): did the bot understand, do the
+details it stated match what the caller said, and was it polite.
+`app/services/opinion_service.py` does it in the background, one conversation at
+a time, and keeps the answer in the run's `run_metadata`, apart from its
+evaluations. Off unless `OPINION_OLLAMA_URL` is set; an address that is not this
+machine and a `:cloud` model are refused at startup.
+
+**Not validated.** On 2026-12-24 `qwen3.5:4b` was tried on six hand-written
+conversations, with a slightly longer-winded version of the prompt. It noticed
+the booking made for the wrong day in English and in Hindi, and the rude bot,
+and raised no false alarm on the two good ones; each answer took 40 to 125
+seconds on a busy laptop. Six examples show that it runs, not how often it is
+right: no human-labelled set exists. The page says so beside every answer.
 
 **How it would be validated.** `docs/JUDGE_VALIDATION.md` is the protocol
 (dataset, annotation guide, acceptance rule) and

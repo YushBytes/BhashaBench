@@ -16,6 +16,10 @@ bot, test again, and see what changed.
 - **Your bot as it is.** Paste one example message and one example reply, and
   BhashaBench works out how to talk to it. The
   [connection guide](docs/CONNECT_YOUR_BOT.md) says what is supported.
+- **An AI's second opinion, free.** With [Ollama](https://ollama.com) on your
+  computer, an open-source model reads a conversation and looks for what fixed
+  rules miss, such as a booking made for the wrong day. It is shown as an
+  unproven opinion and never changes a result.
 
 **Not yet:** voice bots and phone calls through the website, bots that stream
 their replies, other kinds of bot, and other languages. The order they come in
@@ -79,8 +83,8 @@ checks the whole stack through its public interface.
                    PostgreSQL
 ```
 
-The caller follows written rules, not an AI model, so the same bot gets the same
-conversation every time. Design decisions are in
+The caller and the results follow written rules, not an AI model, so the same
+bot gets the same conversation every time. Design decisions are in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## What is in this repository
@@ -91,7 +95,7 @@ conversation every time. Design decisions are in
 | `backend/app/` | The API, the simulated caller, the test runner and the scoring |
 | `backend/reference_bot/` | The practice bot |
 | `backend/alembic/` | Database migrations |
-| `backend/tests/` | 3299 tests across 80 modules |
+| `backend/tests/` | 3323 tests across 81 modules |
 | `scenarios/` | The conversations; `packs/` is what "Test my bot" runs |
 | `benchmarks/` | The baseline that stops a change from making results worse |
 | `scripts/` | Backup, restore, load test and stack check |

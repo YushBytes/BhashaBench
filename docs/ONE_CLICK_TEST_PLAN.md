@@ -85,7 +85,9 @@ shown as "could not be judged", never as the bot's failure.
 
 Semantic claims such as "the bot never confirmed the time" are not reliable
 today: the outcome check looks for the scenario's English words, so a correct
-Hindi reply does not match. Those need the LLM judge, which is not validated.
+Hindi reply does not match. Those need the LLM judge, which is not validated;
+until it is, a local model's view is shown on a conversation's own page, on
+request, as an opinion.
 
 ## 5. How it fits the existing system
 
@@ -140,7 +142,7 @@ and never decide a verdict.
 
 ## 7. Not included in the first version
 
-Phone numbers, AI-judged quality, scheduled tests, and
+Phone numbers, AI-judged results, scheduled tests, and
 detecting what a bot does by itself.
 
 ## 8. Open question for the owner

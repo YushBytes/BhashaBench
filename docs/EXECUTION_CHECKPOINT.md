@@ -306,7 +306,15 @@ The owner asked for a rebuild around one action; the plan is
 - **Frontend replaced** by eight pages; the old screens and the old phase and
   competition reports were deleted.
 
-Next in that plan: step 5, bots with their own text format.
+Later the same day:
+
+- **Bots with their own text format** (step 5): one adapter that follows a
+  pasted example, with "Try it with one message".
+- **A second test pack**, order complaints.
+- **AI opinions** from a free local model, on request, unproven.
+
+Next in that plan: step 6, a platform adapter, which needs the owner to name a
+platform and have an account on it.
 
 ## Next task
 

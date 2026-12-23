@@ -113,6 +113,12 @@ are reported as the offline fakes, and that is expected here.
    request, and for complaints it turns away a caller with no order number.
 4. Open a failed conversation to read exactly what was said.
 
+**AI opinions (optional, free).** With [Ollama](https://ollama.com) running on
+the same computer and a model installed (`ollama pull qwen3.5:4b`, about 3.3 GB),
+a finished conversation has an **Ask the AI** button. It takes one to several
+minutes on a laptop. Another installed model: set `OPINION_MODEL` before
+starting the stack. To hide it: `OPINION_OLLAMA_URL=""`.
+
 Voice runs, scenario authoring, analytics and comparison have no screen; use
 the API (<http://localhost:8000/docs>) or the `bhashabench` command line.
 

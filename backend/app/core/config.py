@@ -471,6 +471,21 @@ class Settings(BaseSettings):
         ),
     )
 
+    # -- AI opinion of a conversation ----------------------------------------
+
+    opinion_ollama_url: str = Field(
+        default="",
+        description=(
+            "Where Ollama runs on this machine, e.g. http://localhost:11434. "
+            "Empty switches AI opinions off. Only this machine is accepted, so "
+            "an opinion never costs anything or sends a conversation away."
+        ),
+    )
+    opinion_model: str = Field(
+        default="qwen3.5:4b", description="The installed Ollama model that gives the opinion."
+    )
+    opinion_timeout_seconds: float = Field(default=300.0, gt=0, le=1800)
+
     # -- Pipeline (Phase 7) --------------------------------------------------
 
     pipeline_bot_adapter: str = Field(
@@ -718,6 +733,16 @@ class Settings(BaseSettings):
     def _normalise_llm_names(cls, value: object) -> object:
         """Fold case and whitespace. Membership is the registry's to check."""
         return value.strip().lower() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def _opinions_stay_on_this_machine(self) -> Settings:
+        from app.caller.llm.clients.ollama import problem_with
+
+        if self.opinion_ollama_url and (
+            problem := problem_with(self.opinion_ollama_url, self.opinion_model)
+        ):
+            raise ValueError(f"OPINION_OLLAMA_URL / OPINION_MODEL: {problem}")
+        return self
 
     @field_validator("caller_llm_seed", mode="before")
     @classmethod

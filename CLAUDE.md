@@ -28,7 +28,7 @@ work. Current progress and the next task are in
 | 8 | Telephony integration | 🟡 Partial — provider abstraction, guardrails, signed webhooks and a mocked provider; no real call placed or authorised |
 | 9 | Real-time conversation engine | ✅ Complete (streaming turn-taking and recovery verified against the reference bot; STT/TTS still per utterance; energy VAD) |
 | 10 | Recording & transcription | ✅ Complete (local filesystem storage; recordings assembled from turn audio, not captured live) |
-| 11 | Evaluation & judge engine | ✅ Complete (deterministic; LLM judge offline-only, not validated against human labels) |
+| 11 | Evaluation & judge engine | ✅ Complete (deterministic; LLM judge only as an opinion from a local model, not validated against human labels) |
 | 12 | Reporting & analytics backend | ✅ Complete (comparison, regression, aggregates, export; signed artefact URLs moved to Phase 10; no PDF) |
 | 13 | Frontend dashboard | ✅ Complete (rebuilt 2026-12-24 as 8 pages around "Test my bot"; the earlier workspace, authoring and analytics screens were removed and remain in the API) |
 | 14 | CI/CD & safety | ✅ Complete (auth, tenancy, rate limits, headers, dependency and secret scanning, regression gate; no nightly run) |
@@ -149,7 +149,8 @@ caller/llm/    vendor-neutral LLM types, prompt, parsing, pricing, the live
                gate and the spending ledger. Names no vendor
 caller/llm/clients/
                one LLM client per vendor - the ONLY place its wire format
-               may appear. Sarvam today, offline-tested only
+               may appear. Sarvam, offline-tested only, and Ollama, which
+               is local, free and used for AI opinions
 evaluation/    the evaluation engine (Phase 11): normalisation, error
                rates, the metric registry. Deterministic; calls nothing
 telephony/     telephony (Phase 8): E.164 numbers, guardrails, the
@@ -391,7 +392,7 @@ conversation.
 
 ### Bot tests ("Test my bot")
 
-The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Five rules:
+The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Six rules:
 
 **A test is ordinary runs.** `pipeline/bot_test_runner.py` drives the same run
 engine and evaluator as any other run; do not add a second scoring path.
@@ -404,6 +405,11 @@ our idempotency key.
 
 **Our failure is "not judged", never "failed".** A crash, a restart or a full
 server costs a conversation its verdict, not the bot its score.
+
+**An AI opinion is never a result.** `opinion_service` stores it beside the
+run, not in its evaluations, and nothing may count it, colour it as pass or
+fail, or drop the words that say it is unproven. The model must stay on this
+machine: `problem_with` in `clients/ollama.py` is what makes it free.
 
 **Edit a pack, raise its `version`.** Results are compared only within one
 version, and each version has its own suite, so old scores keep their scenario.
@@ -502,7 +508,7 @@ The generated OpenAPI document is the authority, and `scripts/api_surface.py`
 is the single place the documented figures come from:
 
 ```bash
-python scripts/api_surface.py          # 74 paths, 94 operations
+python scripts/api_surface.py          # 75 paths, 96 operations
 python scripts/api_surface.py --json   # machine-readable
 ```
 
@@ -556,7 +562,7 @@ below Python's recursion limit.
 ## Testing
 
 ```bash
-pytest                                  # 3299 collected; 3258 pass, 41 live ones skipped (Windows also skips 1 symlink test)
+pytest                                  # 3323 collected; 3282 pass, 41 live ones skipped (Windows also skips 1 symlink test)
 pytest backend/tests/test_database.py   # one module
 ruff check . && ruff format --check .   # from the repository root
 npm --prefix frontend test              # frontend unit tests (node --test)

@@ -13,7 +13,7 @@ hand to learn anything. What those screens did is still in the API.
 | `/app` | My bots: each bot and its latest result |
 | `/app/bots/connect` | Link, bot API key, one example message and reply (`lib/bot-format.ts` suggests which part is which), languages, **Try it**, **Test my bot**. `?bot=<id>` edits one |
 | `/app/tests/[testId]` | Progress, then the findings and every conversation. Refreshes itself while the test runs |
-| `/app/tests/[testId]/[runId]` | One conversation, word for word |
+| `/app/tests/[testId]/[runId]` | One conversation, word for word, and what a local AI model thinks of it when asked (`components/tests/opinion.tsx`) |
 | `/app/settings` | Password and sign out |
 
 Old addresses redirect to `/app` (`next.config.ts`).

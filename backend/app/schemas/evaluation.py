@@ -86,6 +86,22 @@ class EvaluationResponse(BaseModel):
     )
 
 
+class OpinionJudgement(BaseModel):
+    question: str
+    answer: str = Field(description="`pass`, `fail` or `uncertain`.")
+    reason: str
+    turns: list[int] = Field(description="The turns the answer rests on.")
+
+
+class OpinionResponse(BaseModel):
+    """What a local AI model thinks of one conversation. Never a result."""
+
+    status: str = Field(description="`off`, `none`, `reading`, `done` or `failed`.")
+    model: str | None = None
+    problem: str | None = Field(default=None, description="Why it failed, in plain words.")
+    judgements: list[OpinionJudgement] = Field(default_factory=list)
+
+
 class EvaluationListResponse(BaseModel):
     run_id: uuid.UUID
     evaluations: list[EvaluationResponse] = Field(description="Newest first.")

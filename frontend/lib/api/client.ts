@@ -25,6 +25,7 @@ import type {
   IntegrationCheck,
   LoginResult,
   Me,
+  Opinion,
   PasswordChangeResult,
   ProjectRead,
   RunTurns,
@@ -281,4 +282,10 @@ export const api = {
 
   conversation: (runId: string, o?: RequestOptions) =>
     request<RunTurns>(`/api/v1/test-runs/${runId}/turns`, o),
+
+  opinion: (runId: string, o?: RequestOptions) => request<Opinion>(`/api/v1/test-runs/${runId}/opinion`, o),
+
+  /** Starts it; the answer comes later through `opinion`. */
+  askOpinion: (runId: string, o?: RequestOptions) =>
+    request<Opinion>(`/api/v1/test-runs/${runId}/opinion`, { ...o, method: "POST" }),
 };

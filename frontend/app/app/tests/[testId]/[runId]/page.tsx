@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Opinion } from "@/components/tests/opinion";
 import { CaseBadge } from "@/components/tests/status";
 import { RefreshWhile } from "@/components/ui/interactive";
 import { ErrorState, Page, PageSkeleton, linkClass } from "@/components/ui/primitives";
 import { ApiError, api } from "@/lib/api/client";
-import { loadContext } from "@/lib/api/context";
+import { canEdit, loadContext } from "@/lib/api/context";
 import { signInAgainIfExpired } from "@/lib/api/server";
 import type { RunTurn } from "@/lib/api/types";
 import { languageName } from "@/lib/format";
@@ -36,17 +37,21 @@ async function Conversation({ params }: { params: Params }) {
   const { testId, runId } = await params;
   let loaded;
   try {
-    const { auth } = await loadContext();
+    const { auth, projects } = await loadContext();
     const options = { cache: "no-store" as const, headers: auth };
-    const [test, { turns }] = await Promise.all([api.test(testId, options), api.conversation(runId, options)]);
-    loaded = { test, turns };
+    const [test, { turns }, opinion] = await Promise.all([
+      api.test(testId, options),
+      api.conversation(runId, options),
+      api.opinion(runId, options),
+    ]);
+    loaded = { test, turns, opinion, mayAsk: canEdit(projects.find((p) => p.id === test.project_id)) };
   } catch (error) {
     signInAgainIfExpired(error);
     if (error instanceof ApiError && (error.status === 404 || error.status === 422)) notFound();
     if (!(error instanceof ApiError)) throw error;
     return <ErrorState title="This conversation could not be loaded" detail={error.message} />;
   }
-  const { test, turns } = loaded;
+  const { test, turns, opinion, mayAsk } = loaded;
   const index = test.cases.findIndex((c) => c.run_id === runId);
   if (index < 0) notFound();
   const found = test.cases[index];
@@ -73,6 +78,8 @@ async function Conversation({ params }: { params: Params }) {
           ))}
         </ol>
       )}
+
+      {found.status === "passed" || found.status === "failed" ? <Opinion runId={runId} opinion={opinion} mayAsk={mayAsk} /> : null}
 
       {next ? (
         <p className="mt-8 text-[15px]">
