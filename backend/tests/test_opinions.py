@@ -220,7 +220,7 @@ class TestAskingForAnOpinion:
         [
             ([Fail(LlmUnavailableError("down", retryable=False))], "Ollama is not running"),
             ([Fail(LlmTimeoutError("slow", retryable=False))], "too long"),
-            ([Reply("nonsense"), Reply("nonsense")], "could use"),
+            ([Reply("nonsense")], "could use"),
         ],
     )
     def test_a_failure_says_what_to_do_and_can_be_retried(

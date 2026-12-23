@@ -152,7 +152,7 @@ retried within `max_attempts` (at most 3), and every attempt is logged.
 - **Information boundary.** `JudgeInput` holds the language, the objective,
   the expected outcomes and the turns — nothing else. The deterministic
   verdict is not shown to it, so it cannot anchor on it.
-- **Versioned.** Rubric name and version, prompt version (`bb-judge-prompt-2`),
+- **Versioned.** Rubric name and version, prompt version (`bb-judge-prompt-3`),
   model requested and model reported are recorded with every judgement.
 - **Cost and live calls.** It speaks through the caller's `LlmClient`. Sarvam's
   client stays behind the code-level live gate (`LIVE_CALLS_AUTHORISED =
@@ -170,11 +170,11 @@ evaluations. Off unless `OPINION_OLLAMA_URL` is set; an address that is not this
 machine and a `:cloud` model are refused at startup.
 
 **Not validated.** On 2026-12-24 `qwen3.5:4b` was tried on six hand-written
-conversations, with a slightly longer-winded version of the prompt. It noticed
-the booking made for the wrong day in English and in Hindi, and the rude bot,
-and raised no false alarm on the two good ones; each answer took 40 to 125
-seconds on a busy laptop. Six examples show that it runs, not how often it is
-right: no human-labelled set exists. The page says so beside every answer.
+conversations. It noticed the booking made for the wrong day in English and in
+Hindi, and the rude bot, and raised no false alarm on the two good ones. Each
+answer took 40 to 200 seconds on a laptop that was also running another model.
+Six examples show that it runs, not how often it is right: no human-labelled set
+exists. The page says so beside every answer.
 
 **How it would be validated.** `docs/JUDGE_VALIDATION.md` is the protocol
 (dataset, annotation guide, acceptance rule) and

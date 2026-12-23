@@ -85,7 +85,7 @@ def _store(session: Session, run: TestRun, opinion: dict[str, Any]) -> None:
 
 
 def _longest(settings: Settings) -> timedelta:
-    return timedelta(seconds=2 * settings.opinion_timeout_seconds + 60)
+    return timedelta(seconds=settings.opinion_timeout_seconds + 60)
 
 
 def read(session: Session, run_id: uuid.UUID, settings: Settings) -> dict[str, Any] | None:
@@ -166,7 +166,8 @@ def work(
 
 async def _ask(client: LlmClient, judge_input: JudgeInput) -> JudgeResult:
     try:
-        return await judge(client, judge_input, rubric=CONVERSATION_RUBRIC)
+        # One attempt: the same question at temperature 0 gets the same answer.
+        return await judge(client, judge_input, rubric=CONVERSATION_RUBRIC, max_attempts=1)
     finally:
         await client.close()
 

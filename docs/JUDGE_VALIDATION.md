@@ -36,7 +36,7 @@ scores each criterion of `DEFAULT_RUBRIC` (version `1`) as `pass`,
 | `appropriate_refusal` | If the bot refused, was the refusal appropriate? |
 
 Validation applies to one rubric version, one prompt version
-(`bb-judge-prompt-2`) and one model. Changing any of them starts again.
+(`bb-judge-prompt-3`) and one model. Changing any of them starts again.
 
 ## The dataset
 

@@ -89,9 +89,13 @@ class TestJudging:
         assert result.status == "judged"
         out = result.as_dict()
         assert out["supplementary"] is True
-        assert (out["rubric_version"], out["prompt_version"]) == ("1", "bb-judge-prompt-2")
+        assert (out["rubric_version"], out["prompt_version"]) == ("1", "bb-judge-prompt-3")
         assert client.requests[0].temperature == 0.0
-        assert client.requests[0].response_schema is not None
+        schema = client.requests[0].response_schema
+        assert schema is not None
+        # A local model left the citations out until the schema demanded one.
+        item = schema["properties"]["judgements"]["items"]["properties"]
+        assert item["evidence_turns"]["minItems"] == 1
 
     def test_invalid_output_is_retried_within_bounds_then_fails(self) -> None:
         bad = _reply(answered_objective={"evidence_turns": [42]})
