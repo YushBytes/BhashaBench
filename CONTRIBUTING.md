@@ -8,11 +8,10 @@ merges.
 
 ## Before you start
 
-BhashaBench is built in [15 controlled phases](docs/DEVELOPMENT_ROADMAP.md),
-and **the current phase boundary is enforced**. A change that
-implements functionality belonging to a future phase will be asked to split,
-even if the code is good. The reason is reviewability: each phase is meant to
-be verifiable on its own.
+What works and what comes next is in the
+[plan](docs/ONE_CLICK_TEST_PLAN.md) and the
+[roadmap](docs/DEVELOPMENT_ROADMAP.md). Keep one change to one concern, so it
+can be reviewed and verified on its own.
 
 Two rules matter more than anything else here:
 
@@ -203,7 +202,7 @@ warning fails the suite. Fix the cause rather than widening the filter.
 - [ ] `ruff check .` and `ruff format --check .` pass
 - [ ] `npm run lint`, `npm run typecheck` and `npm run build` pass
 - [ ] `docker compose config --quiet` passes, if you touched Compose
-- [ ] New configuration documented in `.env.example` **and** the README
+- [ ] New configuration documented in `.env.example` **and** `docs/DEVELOPMENT.md`
 - [ ] `git diff --cached` reviewed — no secrets, no build artefacts, no
       unrelated hunks
 - [ ] Documentation updated if behaviour or setup changed
@@ -230,13 +229,16 @@ Update documentation in the same commit as the code:
 
 | File | When |
 |------|------|
-| `README.md` | Setup, commands, endpoints or environment variables change |
+| `README.md` | What a user can do changes |
+| `docs/DEVELOPMENT.md` | Setup, commands or environment variables change |
+| `docs/API.md` | An endpoint changes |
+| `docs/README.md` | A document is added or removed |
 | `docs/ARCHITECTURE.md` | A structural decision is made or revised |
 | `docs/DEVELOPMENT_ROADMAP.md` | A phase's scope or status changes |
 | `.env.example` | Any configuration variable is added or renamed |
 | `CONTRIBUTING.md` | The process itself changes |
 
-Keep the phase-status tables in the README and the roadmap in agreement —
+Keep the phase-status tables in `CLAUDE.md` and the roadmap in agreement —
 they are the first thing a reader checks to find out what actually works.
 
 ---

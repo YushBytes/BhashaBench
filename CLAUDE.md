@@ -508,7 +508,7 @@ it cannot classify instead of silently miscounting. One WebSocket route
 OpenAPI 3.1 cannot describe a WebSocket — so it is counted separately in prose,
 never folded into the operation count.
 
-If the numbers change, run the script and update `README.md` and this file
+If the numbers change, run the script and update `docs/API.md` and this file
 together. Do not hardcode a figure the script does not produce.
 
 ### Database
@@ -640,7 +640,11 @@ npm --prefix frontend run test:components  # component tests (vitest, jsdom)
 
 | File | When |
 |------|------|
-| `README.md` | setup, commands, endpoints, environment variables change |
+| `README.md` | what a user can do, or the top-level folders, change |
+| `docs/README.md` | a document is added, renamed or removed |
+| `docs/API.md` | an endpoint changes |
+| `docs/DEVELOPMENT.md` | setup, commands or environment variables change |
+| `docs/TESTING.md` | a test module or CI step changes |
 | `docs/ARCHITECTURE.md` | a structural decision is made or revised |
 | `docs/DATABASE.md` | the schema changes |
 | `docs/SCENARIO_FORMAT.md` | the scenario specification or bundle format changes |
@@ -662,13 +666,13 @@ npm --prefix frontend run test:components  # component tests (vitest, jsdom)
 | `scenarios/README.md` | a reference scenario is added or changed |
 | `docs/DEVELOPMENT_ROADMAP.md` | a phase's scope or status changes |
 | `.env.example` | any configuration variable is added or renamed |
-| the path/operation counts in `README.md` and this file | an endpoint is added or removed — rerun `python scripts/api_surface.py`, never hand-count |
-| the test counts in `README.md` and this file | tests are added or removed — rerun `pytest --collect-only -q`, and keep the per-module table summing to the collected total |
+| the path/operation counts in `docs/API.md` and this file | an endpoint is added or removed — rerun `python scripts/api_surface.py`, never hand-count |
+| the test counts in `README.md`, `docs/TESTING.md` and this file | tests are added or removed — rerun `pytest --collect-only -q`, and keep the per-module table summing to the collected total |
 | `CLAUDE.md` | these instructions change |
 
 After editing anything in `scenarios/`, regenerate
 `scenarios/bundles/indian_language_reference.yaml` (the command is in
 `scenarios/README.md`). A test fails if the bundle is stale.
 
-The phase-status tables in `README.md`, `CLAUDE.md` and the roadmap must
+The phase-status tables in `CLAUDE.md` and the roadmap must
 agree — they are the first thing a reader checks to learn what actually works.

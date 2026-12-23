@@ -6,7 +6,7 @@ and records what happened.
 
 This guide covers what your bot has to implement, what you enter, what the
 connection check proves (and what it does not), and how to run your first
-test. The API is described in `README.md` ("Connected bots").
+test. The API is described in [API.md](API.md).
 
 **The website tests text bots that book appointments.** Voice bots work through
 the API only. The "token" below is what the website calls the *bot API key*.
