@@ -149,6 +149,12 @@ header and redact it from every error. Tests assert it appears in no
 response, log line or run metadata. Consequence: rotating `SECRET_KEY` makes
 stored tokens unreadable, and each integration asks for its token again.
 
+**Passwords echoed in validation errors (fixed 2026-12-24).** A 422 for a
+*missing* field carries the object around it, so a sign-up or a saved bot with
+one field left out returned the password or token it did contain, to the
+person who had sent it. The handler now never echoes an object, a list or a
+body that did not parse.
+
 **DNS rebinding (closed 2026-11-20).** Before pinning, resolution happened
 immediately before each request and again inside the connect, so a hostile
 resolver could approve a public address and then answer the connect with

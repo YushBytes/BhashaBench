@@ -256,16 +256,21 @@ _CREDENTIAL_FIELD = re.compile(r"password|token|secret", re.IGNORECASE)
 
 
 def _without_credential_inputs(errors: Sequence[Any]) -> list[Any]:
-    """Validation errors minus the rejected value of any credential field.
+    """Validation errors minus any input that is or may hold a credential.
 
     Pydantic reports the offending input with each error; for a password that
     is too long or of the wrong type, echoing it would put the credential into
-    the response body and any log that records it.
+    the response body and any log that records it. For a *missing* field the
+    input is the whole object around it, password included, so an object or a
+    list is never echoed whatever field the error is about, and neither is a
+    body that did not parse, which arrives here as one string.
     """
     cleaned = []
     for error in errors:
-        if isinstance(error, dict) and any(
-            _CREDENTIAL_FIELD.search(str(part)) for part in error.get("loc", ())
+        if isinstance(error, dict) and (
+            isinstance(error.get("input"), dict | list)
+            or tuple(error.get("loc", ())) == ("body",)
+            or any(_CREDENTIAL_FIELD.search(str(part)) for part in error.get("loc", ()))
         ):
             error = {k: v for k, v in error.items() if k not in ("input", "ctx")}
         cleaned.append(error)

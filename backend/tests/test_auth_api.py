@@ -372,6 +372,20 @@ class TestCredentialHygiene:
         assert response.status_code == 422
         assert "S3cret-" not in response.text
 
+    @pytest.mark.parametrize("path", ["/login", "/signup"])
+    def test_a_password_beside_a_missing_field_is_not_echoed(
+        self, api_client: TestClient, path: str
+    ) -> None:
+        """The error for a missing field used to carry the whole request body."""
+        response = api_client.post(f"{AUTH}{path}", json={"password": "quiet river S3cret-lamp"})
+        assert response.status_code == 422
+        assert "email" in response.text
+        assert "S3cret-" not in response.text
+
+        unlabelled = api_client.post(f"{AUTH}{path}", content='{"password": "S3cret-lamp"}')
+        assert unlabelled.status_code == 422
+        assert "S3cret-" not in unlabelled.text
+
     def test_no_password_or_token_reaches_the_logs(
         self, api_client: TestClient, account: User, caplog: pytest.LogCaptureFixture
     ) -> None:
