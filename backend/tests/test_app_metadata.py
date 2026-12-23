@@ -20,7 +20,7 @@ class TestApplicationMetadata:
 
     def test_license_and_contact_are_declared(self, test_app: FastAPI) -> None:
         assert test_app.license_info is not None
-        assert test_app.license_info["name"] == "MIT"
+        assert test_app.license_info["name"] == "All rights reserved"
         assert test_app.contact is not None
 
 

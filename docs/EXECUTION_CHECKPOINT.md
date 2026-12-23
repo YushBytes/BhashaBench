@@ -312,6 +312,8 @@ Later the same day:
   pasted example, with "Try it with one message".
 - **A second test pack**, order complaints.
 - **AI opinions** from a free local model, on request, unproven.
+- **Not open source**: the owner wants a portfolio project, so the MIT claim
+  was removed.
 
 Next in that plan: step 6, a platform adapter, which needs the owner to name a
 platform and have an account on it.

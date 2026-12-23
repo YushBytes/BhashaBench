@@ -35,6 +35,7 @@
 
 **Plans, status and reviews**
 
+- [PORTFOLIO.md](PORTFOLIO.md): describing this project on a resume or in an interview
 - [ONE_CLICK_TEST_PLAN.md](ONE_CLICK_TEST_PLAN.md): the current plan
 - [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md): the 15 phases
 - [EXECUTION_CHECKPOINT.md](EXECUTION_CHECKPOINT.md): the work log

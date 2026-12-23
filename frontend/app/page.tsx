@@ -101,7 +101,7 @@ export default function HomePage() {
 
       <footer className="border-t border-line">
         <p className="mx-auto w-full max-w-5xl px-5 py-6 text-[14px] text-text-3">
-          BhashaBench is open source.{" "}
+          BhashaBench is a portfolio project.{" "}
           <a href="https://github.com/YushBytes/BhashaBench" target="_blank" rel="noreferrer" className={linkClass}>
             See the code
           </a>

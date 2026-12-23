@@ -125,8 +125,10 @@ work on the code, `docker-compose.prod.yml` for a server.
 - **Work on the code:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), then
   [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Use the API:** [docs/API.md](docs/API.md) or the [command line](docs/CLI.md)
+- **Put it on a resume:** [docs/PORTFOLIO.md](docs/PORTFOLIO.md)
 - **Status and plans:** [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md)
 
-## License
+## Rights
 
-MIT.
+A portfolio project by [YushBytes](https://github.com/YushBytes). The code is here
+to be read; it is not open source. All rights reserved.

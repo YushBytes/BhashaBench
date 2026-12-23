@@ -508,7 +508,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=settings.openapi_url,
         lifespan=lifespan,
         contact={"name": "BhashaBench", "url": "https://github.com/YushBytes/BhashaBench"},
-        license_info={"name": "MIT"},
+        license_info={"name": "All rights reserved"},
         responses={
             status.HTTP_404_NOT_FOUND: {"model": ErrorResponse, "description": "Not found"},
             status.HTTP_500_INTERNAL_SERVER_ERROR: {
