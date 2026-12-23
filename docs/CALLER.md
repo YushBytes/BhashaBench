@@ -198,7 +198,9 @@ Two deliberate asymmetries:
   no record of your claim" is a refusal, and scoring it as a success would pass
   a failed call.
 - **Only digit-shaped facts can be contradicted.** A bot wording something
-  differently is not a bot stating it wrongly, so nothing is claimed.
+  differently is not a bot stating it wrongly, so nothing is claimed. A price,
+  a date and a number the bot hands out ("your booking ID is 48213") are not
+  misquotes either, unless the caller already holds a number of that kind.
 
 ---
 

@@ -382,6 +382,27 @@ class TestSignalExtraction:
         assert signals.facts_echoed == ("account_last_four",)
         assert signals.facts_contradicted == ("date_of_birth",)
 
+    @pytest.mark.parametrize(
+        ("language", "bot"),
+        [
+            ("en-IN", "Your appointment is booked. Your booking ID is BK-48213."),
+            ("en-IN", "Complaint number: 7031. We will call you."),
+            ("en-IN", "The visit costs Rs. 500, or 1,200 rupees with tests."),
+            ("hi-IN", "आपकी शिकायत दर्ज हो गई है। शिकायत नंबर 7031 है।"),
+            ("hi-IN", "फीस ₹500 है।"),
+        ],
+    )
+    def test_a_number_the_bot_hands_out_is_not_a_wrong_phone_number(
+        self, language: str, bot: str
+    ) -> None:
+        facts = {"phone_number": "9876501234"}
+        assert analyse(bot, language=language, known_facts=facts).facts_contradicted == ()
+
+    def test_a_complaint_number_the_caller_already_holds_can_still_be_wrong(self) -> None:
+        facts = {"complaint_number": "7031"}
+        signals = analyse("Complaint number 7013 is open.", language="en-IN", known_facts=facts)
+        assert signals.facts_contradicted == ("complaint_number",)
+
     def test_a_free_text_fact_is_never_reported_as_contradicted(self) -> None:
         """A different wording is not a different fact, so nothing is claimed."""
         signals = analyse(

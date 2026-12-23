@@ -367,6 +367,26 @@ _DATE_OR_TIME = re.compile(
 )
 """Dates and times are not misquoted phone numbers."""
 
+_MONEY = re.compile(
+    r"(?:₹|\brs\.?|\binr)\s*\d[\d,]*|\d[\d,]*\s*(?:rupees\b|रुपये|रुपए)", re.IGNORECASE
+)
+"""Nor is a price."""
+
+_ISSUED_NUMBER = re.compile(
+    r"(booking|appointment|complaint|ticket|token|बुकिंग|अपॉइंटमेंट|शिकायत|टिकट|टोकन)"
+    r"\s+(?:id|no|number|reference|नंबर|आईडी|संख्या)(?!\w)\D{0,12}\d[\d\s/-]*",
+    re.IGNORECASE,
+)
+"""A number the bot hands out, "your booking ID is 48213", is news to the caller.
+Unless the caller already holds one of that kind, which it can then misquote."""
+
+
+def _without_new_numbers(text: str, facts: dict[str, str]) -> str:
+    """`text` minus every number that cannot be a misquote of a known fact."""
+    held = " ".join(facts).casefold()
+    text = _MONEY.sub(" ", _DATE_OR_TIME.sub(" ", text))
+    return _ISSUED_NUMBER.sub(lambda m: m.group() if m.group(1).casefold() in held else " ", text)
+
 
 def _asks_about(text: str, words: tuple[str, ...]) -> bool:
     """Whole-word match that keeps vowel signs.
@@ -448,7 +468,7 @@ class TranscriptSignals:
     asks_to_proceed: bool = False
     """A yes-or-no question: "shall I book it?", "is that correct?"."""
     topics: tuple[str, ...] = field(default=())
-    """What the bot's question is about: `name`, `date`, `time`, `phone`, `birth`."""
+    """What the bot's question is about: a key of `_TOPICS`."""
     facts_echoed: tuple[str, ...] = field(default=())
     """Known-fact keys whose value appears in the transcript."""
     facts_contradicted: tuple[str, ...] = field(default=())
@@ -519,7 +539,7 @@ def analyse(
     # corrected a correct read-back until its turn budget ran out.
     unexplained = [
         seq
-        for seq in digit_sequences(_DATE_OR_TIME.sub(" ", raw))
+        for seq in digit_sequences(_without_new_numbers(raw, facts))
         if not any(c in seq or seq in c for c in digit_facts.values())
     ]
 
