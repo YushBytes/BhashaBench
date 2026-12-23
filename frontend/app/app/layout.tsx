@@ -1,26 +1,19 @@
-import { Suspense } from "react";
+import { AppHeader } from "@/components/shell/app-header";
 
-import { Account } from "@/components/shell/account";
-import { Shell } from "@/components/shell/sidebar";
-import { Skeleton } from "@/components/ui/primitives";
-
-export const metadata = { title: { default: "Workspace", template: "%s · BhashaBench" } };
+export const metadata = { title: { default: "My bots", template: "%s · BhashaBench" } };
 
 /**
- * The workspace. `proxy.ts` sends a visit without a session cookie to sign
- * in; the API decides on every request, and a page that receives a 401
+ * The signed-in pages. `proxy.ts` sends a visit without a session cookie to
+ * sign in; the API decides on every request, and a page that receives a 401
  * redirects through `signInAgainIfExpired`.
  */
-export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Shell
-      account={
-        <Suspense fallback={<Skeleton className="h-[88px] w-full" />}>
-          <Account />
-        </Suspense>
-      }
-    >
-      {children}
-    </Shell>
+    <>
+      <AppHeader />
+      <main id="main" className="mx-auto w-full max-w-4xl px-5 pb-24 pt-10">
+        {children}
+      </main>
+    </>
   );
 }

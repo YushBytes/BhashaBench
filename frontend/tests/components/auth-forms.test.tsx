@@ -71,32 +71,30 @@ describe("SignupForm", () => {
     const user = userEvent.setup();
     render(<SignupForm />);
     await user.type(screen.getByLabelText("Your name"), "Asha");
-    await user.type(screen.getByLabelText("Work email"), "asha@example.test");
+    await user.type(screen.getByLabelText("Email"), "asha@example.test");
     await user.type(screen.getByLabelText("Password"), "short");
-    await user.type(screen.getByLabelText("Workspace name"), "Voice team");
     await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(api.signup).not.toHaveBeenCalled();
     expect(screen.getByText("Use at least 12 characters.")).toBeTruthy();
   });
 
-  it("creates the account, signs in, and lands on the welcome overview", async () => {
+  it("creates the account, signs in, and opens the connect page", async () => {
     const user = userEvent.setup();
     api.signup.mockResolvedValue({});
     api.login.mockResolvedValue({});
     render(<SignupForm />);
     await user.type(screen.getByLabelText("Your name"), "Asha");
-    await user.type(screen.getByLabelText("Work email"), "asha@example.test");
+    await user.type(screen.getByLabelText("Email"), "asha@example.test");
     await user.type(screen.getByLabelText("Password"), "a long enough phrase");
-    await user.type(screen.getByLabelText("Workspace name"), "Voice team");
     await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(api.signup).toHaveBeenCalledWith({
       display_name: "Asha",
       email: "asha@example.test",
       password: "a long enough phrase",
-      workspace_name: "Voice team",
+      workspace_name: "Asha's bots",
     });
     expect(api.login).toHaveBeenCalledWith("asha@example.test", "a long enough phrase");
-    expect(router.replace).toHaveBeenCalledWith("/app?welcome=1");
+    expect(router.replace).toHaveBeenCalledWith("/app/bots/connect");
   });
 
   it("says the account exists when sign-in fails after it was created", async () => {
@@ -105,9 +103,8 @@ describe("SignupForm", () => {
     api.login.mockRejectedValue(new ApiError("rate limited", { kind: "http", status: 429 }));
     render(<SignupForm />);
     await user.type(screen.getByLabelText("Your name"), "Asha");
-    await user.type(screen.getByLabelText("Work email"), "asha@example.test");
+    await user.type(screen.getByLabelText("Email"), "asha@example.test");
     await user.type(screen.getByLabelText("Password"), "a long enough phrase");
-    await user.type(screen.getByLabelText("Workspace name"), "Voice team");
     await user.click(screen.getByRole("button", { name: "Create account" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Your account was created");
   });

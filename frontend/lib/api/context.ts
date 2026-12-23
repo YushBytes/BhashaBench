@@ -6,35 +6,27 @@
  * not each fetch it. Roles here only decide which controls are shown; the
  * API checks every action again.
  *
- * The selected workspace is a preference cookie (`bb_workspace`), not an
- * authorisation: it picks which workspace the settings and project pages
- * open on. Listings elsewhere span every workspace the caller belongs to, as
- * the API scopes them.
+ * Projects are how the API groups bots. The interface does not show them: it
+ * lists the bots of every project the caller can see, and connects a new bot
+ * to the first one they may edit.
  */
 
 import "server-only";
 
-import { cookies } from "next/headers";
 import { cache } from "react";
 
 import { api } from "./client";
 import { sessionHeaders } from "./server";
-import type { Me, ProjectRead, Role, WorkspaceRead } from "./types";
-
-export const WORKSPACE_COOKIE = "bb_workspace";
+import type { Me, ProjectRead, Role } from "./types";
 
 export interface ProjectInContext extends ProjectRead {
-  workspace_name: string;
   role: Role;
 }
 
 export interface Context {
   auth: Record<string, string>;
   me: Me;
-  workspaces: WorkspaceRead[];
   projects: ProjectInContext[];
-  /** The workspace the preference cookie names, else the first. Null when none. */
-  current: WorkspaceRead | null;
 }
 
 export const loadContext = cache(async (): Promise<Context> => {
@@ -48,24 +40,19 @@ export const loadContext = cache(async (): Promise<Context> => {
       api
         .projects(workspace.id, { cache: "no-store", headers: auth })
         .then((projects) =>
-          projects.map((project) => ({ ...project, workspace_name: workspace.name, role: workspace.role })),
+          projects.map((project) => ({ ...project, role: workspace.role })),
         ),
     ),
   );
-  const store = await cookies();
-  const preferred = store.get(WORKSPACE_COOKIE)?.value;
-  const current = workspaces.find((w) => w.id === preferred) ?? workspaces[0] ?? null;
-  return { auth, me, workspaces, projects: perWorkspace.flat(), current };
+  return { auth, me, projects: perWorkspace.flat() };
 });
 
-const RANK: Record<Role, number> = { viewer: 0, member: 1, admin: 2, owner: 3 };
-
-/** Mirrors backend/app/auth/permissions.py: edit needs member, manage needs admin. */
-export function can(role: Role | null | undefined, action: "edit" | "manage"): boolean {
-  if (!role) return false;
-  return RANK[role] >= (action === "edit" ? RANK.member : RANK.admin);
+/** Mirrors backend/app/auth/permissions.py: a viewer reads, everyone else edits. */
+export function canEdit(project: ProjectInContext | undefined): boolean {
+  return project !== undefined && project.role !== "viewer";
 }
 
-export function projectOf(context: Context, projectId: string): ProjectInContext | null {
-  return context.projects.find((project) => project.id === projectId) ?? null;
+/** Mirrors the same file: removing something needs an admin or the owner. */
+export function canDelete(project: ProjectInContext | undefined): boolean {
+  return project !== undefined && (project.role === "admin" || project.role === "owner");
 }

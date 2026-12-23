@@ -1,0 +1,188 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { PasswordInput } from "@/components/auth/password-input";
+import { Field, Input } from "@/components/ui/field";
+import { ConfirmAction, failureMessage } from "@/components/ui/interactive";
+import { Button, Notice } from "@/components/ui/primitives";
+import { api } from "@/lib/api/client";
+import type { BotIntegration, TestPack } from "@/lib/api/types";
+import { keyProblem, linkProblem } from "@/lib/bot";
+import { languageName } from "@/lib/format";
+
+type Errors = Partial<Record<"name" | "url" | "token" | "languages", string>>;
+
+/**
+ * Connect a bot and test it, in one step. Saving happens first, so when the
+ * bot cannot be reached the details are kept and only the wrong one needs
+ * changing.
+ */
+export function BotForm({
+  projectId,
+  packs,
+  bot,
+  languages: chosen,
+  mayDelete = false,
+}: {
+  projectId: string;
+  packs: TestPack[];
+  /** Present when changing a saved bot. */
+  bot?: BotIntegration;
+  languages?: string[];
+  mayDelete?: boolean;
+}) {
+  const router = useRouter();
+  const [saved, setSaved] = useState(bot);
+  const [packKey, setPackKey] = useState(packs[0].key);
+  const pack = packs.find((p) => p.key === packKey) ?? packs[0];
+  const [errors, setErrors] = useState<Errors>({});
+  const [error, setError] = useState<string | null>(null);
+  const [stage, setStage] = useState<"saving" | "calling" | null>(null);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get("name") ?? "").trim();
+    const url = String(data.get("url") ?? "").trim();
+    const token = String(data.get("token") ?? "").trim();
+    const languages = data.getAll("languages").map(String);
+    const problems: Errors = {};
+    if (!name) problems.name = "Give your bot a name.";
+    const link = linkProblem(url);
+    if (link) problems.url = link;
+    const key = saved && !token ? null : keyProblem(token);
+    if (key) problems.token = key;
+    if (languages.length === 0) problems.languages = "Choose at least one language.";
+    setErrors(problems);
+    setError(null);
+    if (Object.keys(problems).length > 0) return;
+
+    setStage("saving");
+    try {
+      const kept = saved
+        ? await api.updateBot(saved.id, { name, url, ...(token ? { token } : {}) })
+        : await api.createBot(projectId, { name, url, token, protocol: "http", default_language: languages[0] });
+      setSaved(kept);
+      setStage("calling");
+      const test = await api.startTest(kept.id, { pack: pack.key, languages });
+      router.push(`/app/tests/${test.id}`);
+    } catch (cause) {
+      setError(failureMessage(cause, "Something went wrong. Nothing was tested."));
+      setStage(null);
+    }
+  }
+
+  return (
+    <>
+      <form noValidate onSubmit={submit} className="max-w-lg space-y-6">
+        <Field id="name" label="Name" error={errors.name}>
+          <Input name="name" maxLength={120} autoComplete="off" defaultValue={bot?.name} placeholder="City Clinic bot" />
+        </Field>
+        <Field
+          id="url"
+          label="Link"
+          error={errors.url}
+          hint="Where your bot answers messages. This is not the link to your website."
+        >
+          <Input
+            name="url"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            defaultValue={bot?.url}
+            placeholder="https://bot.example.com"
+          />
+        </Field>
+        <Field
+          id="token"
+          label="Bot API key"
+          error={errors.token}
+          hint={
+            saved
+              ? `Leave this empty to keep the saved key (${saved.credential_hint}).`
+              : "The key that lets us talk to your bot. Ask whoever built it. We store it encrypted and never show it again."
+          }
+        >
+          <PasswordInput what="key" name="token" autoComplete="off" spellCheck={false} />
+        </Field>
+
+        {packs.length > 1 ? (
+          <fieldset>
+            <legend className="text-[15px] font-medium">What does your bot do?</legend>
+            <div className="mt-2 space-y-2">
+              {packs.map((p) => (
+                <Choice
+                  key={p.key}
+                  type="radio"
+                  name="pack"
+                  value={p.key}
+                  checked={p.key === packKey}
+                  onChange={() => setPackKey(p.key)}
+                  label={p.name}
+                />
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+
+        <fieldset aria-describedby={errors.languages ? "languages-error" : undefined}>
+          <legend className="text-[15px] font-medium">Which languages should we use?</legend>
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+            {pack.languages.map((tag) => (
+              <Choice
+                key={tag}
+                type="checkbox"
+                name="languages"
+                value={tag}
+                defaultChecked={chosen ? chosen.includes(tag) : true}
+                label={languageName(tag)}
+              />
+            ))}
+          </div>
+          {errors.languages ? (
+            <p id="languages-error" className="mt-1.5 text-[14px] font-medium text-bad">
+              {errors.languages}
+            </p>
+          ) : null}
+        </fieldset>
+
+        {error ? <Notice tone="bad">{error}</Notice> : null}
+
+        <Button type="submit" tone="primary" disabled={stage !== null} aria-busy={stage !== null}>
+          {stage === "saving" ? "Saving…" : stage === "calling" ? "Calling your bot…" : bot ? "Save and test" : "Test my bot"}
+        </Button>
+      </form>
+
+      {bot && mayDelete ? (
+        <div className="mt-12 max-w-lg border-t border-line pt-6">
+          <ConfirmAction
+            label="Remove this bot"
+            confirmLabel="Remove"
+            consequence="We delete its link and key. This cannot be undone."
+            onConfirm={async () => {
+              try {
+                await api.deleteBot(bot.id);
+                router.replace("/app");
+                router.refresh();
+              } catch (cause) {
+                setError(failureMessage(cause, "The bot was not removed."));
+              }
+            }}
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function Choice({ label, ...rest }: React.ComponentProps<"input"> & { label: string }) {
+  return (
+    <label className="flex min-h-8 cursor-pointer items-center gap-2.5 text-[15px]">
+      <input className="size-[18px] shrink-0" {...rest} />
+      {label}
+    </label>
+  );
+}

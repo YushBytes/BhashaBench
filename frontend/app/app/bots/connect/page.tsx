@@ -1,49 +1,70 @@
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { ConnectWizard, type ProjectChoice } from "@/components/bots/connect-wizard";
-import { PageBody, PageHeader } from "@/components/shell/page";
-import { DetailSkeleton, ErrorState, Panel } from "@/components/ui/primitives";
+import { BotForm } from "@/components/bots/bot-form";
+import { ErrorState, Notice, Page, PageSkeleton, linkClass } from "@/components/ui/primitives";
 import { ApiError, api } from "@/lib/api/client";
-import { can, loadContext } from "@/lib/api/context";
+import { canDelete, canEdit, loadContext } from "@/lib/api/context";
 import { signInAgainIfExpired } from "@/lib/api/server";
 
-export const metadata = { title: "Connect your chatbot" };
+export const metadata = { title: "Connect a bot" };
 
-type SearchParams = Record<string, string | string[] | undefined>;
+const GUIDE = "https://github.com/YushBytes/BhashaBench/blob/main/docs/CONNECT_YOUR_BOT.md";
 
-export default function ConnectBotPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+export default function ConnectPage({ searchParams }: { searchParams: Promise<{ bot?: string | string[] }> }) {
   return (
-    <>
-      <PageHeader
-        crumbs={[{ href: "/app/bots", label: "Bots" }, { label: "Connect" }]}
-        title="Connect your chatbot"
-        description="Bring a chatbot you already run. BhashaBench calls it the way a caller would, and records what happened."
-      />
-      <PageBody>
-        <Suspense fallback={<DetailSkeleton />}>
-          <Wizard searchParams={searchParams} />
-        </Suspense>
-      </PageBody>
-    </>
+    <Suspense fallback={<PageSkeleton />}>
+      <Connect searchParams={searchParams} />
+    </Suspense>
   );
 }
 
-async function Wizard({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const params = await searchParams;
-  let projects: ProjectChoice[];
-  let languages: { code: string; label: string }[];
+async function Connect({ searchParams }: { searchParams: Promise<{ bot?: string | string[] }> }) {
+  const { bot: asked } = await searchParams;
+  const botId = typeof asked === "string" ? asked : undefined;
+  let loaded;
   try {
-    const context = await loadContext();
-    const catalogue = await api.languages({ cache: "no-store", headers: context.auth });
-    projects = context.projects.filter((p) => can(p.role, "edit")).map((p) => ({ id: p.id, label: `${p.workspace_name} / ${p.name}` }));
-    languages = catalogue.languages.map((l) => ({ code: l.code, label: `${l.name} (${l.endonym}) · ${l.code}` }));
+    const { auth, projects } = await loadContext();
+    const options = { cache: "no-store" as const, headers: auth };
+    const [packs, bot] = await Promise.all([api.testPacks(options), botId ? api.bot(botId, options) : undefined]);
+    const project = bot ? projects.find((p) => p.id === bot.project_id) : projects.find((p) => canEdit(p));
+    const last = bot ? (await api.tests(bot.project_id, { ...options, query: { integration_id: bot.id } }))[0] : undefined;
+    loaded = { packs, bot, project, last };
   } catch (error) {
     signInAgainIfExpired(error);
-    return (
-      <Panel>
-        <ErrorState title="The connection form could not be loaded" detail={error instanceof ApiError ? error.message : "The API did not answer."} />
-      </Panel>
-    );
+    // 422: the address holds something that is not a bot's id.
+    if (error instanceof ApiError && (error.status === 404 || error.status === 422)) notFound();
+    if (!(error instanceof ApiError)) throw error;
+    return <ErrorState title="This page could not be loaded" detail={error.message} />;
   }
-  return <ConnectWizard projects={projects} languages={languages} initialProjectId={typeof params.project === "string" ? params.project : undefined} />;
+  const { packs, bot, project, last } = loaded;
+
+  return (
+    <Page
+      back={{ href: "/app", label: "My bots" }}
+      title={bot ? bot.name : "Connect a bot"}
+      lead={
+        bot
+          ? "Saving your changes also runs the test."
+          : `We hold ${packs[0].cases.length} short conversations with your bot in each language and report what went wrong. For now we test text bots that book appointments.`
+      }
+    >
+      {!canEdit(project) || !project ? (
+        <Notice tone="warn">Your account can read results here but not change bots.</Notice>
+      ) : bot?.protocol === "ws_voice" ? (
+        <Notice tone="warn">This is a voice bot. Only text bots can be tested here for now.</Notice>
+      ) : (
+        <BotForm projectId={project.id} packs={packs} bot={bot} languages={last?.languages} mayDelete={canDelete(project)} />
+      )}
+      {bot ? null : (
+        <p className="mt-10 max-w-prose border-t border-line pt-6 text-[15px] leading-relaxed text-text-2">
+          Your bot has to answer messages in a fixed format. Send{" "}
+          <a href={GUIDE} target="_blank" rel="noreferrer" className={linkClass}>
+            the connection guide
+          </a>{" "}
+          to whoever built it.
+        </p>
+      )}
+    </Page>
+  );
 }

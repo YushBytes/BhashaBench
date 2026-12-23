@@ -1,24 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Host_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Host_Grotesk } from "next/font/google";
 import { connection } from "next/server";
 
 import "./globals.css";
 
 /**
- * The document and the fonts, nothing else. The public site and the
- * workspace each supply their own chrome, and each has a `<main id="main">`
- * for the skip link to land on.
+ * The document and the font, nothing else. The public and the signed-in
+ * pages each supply their own header and a `<main id="main">` for the skip
+ * link to land on.
  */
 
 const host = Host_Grotesk({
   subsets: ["latin"],
   variable: "--font-host",
-  display: "swap",
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
   display: "swap",
 });
 
@@ -38,22 +32,22 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: {
-    default: "BhashaBench — test voice AI on how India actually speaks",
+    default: "BhashaBench: find out where your chatbot fails",
     template: "%s · BhashaBench",
   },
   description:
-    "Run scripted callers in 13 Indian languages against your voice bot, under codecs, jitter and noise, " +
-    "and read back every turn, recording and measured error rate.",
+    "BhashaBench talks to your chatbot in Hindi and English, the way your customers do, and shows you every " +
+    "conversation that went wrong.",
   applicationName: "BhashaBench",
   openGraph: {
     title: "BhashaBench",
-    description: "Testing and benchmarking for Indian-language voice AI.",
+    description: "Find out where your chatbot fails, in Hindi and English.",
     type: "website",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
 };
@@ -61,7 +55,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   await connection();
   return (
-    <html lang="en" className={`${host.variable} ${jetbrains.variable}`}>
+    <html lang="en" className={host.variable}>
       <body className="min-h-dvh antialiased">
         <a href="#main" className="skip-link">
           Skip to content

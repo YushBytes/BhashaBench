@@ -60,25 +60,25 @@ export function LoginForm() {
       ) : null}
 
       <Field id="email" label="Email" error={fieldErrors.email}>
-        <Input name="email" type="email" autoComplete="email" inputMode="email" className="h-10" />
+        <Input name="email" type="email" autoComplete="email" inputMode="email" />
       </Field>
       <Field
         id="password"
         label="Password"
         error={fieldErrors.password}
-        hint="Forgotten passwords cannot be reset from here yet. If you are signed in on another device, change it under Settings."
+        hint="A forgotten password cannot be reset here yet."
       >
         <PasswordInput name="password" autoComplete="current-password" />
       </Field>
 
       {error ? <Notice tone="bad">{error}</Notice> : null}
 
-      <Button type="submit" tone="primary" size="lg" className="w-full" disabled={pending} aria-busy={pending}>
+      <Button type="submit" tone="primary" className="w-full" disabled={pending} aria-busy={pending}>
         {pending ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : null}
         {pending ? "Signing in…" : "Sign in"}
       </Button>
 
-      <p className="text-center text-[14px] text-text-3">
+      <p className="text-[15px] text-text-2">
         New to BhashaBench?{" "}
         <Link href="/signup" className={linkClass}>
           Create an account

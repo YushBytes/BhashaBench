@@ -32,12 +32,13 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // Routes renamed by the 2026-11 frontend; old links and bookmarks keep working.
+  // Pages the 2026-12 redesign removed; old links land on the bots list.
   async redirects() {
+    const gone = ["analytics", "compare", "projects", "reports", "runs", "scenarios", "suites", "new-test", "providers", "workspace"];
     return [
-      { source: "/app/new-test", destination: "/app/runs/new", permanent: true },
-      { source: "/app/providers", destination: "/app/bots", permanent: true },
-      { source: "/app/workspace", destination: "/app/settings/team", permanent: true },
+      ...gone.map((name) => ({ source: `/app/${name}/:path*`, destination: "/app", permanent: false })),
+      { source: "/app/bots", destination: "/app", permanent: false },
+      { source: "/app/settings/:path+", destination: "/app/settings", permanent: false },
     ];
   },
   async rewrites() {

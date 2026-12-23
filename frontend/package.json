@@ -15,8 +15,7 @@
     "lucide-react": "^0.555.0",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "yaml": "^2.9.1"
+    "react-dom": "19.3.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
@@ -34,7 +33,7 @@
     "typescript": "^5",
     "vitest": "^3.2.7"
   },
-  "description": "BhashaBench dashboard shell - Indian-language voice AI testing platform.",
+  "description": "BhashaBench: connect a chatbot, test it, read what went wrong.",
   "engines": {
     "node": ">=22.6"
   }

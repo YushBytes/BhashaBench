@@ -18,48 +18,18 @@
  */
 
 import type {
-  BundleExport,
-  BundleImportResult,
-  MetricCatalogue,
-  PasswordChangeResult,
-  SuiteRead,
-  AnalyticsSummary,
-  AnalyticsTrend,
-  ApiHealth,
-  BotAdapters,
   BotIntegration,
+  BotTest,
+  BotTestSummary,
   CreateIntegrationBody,
-  IntegrationCheckResult,
-  UpdateIntegrationBody,
-  CallerProviders,
-  CreateRunBody,
-  EvaluationList,
-  EvaluationRead,
-  LanguageCatalogue,
   LoginResult,
   Me,
-  MemberRead,
-  Page,
+  PasswordChangeResult,
   ProjectRead,
-  RecordingManifest,
-  ReferenceHistory,
-  ReferenceRead,
-  ScenarioLibrary,
-  RegressionResult,
-  Role,
-  Run,
-  RunComparison,
-  RunArtefacts,
-  RunReport,
-  RunSummary,
   RunTurns,
-  ScenarioDetail,
-  ScenarioSummary,
-  ScenarioValidation,
   SessionUser,
-  SpeechProviders,
-  SuiteSummary,
-  TranscriptionProviders,
+  TestPack,
+  UpdateIntegrationBody,
   WorkspaceRead,
 } from "./types";
 
@@ -229,6 +199,8 @@ export async function request<T>(
 // ---------------------------------------------------------------------------
 
 export const api = {
+  // -- Account ------------------------------------------------------------
+
   login: (email: string, password: string, o?: RequestOptions) =>
     request<LoginResult>("/api/v1/auth/login", {
       ...o,
@@ -237,302 +209,16 @@ export const api = {
       body: { email, password, session_type: "cookie" },
     }),
 
-  authOptions: (o?: RequestOptions) =>
-    request<{ signup_enabled: boolean }>("/api/v1/auth/options", o),
+  authOptions: (o?: RequestOptions) => request<{ signup_enabled: boolean }>("/api/v1/auth/options", o),
 
   signup: (
     body: { email: string; display_name: string; password: string; workspace_name: string },
     o?: RequestOptions,
   ) => request<SessionUser>("/api/v1/auth/signup", { ...o, method: "POST", body }),
 
-  createWorkspace: (name: string, o?: RequestOptions) =>
-    request<WorkspaceRead>("/api/v1/workspaces", { ...o, method: "POST", body: { name } }),
-
-  createSuiteIn: (name: string, projectId: string, o?: RequestOptions) =>
-    request<SuiteSummary>("/api/v1/suites", {
-      ...o,
-      method: "POST",
-      body: { name, project_id: projectId },
-    }),
-
-  deleteRun: (id: string, o?: RequestOptions) =>
-    request<{ run_id: string; artefact_files_deleted: number }>(`/api/v1/test-runs/${id}`, {
-      ...o,
-      method: "DELETE",
-    }),
-
-  logout: (o?: RequestOptions) =>
-    request<void>("/api/v1/auth/logout", { ...o, method: "POST" }),
+  logout: (o?: RequestOptions) => request<void>("/api/v1/auth/logout", { ...o, method: "POST" }),
 
   me: (o?: RequestOptions) => request<Me>("/api/v1/auth/me", o),
-
-  health: (o?: RequestOptions) => request<ApiHealth>("/api/v1/health", o),
-
-  languages: (o?: RequestOptions) =>
-    request<LanguageCatalogue>("/api/v1/languages", o),
-
-  suites: (o?: RequestOptions) =>
-    request<Page<SuiteSummary>>("/api/v1/suites", { ...o, query: { limit: 100, ...o?.query } }),
-
-  scenarios: (o?: RequestOptions) =>
-    request<Page<ScenarioSummary>>("/api/v1/scenarios", o),
-
-  createSuite: (name: string, o?: RequestOptions) =>
-    request<SuiteSummary>("/api/v1/suites", { ...o, method: "POST", body: { name } }),
-
-  validateScenario: (yaml: string, o?: RequestOptions) =>
-    request<ScenarioValidation>("/api/v1/scenarios/validate", { ...o, method: "POST", body: { yaml } }),
-
-  createScenario: (suiteId: string, yaml: string, o?: RequestOptions) =>
-    request<ScenarioDetail>(`/api/v1/suites/${suiteId}/scenarios`, {
-      ...o,
-      method: "POST",
-      body: { yaml },
-    }),
-
-  scenario: (id: string, o?: RequestOptions) =>
-    request<ScenarioDetail>(`/api/v1/scenarios/${id}`, o),
-
-  updateScenario: (id: string, yaml: string, o?: RequestOptions) =>
-    request<ScenarioDetail>(`/api/v1/scenarios/${id}`, { ...o, method: "PUT", body: { yaml } }),
-
-  /** 409 when recorded runs use the scenario; archive it instead. */
-  deleteScenario: (id: string, o?: RequestOptions) =>
-    request<void>(`/api/v1/scenarios/${id}`, { ...o, method: "DELETE" }),
-
-  archiveScenario: (id: string, o?: RequestOptions) =>
-    request<ScenarioDetail>(`/api/v1/scenarios/${id}/archive`, { ...o, method: "POST" }),
-
-  restoreScenario: (id: string, o?: RequestOptions) =>
-    request<ScenarioDetail>(`/api/v1/scenarios/${id}/restore`, { ...o, method: "POST" }),
-
-  copyScenario: (id: string, targetSuiteId: string, newName: string, o?: RequestOptions) =>
-    request<ScenarioDetail>(`/api/v1/scenarios/${id}/copy`, {
-      ...o,
-      method: "POST",
-      body: { target_suite_id: targetSuiteId, new_name: newName },
-    }),
-
-  renameSuite: (id: string, name: string, o?: RequestOptions) =>
-    request<SuiteSummary>(`/api/v1/suites/${id}`, { ...o, method: "PATCH", body: { name } }),
-
-  /** Without `cascade`, a suite holding scenarios is refused (409). */
-  deleteSuite: (id: string, cascade: boolean, o?: RequestOptions) =>
-    request<void>(`/api/v1/suites/${id}`, { ...o, method: "DELETE", query: { cascade } }),
-
-  transcriptionProviders: (o?: RequestOptions) =>
-    request<TranscriptionProviders>("/api/v1/transcription/providers", o),
-
-  speechProviders: (o?: RequestOptions) =>
-    request<SpeechProviders>("/api/v1/speech/providers", o),
-
-  callerProviders: (o?: RequestOptions) =>
-    request<CallerProviders>("/api/v1/caller/providers", o),
-
-  botAdapters: (o?: RequestOptions) =>
-    request<BotAdapters>("/api/v1/test-runs/bot-adapters/available", o),
-
-  runs: (o?: RequestOptions) =>
-    request<Page<RunSummary>>("/api/v1/test-runs", o),
-
-  run: (id: string, o?: RequestOptions) =>
-    request<Run>(`/api/v1/test-runs/${id}`, o),
-
-  runTurns: (id: string, o?: RequestOptions) =>
-    request<RunTurns>(`/api/v1/test-runs/${id}/turns`, o),
-
-  runArtefacts: (id: string, o?: RequestOptions) =>
-    request<RunArtefacts>(`/api/v1/test-runs/${id}/artifacts`, o),
-
-  runReport: (id: string, o?: RequestOptions) =>
-    request<RunReport>(`/api/v1/test-runs/${id}/report`, o),
-
-  createRun: (body: CreateRunBody, o?: RequestOptions) =>
-    request<Run>("/api/v1/test-runs", { ...o, method: "POST", body }),
-
-  /** Answers 202 at once and executes on the server; the run page follows it. */
-  startRunInBackground: (id: string, o?: RequestOptions) =>
-    request<Run>(`/api/v1/test-runs/${id}/start`, {
-      ...o,
-      method: "POST",
-      query: { background: true },
-    }),
-
-  startRun: (id: string, o?: RequestOptions) =>
-    request<Run>(`/api/v1/test-runs/${id}/start`, {
-      ...o,
-      method: "POST",
-      // A run executes turns through synthesis, degradation and
-      // transcription. The default deadline is for reading a row.
-      timeoutMs: o?.timeoutMs ?? 120_000,
-    }),
-
-  runEvaluations: (id: string, o?: RequestOptions) =>
-    request<EvaluationList>(`/api/v1/test-runs/${id}/evaluations`, o),
-
-  evaluateRun: (id: string, o?: RequestOptions) =>
-    request<EvaluationRead>(`/api/v1/test-runs/${id}/evaluations`, { ...o, method: "POST" }),
-
-  scenarioLibrary: (o?: RequestOptions) => request<ScenarioLibrary>("/api/v1/scenario-library", o),
-
-  turnReferences: (id: string, turnIndex: number, o?: RequestOptions) =>
-    request<ReferenceHistory>(`/api/v1/test-runs/${id}/turns/${turnIndex}/reference`, o),
-
-  addTurnReference: (
-    id: string,
-    turnIndex: number,
-    body: { text: string; reviewer?: string | null },
-    o?: RequestOptions,
-  ) =>
-    request<ReferenceRead>(`/api/v1/test-runs/${id}/turns/${turnIndex}/reference`, {
-      ...o,
-      method: "POST",
-      body,
-    }),
-
-  runRecording: (id: string, o?: RequestOptions) =>
-    request<RecordingManifest>(`/api/v1/test-runs/${id}/recording`, o),
-
-  workspaces: (o?: RequestOptions) => request<WorkspaceRead[]>("/api/v1/workspaces", o),
-
-  members: (workspaceId: string, o?: RequestOptions) =>
-    request<MemberRead[]>(`/api/v1/workspaces/${workspaceId}/members`, o),
-
-  addMember: (workspaceId: string, email: string, role: Role, o?: RequestOptions) =>
-    request<MemberRead>(`/api/v1/workspaces/${workspaceId}/members`, {
-      ...o,
-      method: "POST",
-      body: { email, role },
-    }),
-
-  changeRole: (workspaceId: string, userId: string, role: Role, o?: RequestOptions) =>
-    request<MemberRead>(`/api/v1/workspaces/${workspaceId}/members/${userId}`, {
-      ...o,
-      method: "PATCH",
-      body: { role },
-    }),
-
-  removeMember: (workspaceId: string, userId: string, o?: RequestOptions) =>
-    request<void>(`/api/v1/workspaces/${workspaceId}/members/${userId}`, {
-      ...o,
-      method: "DELETE",
-    }),
-
-  projects: (workspaceId: string, o?: RequestOptions) =>
-    request<ProjectRead[]>(`/api/v1/workspaces/${workspaceId}/projects`, o),
-
-  createProject: (workspaceId: string, name: string, o?: RequestOptions) =>
-    request<ProjectRead>(`/api/v1/workspaces/${workspaceId}/projects`, {
-      ...o,
-      method: "POST",
-      body: { name },
-    }),
-
-  analyticsSummary: (o?: RequestOptions) =>
-    request<AnalyticsSummary>("/api/v1/analytics/summary", o),
-
-  analyticsTrend: (o?: RequestOptions) => request<AnalyticsTrend>("/api/v1/analytics/trend", o),
-
-  compareRuns: (baseline: string, candidate: string, o?: RequestOptions) =>
-    request<RunComparison>("/api/v1/analytics/compare", {
-      ...o,
-      query: { baseline, candidate },
-    }),
-
-  regressions: (o?: RequestOptions) =>
-    request<RegressionResult>("/api/v1/analytics/regressions", o),
-
-  cancelRun: (id: string, o?: RequestOptions) =>
-    request<Run>(`/api/v1/test-runs/${id}/cancel`, { ...o, method: "POST" }),
-  // -- Added for the 2026-11 frontend; each path is in the OpenAPI document --
-
-  project: (id: string, o?: RequestOptions) => request<ProjectRead>(`/api/v1/projects/${id}`, o),
-
-  createProjectWith: (workspaceId: string, body: { name: string; description?: string | null }, o?: RequestOptions) =>
-    request<ProjectRead>(`/api/v1/workspaces/${workspaceId}/projects`, { ...o, method: "POST", body }),
-
-  updateProject: (id: string, body: { name?: string; description?: string | null }, o?: RequestOptions) =>
-    request<ProjectRead>(`/api/v1/projects/${id}`, { ...o, method: "PATCH", body }),
-
-  /** 409 while the project still holds suites. */
-  deleteProject: (id: string, o?: RequestOptions) =>
-    request<void>(`/api/v1/projects/${id}`, { ...o, method: "DELETE" }),
-
-  suite: (id: string, o?: RequestOptions) => request<SuiteRead>(`/api/v1/suites/${id}`, o),
-
-  createSuiteFull: (body: { name: string; project_id: string; description?: string | null }, o?: RequestOptions) =>
-    request<SuiteSummary>("/api/v1/suites", { ...o, method: "POST", body }),
-
-  updateSuite: (id: string, body: { name?: string; description?: string | null }, o?: RequestOptions) =>
-    request<SuiteSummary>(`/api/v1/suites/${id}`, { ...o, method: "PATCH", body }),
-
-  suiteScenarios: (id: string, o?: RequestOptions) =>
-    request<Page<ScenarioSummary>>(`/api/v1/suites/${id}/scenarios`, { ...o, query: { limit: 100, ...o?.query } }),
-
-  moveScenario: (id: string, targetSuiteId: string, newName?: string | null, o?: RequestOptions) =>
-    request<ScenarioDetail>(`/api/v1/scenarios/${id}/move`, {
-      ...o,
-      method: "POST",
-      body: { target_suite_id: targetSuiteId, new_name: newName ?? null },
-    }),
-
-  exportSuite: (id: string, o?: RequestOptions) =>
-    request<BundleExport>(`/api/v1/suites/${id}/scenarios/export`, o),
-
-  importBundle: (id: string, body: { yaml: string; dry_run: boolean; atomic: boolean }, o?: RequestOptions) =>
-    request<BundleImportResult>(`/api/v1/suites/${id}/scenarios/import`, { ...o, method: "POST", body }),
-
-  /** The bot's reply for a run paused on a manual or offline adapter. An empty
-   *  string records that the bot said nothing - a finding, not an error. */
-  supplyBotText: (id: string, text: string, o?: RequestOptions) =>
-    request<{ run: Run; turn_index: number }>(`/api/v1/test-runs/${id}/bot-text`, {
-      ...o,
-      method: "POST",
-      body: { text },
-      timeoutMs: o?.timeoutMs ?? 120_000,
-    }),
-
-  /** The bot's reply as audio, uploaded as multipart; it is transcribed. */
-  supplyBotAudio: (id: string, file: Blob, o?: RequestOptions) => {
-    const form = new FormData();
-    form.append("audio", file);
-    return request<{ run: Run }>(`/api/v1/test-runs/${id}/bot-audio`, {
-      ...o,
-      method: "POST",
-      body: form,
-      timeoutMs: o?.timeoutMs ?? 120_000,
-    });
-  },
-
-  metricCatalogue: (o?: RequestOptions) => request<MetricCatalogue>("/api/v1/evaluation/metrics", o),
-
-  // -- Connected bots (bring your own bot) --------------------------------
-
-  integrations: (projectId: string, o?: RequestOptions) =>
-    request<BotIntegration[]>(`/api/v1/projects/${projectId}/bot-integrations`, o),
-
-  integration: (id: string, o?: RequestOptions) =>
-    request<BotIntegration>(`/api/v1/bot-integrations/${id}`, o),
-
-  /** Saves only; contacts nothing. The result is `unverified`. */
-  createIntegration: (projectId: string, body: CreateIntegrationBody, o?: RequestOptions) =>
-    request<BotIntegration>(`/api/v1/projects/${projectId}/bot-integrations`, { ...o, method: "POST", body }),
-
-  updateIntegration: (id: string, body: UpdateIntegrationBody, o?: RequestOptions) =>
-    request<BotIntegration>(`/api/v1/bot-integrations/${id}`, { ...o, method: "PATCH", body }),
-
-  deleteIntegration: (id: string, o?: RequestOptions) =>
-    request<void>(`/api/v1/bot-integrations/${id}`, { ...o, method: "DELETE" }),
-
-  /** Contacts the bot through the run's own adapter. A failed check is a
-   *  200 with `ok: false` and the outcome recorded, not an error. */
-  checkIntegration: (id: string, language?: string | null, o?: RequestOptions) =>
-    request<IntegrationCheckResult>(`/api/v1/bot-integrations/${id}/check`, {
-      ...o,
-      method: "POST",
-      body: language ? { language } : {},
-      timeoutMs: o?.timeoutMs ?? 60_000,
-    }),
 
   changePassword: (current: string, next: string, o?: RequestOptions) =>
     request<PasswordChangeResult>("/api/v1/auth/password", {
@@ -540,39 +226,50 @@ export const api = {
       method: "POST",
       body: { current_password: current, new_password: next },
     }),
+
+  workspaces: (o?: RequestOptions) => request<WorkspaceRead[]>("/api/v1/workspaces", o),
+
+  projects: (workspaceId: string, o?: RequestOptions) =>
+    request<ProjectRead[]>(`/api/v1/workspaces/${workspaceId}/projects`, o),
+
+  // -- Bots ---------------------------------------------------------------
+
+  bots: (projectId: string, o?: RequestOptions) =>
+    request<BotIntegration[]>(`/api/v1/projects/${projectId}/bot-integrations`, o),
+
+  bot: (id: string, o?: RequestOptions) => request<BotIntegration>(`/api/v1/bot-integrations/${id}`, o),
+
+  /** Saves only; contacts nothing. `startTest` is what reaches the bot. */
+  createBot: (projectId: string, body: CreateIntegrationBody, o?: RequestOptions) =>
+    request<BotIntegration>(`/api/v1/projects/${projectId}/bot-integrations`, { ...o, method: "POST", body }),
+
+  updateBot: (id: string, body: UpdateIntegrationBody, o?: RequestOptions) =>
+    request<BotIntegration>(`/api/v1/bot-integrations/${id}`, { ...o, method: "PATCH", body }),
+
+  deleteBot: (id: string, o?: RequestOptions) =>
+    request<void>(`/api/v1/bot-integrations/${id}`, { ...o, method: "DELETE" }),
+
+  // -- Tests --------------------------------------------------------------
+
+  testPacks: (o?: RequestOptions) => request<TestPack[]>("/api/v1/test-packs", o),
+
+  /** Checks the connection first, so it can take as long as the bot does. */
+  startTest: (botId: string, body: { pack: string; languages: string[] }, o?: RequestOptions) =>
+    request<BotTest>(`/api/v1/bot-integrations/${botId}/tests`, {
+      ...o,
+      method: "POST",
+      body,
+      timeoutMs: o?.timeoutMs ?? 60_000,
+    }),
+
+  tests: (projectId: string, o?: RequestOptions) =>
+    request<BotTestSummary[]>(`/api/v1/projects/${projectId}/bot-tests`, o),
+
+  test: (id: string, o?: RequestOptions) => request<BotTest>(`/api/v1/bot-tests/${id}`, o),
+
+  stopTest: (id: string, o?: RequestOptions) =>
+    request<BotTest>(`/api/v1/bot-tests/${id}/cancel`, { ...o, method: "POST" }),
+
+  conversation: (runId: string, o?: RequestOptions) =>
+    request<RunTurns>(`/api/v1/test-runs/${runId}/turns`, o),
 };
-
-/**
- * The URL that streams one stored artefact.
- *
- * Built here rather than in a component so the shape of the route lives with
- * the rest of the client. Note it addresses the artefact by turn and variant:
- * the stored reference never travels in a request.
- */
-export function artefactAudioUrl(
-  runId: string,
-  turnIndex: number,
-  variant: string | null,
-): string {
-  // Relative, so the browser requests it from this origin with the session
-  // cookie; an absolute backend URL would be a cross-site request without it.
-  const path = `/api/v1/test-runs/${runId}/artifacts/${turnIndex}/audio`;
-  return variant ? `${path}?variant=${encodeURIComponent(variant)}` : path;
-}
-
-/** The full-conversation recording, relative so the cookie travels with it. */
-export function recordingAudioUrl(runId: string): string {
-  return `/api/v1/test-runs/${runId}/recording/audio`;
-}
-
-/** Downloads, relative so the session cookie travels with them. */
-export function runExportUrl(runId: string, format: "json" | "csv"): string {
-  return `/api/v1/test-runs/${runId}/export?format=${format}`;
-}
-
-export function runsCsvUrl(query?: Record<string, string | undefined>): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query ?? {})) if (value) params.set(key, value);
-  const tail = params.toString();
-  return `/api/v1/analytics/runs.csv${tail ? `?${tail}` : ""}`;
-}

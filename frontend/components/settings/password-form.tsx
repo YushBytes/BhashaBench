@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRound } from "lucide-react";
 
 import { PasswordInput } from "@/components/auth/password-input";
 import { Field } from "@/components/ui/field";
@@ -22,7 +21,7 @@ export function PasswordForm({ email }: { email: string }) {
   return (
     <form
       noValidate
-      className="max-w-md space-y-4"
+      className="max-w-md space-y-5"
       onSubmit={async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -68,7 +67,6 @@ export function PasswordForm({ email }: { email: string }) {
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {done ? <Notice tone="ok">{done}</Notice> : null}
       <Button type="submit" tone="primary" disabled={pending}>
-        <KeyRound aria-hidden="true" className="size-4" />
         {pending ? "Changing…" : "Change password"}
       </Button>
     </form>
