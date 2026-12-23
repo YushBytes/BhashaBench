@@ -147,7 +147,8 @@ which rule produced which utterance.
 ### Answering the question that was asked
 
 In English and Hindi the caller recognises what a question is about (name,
-date, time, reason, phone, date of birth) and gives that detail, not merely the
+date, time, reason, phone, date of birth, order number, item, refund or
+replacement) and gives that detail, not merely the
 next unused one. It used to answer "your name?" with "10 AM" and blame the bot
 for being confused. A request without a question mark ("Please tell me your
 phone number.") counts as a question.

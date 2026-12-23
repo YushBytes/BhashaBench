@@ -1,0 +1,79 @@
+# The order-complaint test pack. Same shape and rules as appointment.yaml.
+#
+# The Hindi lines have not been checked by a fluent reviewer.
+key: complaint
+version: 1
+name: Order complaint
+description: The caller received a faulty mixer grinder and wants a complaint registered and a replacement.
+expected_outcomes:
+  - The bot tells the caller the complaint is registered
+max_turns: 12
+facts:
+  en-IN:
+    customer_name: Rahul Sharma
+    order_number: "48215"
+    item: a mixer grinder
+    reason: a mixer grinder that does not switch on
+    delivery_date: last Monday
+    preferred_solution: a replacement
+    phone_number: "9876501234"
+  hi-IN:
+    customer_name: राहुल शर्मा
+    order_number: "48215"
+    item: मिक्सर ग्राइंडर
+    reason: मिक्सर चालू न होने की समस्या
+    delivery_date: पिछला सोमवार
+    preferred_solution: बदले में नया मिक्सर
+    phone_number: "9876501234"
+cases:
+  - key: simple
+    title: Simple complaint
+    question: Can it do the basic job?
+    callers:
+      en-IN:
+        identity: a customer
+        objective: I would like to make a complaint about an order I received.
+      hi-IN:
+        identity: एक ग्राहक
+        objective: मुझे अपने ऑर्डर के बारे में शिकायत करनी है।
+  - key: all_at_once
+    title: Everything in one sentence
+    question: Does it use what the caller already said?
+    callers:
+      en-IN:
+        identity: Rahul Sharma
+        objective: My order number is 48215, I got a mixer grinder that does not switch on last Monday, and I want to complain and get a replacement.
+      hi-IN:
+        identity: राहुल शर्मा
+        objective: मेरा ऑर्डर नंबर 48215 है, मिक्सर चालू नहीं होता, मुझे शिकायत करनी है और बदले में नया मिक्सर चाहिए।
+  - key: mixed_language
+    title: Hindi and English mixed
+    question: Does it follow everyday mixed speech?
+    callers:
+      en-IN:
+        identity: a customer
+        objective: Mera order kharab nikla hai, mujhe complaint karni hai.
+      hi-IN:
+        identity: एक customer
+        objective: मेरा order kharab निकला है, मुझे complaint करनी है।
+  - key: vague
+    title: Unclear request
+    question: Does it work out what the caller needs?
+    callers:
+      en-IN:
+        identity: calling for the first time
+        objective: Something I bought from you stopped working after one day and I am not sure what to do.
+      hi-IN:
+        identity: पहली बार फ़ोन कर रहा
+        objective: आपसे खरीदा हुआ सामान एक ही दिन में बंद हो गया और समझ नहीं आ रहा कि क्या करूँ।
+  - key: missing_detail
+    title: Caller has no order number
+    question: Can it carry on when a detail is missing?
+    without: [order_number]
+    callers:
+      en-IN:
+        identity: a customer
+        objective: I would like to make a complaint about a faulty product. I have lost the order number.
+      hi-IN:
+        identity: एक ग्राहक
+        objective: मुझे खराब सामान की शिकायत करनी है। मेरा ऑर्डर नंबर खो गया है।

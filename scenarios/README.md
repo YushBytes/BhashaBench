@@ -21,11 +21,15 @@ against a real database.
 
 ## `packs/` — what "Test my bot" runs
 
-`packs/appointment.yaml` holds five situations, each written in English and
-Hindi, expanded into ten ordinary scenarios by
-`backend/app/services/test_packs.py`. Raise `version` whenever a case changes:
+One file per kind of bot: `packs/appointment.yaml` and `packs/complaint.yaml`.
+Each holds five situations written in English and Hindi, expanded into ten
+ordinary scenarios by `backend/app/services/test_packs.py`. A new file appears
+on the website by itself, with two conditions: a pass needs the bot to
+*confirm* something, so a pack is about a request and not a question, and every
+fact needs a topic in `backend/app/caller/analysis.py`, so the caller knows when
+it is being asked for it. Raise `version` whenever a case changes:
 results are only compared within one version. The practice bot that answers
-them is `backend/reference_bot/appointment.json`.
+them is `backend/reference_bot/practice.json`.
 
 ## `demo/` — not part of the reference set
 

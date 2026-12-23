@@ -125,7 +125,7 @@ def findings(cases: Sequence[CaseResult]) -> list[Finding]:
         (
             "wrong_detail",
             "Got a number wrong",
-            "The bot repeated a phone number differently from how the caller gave it.",
+            "The bot repeated a number differently from how the caller gave it.",
             [c for c in finished if "bot.wrong_fact" in c.caller_rules],
         ),
         (

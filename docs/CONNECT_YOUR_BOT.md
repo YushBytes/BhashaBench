@@ -4,12 +4,12 @@ BhashaBench tests a chatbot you **already run**. It does not build or host a
 bot. You give it an address and a token; it calls your bot as a caller would,
 and records what happened.
 
-This guide covers what your bot has to implement, what you enter, what the
+This guide covers which bots can be connected, what you enter, what the
 connection check proves (and what it does not), and how to run your first
 test. The API is described in [API.md](API.md).
 
-**The website tests text bots that book appointments.** Voice bots work through
-the API only. The "token" below is what the website calls the *bot API key*.
+**The website tests text bots that book appointments or take order
+complaints.** Voice bots work through the API only. The "token" below is what the website calls the *bot API key*.
 
 ## 1. Choose how your bot is reached
 
@@ -176,7 +176,7 @@ bot writes to a real calendar, connect a staging copy.
 
 ```bash
 POST /api/v1/projects/{project_id}/bot-integrations    # save
-POST /api/v1/bot-integrations/{id}/tests               # {"pack": "appointment", "languages": ["en-IN", "hi-IN"]}
+POST /api/v1/bot-integrations/{id}/tests               # {"pack": "appointment" or "complaint", "languages": ["en-IN", "hi-IN"]}
 GET  /api/v1/bot-tests/{bot_test_id}                   # progress, then findings
 ```
 

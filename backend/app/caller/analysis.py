@@ -220,6 +220,22 @@ _CONFIRMATION = {
     "pa": ("ਪੁਸ਼ਟੀ", "ਸਹੀ", "ਹੋ ਗਿਆ"),
 }
 
+# A complaint is confirmed in its own words. The noun is always part of the
+# phrase, so "you are registered" does not end a booking conversation.
+_COMPLAINT_DONE = tuple(
+    phrase
+    for verb in ("registered", "logged", "raised", "recorded", "filed", "created")
+    for noun in ("complaint", "ticket")
+    for phrase in (
+        f"{noun} has been {verb}",
+        f"{noun} is {verb}",
+        f"{verb} your {noun}",
+        f"{verb} a {noun}",
+    )
+)
+_CONFIRMATION["en"] += _COMPLAINT_DONE
+_CONFIRMATION["hi"] += ("दर्ज हो ग", "दर्ज कर ली", "दर्ज कर दी", "दर्ज कर लि")
+
 _REFUSAL = {
     "en": (
         "i cannot",
@@ -332,7 +348,13 @@ _TOPICS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
             "symptoms",
             "which doctor",
             "what kind of",
+            "issue",
+            "went wrong",
+            "what is wrong",
+            "what happened",
             "परेशानी",
+            "दिक्कत",
+            "क्या हुआ",
             "समस्या",
             "लक्षण",
         ),
@@ -341,6 +363,18 @@ _TOPICS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "phone": (
         ("phone", "mobile", "contact number", "your number", "फ़ोन", "मोबाइल", "आपका नंबर"),
         ("phone", "mobile"),
+    ),
+    "order": (
+        ("order number", "order id", "order no", "ऑर्डर नंबर", "ऑर्डर आईडी", "ऑर्डर संख्या"),
+        ("order",),
+    ),
+    "item": (
+        ("item", "product", "what did you buy", "what did you order", "सामान", "प्रोडक्ट"),
+        ("item",),
+    ),
+    "solution": (
+        ("refund", "replacement", "exchange", "रिफंड", "रिफ़ंड", "बदलना", "बदलकर", "बदले में"),
+        ("solution",),
     ),
 }
 """What a question is about, so the caller answers *that* question. English and

@@ -33,12 +33,15 @@ const CHECK_FAILED: Record<string, string> = {
 export function BotForm({
   projectId,
   packs,
+  lastPack,
   bot,
   languages: chosen,
   mayDelete = false,
 }: {
   projectId: string;
   packs: TestPack[];
+  /** What this bot was tested with last time. */
+  lastPack?: string;
   /** Present when changing a saved bot. */
   bot?: BotIntegration;
   languages?: string[];
@@ -46,7 +49,7 @@ export function BotForm({
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState(bot);
-  const [packKey, setPackKey] = useState(packs[0].key);
+  const [packKey, setPackKey] = useState(lastPack ?? packs[0].key);
   const pack = packs.find((p) => p.key === packKey) ?? packs[0];
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState<string | null>(null);

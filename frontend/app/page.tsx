@@ -5,7 +5,7 @@ import type { CaseStatus } from "@/lib/api/types";
 
 /**
  * A real result, copied from a test of `backend/reference_bot` answering from
- * `appointment.json`; `backend/tests/test_bot_tests.py` asserts the same ten
+ * `practice.json`; `backend/tests/test_bot_tests.py` asserts the same ten
  * outcomes. Labelled as our practice bot wherever it is shown.
  */
 const SITUATIONS: [key: string, title: string, question: string, status: CaseStatus][] = [
@@ -84,7 +84,7 @@ export default function HomePage() {
             What you can test today
           </h2>
           <p className="mt-4 text-[16px] leading-relaxed text-text-2">
-            Text chatbots that book appointments. Your bot does not have to change: paste one message it accepts and one reply it
+            Text chatbots that book appointments or take complaints about an order. Your bot does not have to change: paste one message it accepts and one reply it
             sends, and we work out the rest. Whoever built it can check{" "}
             <a
               href="https://github.com/YushBytes/BhashaBench/blob/main/docs/CONNECT_YOUR_BOT.md"

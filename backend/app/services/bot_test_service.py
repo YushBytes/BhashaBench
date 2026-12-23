@@ -62,7 +62,7 @@ CONNECTION_PROBLEMS: dict[ProbeOutcome, str] = {
 NOT_CHECKED = (
     "Voice. These tests are typed text, so speech recognition, accents and background "
     "noise were not tested.",
-    "Whether the booking is real. A pass means the bot said the appointment was booked.",
+    "Whether the bot really did it. A pass means the bot said the request was done.",
     "Whether other facts the bot gave are true, and whether it was polite.",
 )
 HINDI_UNREVIEWED = (

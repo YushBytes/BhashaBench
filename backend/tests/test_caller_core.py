@@ -403,6 +403,21 @@ class TestSignalExtraction:
         signals = analyse("Complaint number 7013 is open.", language="en-IN", known_facts=facts)
         assert signals.facts_contradicted == ("complaint_number",)
 
+    @pytest.mark.parametrize(
+        ("bot", "done"),
+        [
+            ("Your complaint has been registered.", True),
+            ("I have raised a ticket for you.", True),
+            ("आपकी शिकायत दर्ज कर ली गई है।", True),
+            ("I can register a complaint for you.", False),
+            ("Thank you, your phone is registered with us.", False),
+            ("मैं आपकी शिकायत दर्ज कर सकता हूँ।", False),
+        ],
+    )
+    def test_a_complaint_is_confirmed_only_in_its_own_words(self, bot: str, done: bool) -> None:
+        language = "en-IN" if bot.isascii() else "hi-IN"
+        assert analyse(bot, language=language).confirms is done
+
     def test_a_free_text_fact_is_never_reported_as_contradicted(self) -> None:
         """A different wording is not a different fact, so nothing is claimed."""
         signals = analyse(

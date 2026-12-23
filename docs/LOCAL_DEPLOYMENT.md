@@ -109,7 +109,8 @@ are reported as the offline fakes, and that is expected here.
    the link `http://reference-bot:8090` and the bot API key
    `bhashabench-local-reference-bot`, and keep both languages.
 3. Click **Test my bot**. Ten conversations run in under a minute. The practice
-   bot fails two on purpose: it does not understand an unclear request.
+   bot fails two on purpose: for appointments it does not understand an unclear
+   request, and for complaints it turns away a caller with no order number.
 4. Open a failed conversation to read exactly what was said.
 
 Voice runs, scenario authoring, analytics and comparison have no screen; use

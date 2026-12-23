@@ -2,8 +2,9 @@
 
 The end-to-end tests drive the real routes, runner, engine and evaluator
 against the reference bot on a loopback socket, answering from
-`reference_bot/appointment.json` - a booking bot with one real flaw: it does
-not understand a caller who never says "appointment".
+`reference_bot/practice.json` - a bot with one real flaw per pack: it does not
+understand a caller who never says "appointment", and it turns away a complaint
+that comes without an order number.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.api.v1.test_runs import _adapter_spec, get_background_executor, get_engine_factory
+from app.caller.analysis import has_topic
 from app.core.config import Settings
 from app.evaluation.findings import CaseResult, CaseStatus, changes, findings, typical_and_slowest
 from app.models import BotTest, BotTestStatus, Project
@@ -38,7 +40,7 @@ from tests.test_background_runs import _Borrowed
 
 API = "/api/v1"
 TOKEN = "appointment-reference-bot-token-01"
-SCRIPT = Path(__file__).parents[1] / "reference_bot" / "appointment.json"
+SCRIPT = Path(__file__).parents[1] / "reference_bot" / "practice.json"
 
 
 @pytest.fixture
@@ -111,20 +113,25 @@ def _finish(client: TestClient, test_id: str) -> dict[str, Any]:
 
 
 class TestThePack:
-    def test_every_case_exists_in_every_language_with_the_same_facts(self) -> None:
-        pack = packs()["appointment"]
+    @pytest.mark.parametrize("key", list(packs()))
+    def test_every_case_exists_in_every_language_with_the_same_facts(self, key: str) -> None:
+        pack = packs()[key]
         assert set(pack.specs) == {(c.key, lang) for c in pack.cases for lang in pack.languages}
         for case in pack.cases:
             facts = [set(pack.specs[case.key, lang].known_facts) for lang in pack.languages]
             assert facts[0] == facts[1], case.key
+            # A fact no question can name would be blurted out at the wrong time.
+            assert all(has_topic(f) for f in facts[0])
 
     def test_the_catalogue_names_what_each_conversation_checks(
         self, api_client: TestClient
     ) -> None:
-        (pack,) = api_client.get(f"{API}/test-packs").json()
-        assert pack["languages"] == ["en-IN", "hi-IN"]
-        assert len(pack["cases"]) == 5
-        assert all(c["question"].endswith("?") for c in pack["cases"])
+        listed = api_client.get(f"{API}/test-packs").json()
+        assert [p["key"] for p in listed] == ["appointment", "complaint"]
+        for pack in listed:
+            assert pack["languages"] == ["en-IN", "hi-IN"]
+            assert len(pack["cases"]) == 5
+            assert all(c["question"].endswith("?") for c in pack["cases"])
 
 
 class TestTestMyBot:
@@ -154,6 +161,24 @@ class TestTestMyBot:
 
         turns = api_client.get(f"{API}/test-runs/{failed[0]['run_id']}/turns").json()["turns"]
         assert "please repeat" in turns[1]["text"]
+
+    def test_the_complaint_pack_finds_a_different_flaw_in_the_same_bot(
+        self, api_client: TestClient, executor: _Executor, project: Project, bot_url: str
+    ) -> None:
+        bot = _connect(api_client, project, bot_url)
+        started = api_client.post(
+            f"{API}/bot-integrations/{bot}/tests",
+            json={"pack": "complaint", "languages": ["en-IN", "hi-IN"]},
+        )
+        assert started.status_code == 202, started.text
+        done = _finish(api_client, started.json()["id"])
+        assert (done["passed"], done["failed"], done["unjudged"]) == (8, 2, 0)
+        failed = [c for c in done["cases"] if c["status"] == "failed"]
+        assert [(c["case"], c["reason"]) for c in failed] == [
+            ("missing_detail", "Turned the caller away")
+        ] * 2
+        # The complaint number it hands out is not a misquoted phone number.
+        assert [f["kind"] for f in done["findings"]] == ["bot_refused"]
 
     def test_testing_again_reports_what_changed(
         self,
