@@ -19,6 +19,14 @@ bundle, built with the same serialiser the export endpoint uses. Importing it
 and exporting the suite reproduces the file byte for byte; a test asserts that
 against a real database.
 
+## `packs/` — what "Test my bot" runs
+
+`packs/appointment.yaml` holds five situations, each written in English and
+Hindi, expanded into ten ordinary scenarios by
+`backend/app/services/test_packs.py`. Raise `version` whenever a case changes:
+results are only compared within one version. The practice bot that answers
+them is `backend/reference_bot/appointment.json`.
+
 ## `demo/` — not part of the reference set
 
 `demo/tamil_crop_insurance.yaml` is the scenario used for the recorded

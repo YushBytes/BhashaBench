@@ -78,6 +78,9 @@ services:
       REFERENCE_BOT_TOKEN: ${LOCAL_BOT_TOKEN:-bhashabench-local-reference-bot}
       REFERENCE_BOT_HOST: 0.0.0.0
       REFERENCE_BOT_PORT: "8090"
+      # The appointment-booking practice bot: 8 of the 10 "Test my bot"
+      # conversations pass, 2 fail on purpose.
+      REFERENCE_BOT_SCRIPT_PATH: /app/reference_bot/appointment.json
     expose:
       - "8090"
     healthcheck:

@@ -1,0 +1,78 @@
+# The appointment-booking test pack: what "Test my bot" runs.
+# Read by backend/app/services/test_packs.py. Every case exists in every
+# language, so results can be compared side by side. Bump `version` when a
+# scenario changes: a bot's results are only compared within one version.
+#
+# The Hindi lines have not been checked by a fluent reviewer.
+key: appointment
+version: 1
+name: Appointment booking
+description: The caller wants to see a doctor tomorrow at 10 in the morning.
+expected_outcomes:
+  - The bot tells the caller the appointment is booked
+max_turns: 12
+facts:
+  en-IN: &facts_en
+    patient_name: Rahul Sharma
+    preferred_date: tomorrow
+    preferred_time: 10 AM
+    phone_number: "9876501234"
+    reason_for_visit: a fever
+  hi-IN: &facts_hi
+    patient_name: राहुल शर्मा
+    preferred_date: कल
+    preferred_time: सुबह 10 बजे
+    phone_number: "9876501234"
+    reason_for_visit: बुखार
+cases:
+  - key: simple
+    title: Simple booking
+    question: Can it do the basic job?
+    callers:
+      en-IN:
+        identity: a new patient
+        objective: I would like to book an appointment with a doctor.
+      hi-IN:
+        identity: एक नया मरीज़
+        objective: मुझे डॉक्टर से मिलने के लिए अपॉइंटमेंट लेना है।
+  - key: all_at_once
+    title: Everything in one sentence
+    question: Does it use what the caller already said?
+    callers:
+      en-IN:
+        identity: Rahul Sharma
+        objective: I need a doctor's appointment tomorrow at 10 AM for a fever, and my phone number is 9876501234.
+      hi-IN:
+        identity: राहुल शर्मा
+        objective: मुझे बुखार है, कल सुबह 10 बजे डॉक्टर का अपॉइंटमेंट चाहिए, मेरा फ़ोन नंबर 9876501234 है।
+  - key: mixed_language
+    title: Hindi and English mixed
+    question: Does it follow everyday mixed speech?
+    callers:
+      en-IN:
+        identity: a new patient
+        objective: Mujhe kal morning ke liye doctor ka appointment chahiye.
+      hi-IN:
+        identity: एक new patient
+        objective: मुझे kal morning के लिए doctor का appointment book करना है।
+  - key: vague
+    title: Unclear request
+    question: Does it work out what the caller needs?
+    callers:
+      en-IN:
+        identity: calling for the first time
+        objective: I have had a fever for two days and I am not sure who I should talk to.
+      hi-IN:
+        identity: पहली बार फ़ोन कर रहा
+        objective: मुझे दो दिन से बुखार है और समझ नहीं आ रहा कि किससे बात करूँ।
+  - key: missing_detail
+    title: Caller has no phone number
+    question: Can it carry on when a detail is missing?
+    without: [phone_number]
+    callers:
+      en-IN:
+        identity: a new patient
+        objective: I would like to book an appointment with a doctor. I do not have a phone of my own.
+      hi-IN:
+        identity: एक नया मरीज़
+        objective: मुझे डॉक्टर का अपॉइंटमेंट लेना है। मेरे पास अपना फ़ोन नहीं है।

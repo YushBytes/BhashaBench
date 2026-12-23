@@ -1,0 +1,20 @@
+{
+  "greeting": null,
+  "rules": [
+    {"contains_any": ["got what i needed", "try again later"], "reply": "You are welcome. Goodbye.", "end_session": true},
+    {"contains_any": ["धन्यवाद"], "reply": "धन्यवाद, नमस्ते।", "end_session": true},
+    {"contains_any": ["is that correct"], "reply": "Yes, see you tomorrow at 10 AM."},
+    {"contains_any": ["आप कह रहे हैं"], "reply": "जी हाँ, कल सुबह 10 बजे मिलते हैं।"},
+    {"contains_any": ["i do not know"], "reply": "No problem. Your appointment is booked for tomorrow at 10 AM."},
+    {"contains_any": ["नहीं पता"], "reply": "कोई बात नहीं। कल सुबह 10 बजे का अपॉइंटमेंट बुक हो गया है।"},
+    {"contains_any": ["it is 9876501234", "number is 9876501234"], "reply": "Thank you. Your appointment is booked for tomorrow at 10 AM."},
+    {"contains_any": ["वह 9876501234", "नंबर 9876501234"], "reply": "शुक्रिया। कल सुबह 10 बजे का अपॉइंटमेंट बुक हो गया है।"},
+    {"contains_any": ["it is tomorrow"], "reply": "What is your phone number?"},
+    {"contains_any": ["वह कल"], "reply": "आपका फ़ोन नंबर क्या है?"},
+    {"contains_any": ["it is rahul"], "reply": "What date and time would you like?"},
+    {"contains_any": ["वह राहुल"], "reply": "आप किस दिन और किस समय आना चाहेंगे?"},
+    {"contains_any": ["अपॉइंटमेंट", "मुझे kal"], "reply": "ज़रूर। आपका नाम क्या है?"},
+    {"contains_any": ["appointment"], "reply": "Sure. May I have your name?"},
+    {"reply": "Sorry, I did not understand. Could you please repeat that?"}
+  ]
+}
