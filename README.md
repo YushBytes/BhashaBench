@@ -12,14 +12,13 @@ bot, test again, and see what changed.
 - **Text chatbots that book appointments.** Ten conversations: five
   situations (a simple booking, everything said at once, mixed Hindi and
   English, an unclear request, a missing detail) in two languages.
-- Your bot must answer in our message format. The
-  [connection guide](docs/CONNECT_YOUR_BOT.md) says how; it is four small
-  endpoints.
+- **Your bot as it is.** Paste one example message and one example reply, and
+  BhashaBench works out how to talk to it. The
+  [connection guide](docs/CONNECT_YOUR_BOT.md) says what is supported.
 
-**Not yet:** voice bots and phone calls through the website, bots with their
-own message format, ready-made bot platforms, other kinds of bot, and other
-languages. The order they come in is in the
-[plan](docs/ONE_CLICK_TEST_PLAN.md).
+**Not yet:** voice bots and phone calls through the website, bots that stream
+their replies, other kinds of bot, and other languages. The order they come in
+is in the [plan](docs/ONE_CLICK_TEST_PLAN.md).
 
 **What a result means.** A pass means the bot told the caller the booking was
 made. It does not prove a booking exists, that every fact was true, or how the
@@ -91,7 +90,7 @@ conversation every time. Design decisions are in
 | `backend/app/` | The API, the simulated caller, the test runner and the scoring |
 | `backend/reference_bot/` | The practice bot |
 | `backend/alembic/` | Database migrations |
-| `backend/tests/` | 3220 tests across 79 modules |
+| `backend/tests/` | 3285 tests across 80 modules |
 | `scenarios/` | The conversations; `packs/` is what "Test my bot" runs |
 | `benchmarks/` | The baseline that stops a change from making results worse |
 | `scripts/` | Backup, restore, load test and stack check |

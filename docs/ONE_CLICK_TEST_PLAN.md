@@ -1,6 +1,6 @@
 # One-click bot test: plan
 
-**Status: steps 1 to 4 are built (2026-12-24). Steps 5 to 8 are not started.**
+**Status: steps 1 to 5 are built (2026-12-24). Steps 6 and 7 are not started.**
 
 ## Goal
 
@@ -41,7 +41,7 @@ form asks "Where is your bot?" and shows only the fields that choice needs.
 | Choice | The user gives | How it connects | Status |
 |--------|----------------|-----------------|--------|
 | Custom bot using our format | Link, API key | Directly, per [`BOT_PROTOCOL.md`](BOT_PROTOCOL.md) | Exists |
-| Custom bot with its own text API | Link, API key, and which fields hold the message, the reply and the conversation id | **Flexible connector**: one adapter that follows those settings | **New** |
+| Custom bot with its own text API | Link, API key, and which fields hold the message, the reply and the conversation id | **Flexible connector**: one adapter that follows those settings | Exists |
 | Ready-made platform | Platform name, API key, bot id | One adapter per platform, written from its official documentation | **New** |
 
 The flexible connector covers simple request-and-reply text APIs. It does not

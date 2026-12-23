@@ -252,7 +252,8 @@ _CALLER_STATUS: dict[type[CallerError], int] = {
 """Caller error type -> HTTP status. Exact types, defaulting to 422."""
 
 
-_CREDENTIAL_FIELD = re.compile(r"password|token|secret", re.IGNORECASE)
+_CREDENTIAL_FIELD = re.compile(r"password|token|secret|message_format", re.IGNORECASE)
+"""`message_format` is no credential, but a pasted example may hold one."""
 
 
 def _without_credential_inputs(errors: Sequence[Any]) -> list[Any]:

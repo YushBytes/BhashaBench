@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const router = { refresh: vi.fn(), replace: vi.fn(), push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-const api = vi.hoisted(() => ({ createBot: vi.fn(), updateBot: vi.fn(), deleteBot: vi.fn(), startTest: vi.fn() }));
+const api = vi.hoisted(() => ({ createBot: vi.fn(), updateBot: vi.fn(), deleteBot: vi.fn(), startTest: vi.fn(), checkBot: vi.fn() }));
 vi.mock("@/lib/api/client", async (original) => ({
   ...(await original<typeof import("@/lib/api/client")>()),
   api,
@@ -28,7 +28,12 @@ const bot: BotIntegration = {
   credential_hint: "…1234",
   default_language: "en-IN",
   check_status: "connected",
+  message_format: null,
+  last_check: null,
 };
+
+/** The bot implements our format, so there is no example to paste. */
+const ourFormat = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByLabelText("In the BhashaBench format"));
 
 async function fill(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Name"), "Clinic bot");
@@ -44,6 +49,7 @@ describe("BotForm", () => {
   it("explains every missing answer and sends nothing", async () => {
     const user = userEvent.setup();
     render(<BotForm projectId="p1" packs={packs} />);
+    await ourFormat(user);
     await user.click(screen.getByLabelText("English"));
     await user.click(screen.getByLabelText("Hindi"));
     await user.click(go());
@@ -58,6 +64,7 @@ describe("BotForm", () => {
     api.createBot.mockResolvedValue(bot);
     api.startTest.mockResolvedValue({ id: "t1" });
     render(<BotForm projectId="p1" packs={packs} />);
+    await ourFormat(user);
     await fill(user);
     await user.click(go());
     expect(api.createBot).toHaveBeenCalledWith("p1", {
@@ -65,6 +72,7 @@ describe("BotForm", () => {
       url: "https://bot.example.com",
       token: KEY,
       protocol: "http",
+      message_format: null,
       default_language: "en-IN",
     });
     expect(api.startTest).toHaveBeenCalledWith("b1", { pack: "appointment", languages: ["en-IN", "hi-IN"] });
@@ -78,6 +86,7 @@ describe("BotForm", () => {
     api.startTest.mockRejectedValueOnce(new ApiError("could not start the test: no answer", { kind: "http", status: 409 }));
     api.startTest.mockResolvedValueOnce({ id: "t1" });
     render(<BotForm projectId="p1" packs={packs} />);
+    await ourFormat(user);
     await fill(user);
     await user.click(go());
     expect((await screen.findByRole("alert")).textContent).toBe("Could not start the test: no answer.");
@@ -93,7 +102,12 @@ describe("BotForm", () => {
     api.startTest.mockResolvedValue({ id: "t2" });
     render(<BotForm projectId="p1" packs={packs} bot={bot} />);
     await user.click(screen.getByRole("button", { name: "Save and test" }));
-    expect(api.updateBot).toHaveBeenCalledWith("b1", { name: "Clinic bot", url: "https://bot.example.com" });
+    expect(api.updateBot).toHaveBeenCalledWith("b1", {
+      name: "Clinic bot",
+      url: "https://bot.example.com",
+      protocol: "http",
+      message_format: null,
+    });
   });
 
   it("removes a bot only after a second click", async () => {
@@ -105,5 +119,84 @@ describe("BotForm", () => {
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(api.deleteBot).toHaveBeenCalledWith("b1");
     expect(router.replace).toHaveBeenCalledWith("/app");
+  });
+
+  describe("a bot with its own format", () => {
+    const format = {
+      example: { message: "Hello", conversation_id: "abc" },
+      message_path: ["message"],
+      reply_path: ["data", "reply"],
+      session_path: ["conversation_id"],
+      reply_session_path: ["data", "conversation_id"],
+      key_in: "header",
+      key_header: "X-API-Key",
+    };
+
+    async function describeBot(user: ReturnType<typeof userEvent.setup>) {
+      await fill(user);
+      await user.selectOptions(screen.getByLabelText("How does your bot take its API key?"), "header");
+      await user.type(screen.getByLabelText("Header name"), "X-API-Key");
+      await user.click(screen.getByLabelText("A message your bot accepts"));
+      await user.paste(JSON.stringify(format.example));
+      await user.click(screen.getByLabelText("A reply your bot sends back"));
+      await user.paste('{"data": {"reply": "Hi", "conversation_id": "abc"}}');
+    }
+
+    it("asks for the examples before sending anything", async () => {
+      const user = userEvent.setup();
+      render(<BotForm projectId="p1" packs={packs} />);
+      expect(screen.queryByText("Paste one message your bot accepts.")).toBeNull();
+      await fill(user);
+      await user.click(go());
+      expect(screen.getByText("Paste one message your bot accepts.")).toBeTruthy();
+      expect(screen.getByText("Paste one reply your bot sends back.")).toBeTruthy();
+      expect(api.createBot).not.toHaveBeenCalled();
+    });
+
+    it("sends one message, shows the answer, and does not start a test", async () => {
+      const user = userEvent.setup();
+      const saved = { ...bot, protocol: "custom" as const };
+      api.createBot.mockResolvedValue(saved);
+      api.checkBot.mockResolvedValue({
+        ok: true,
+        integration: { ...saved, last_check: { outcome: "connected", message: "", detail: { reply: "Hi there" } } },
+      });
+      render(<BotForm projectId="p1" packs={packs} />);
+      await describeBot(user);
+      await user.click(screen.getByRole("button", { name: "Try it with one message" }));
+      expect(await screen.findByText("Hi there")).toBeTruthy();
+      expect(api.createBot).toHaveBeenCalledWith("p1", expect.objectContaining({ protocol: "custom", message_format: format }));
+      expect(api.startTest).not.toHaveBeenCalled();
+    });
+
+    it("says why the bot could not be used, and forgets it once the form changes", async () => {
+      const user = userEvent.setup();
+      api.createBot.mockResolvedValue(bot);
+      api.checkBot.mockResolvedValue({
+        ok: false,
+        integration: { ...bot, last_check: { outcome: "authentication_failed", message: "refused (401)", detail: {} } },
+      });
+      render(<BotForm projectId="p1" packs={packs} />);
+      await describeBot(user);
+      await user.click(screen.getByRole("button", { name: "Try it with one message" }));
+      expect((await screen.findByRole("alert")).textContent).toContain("Your bot did not accept the key.");
+      await user.type(screen.getByLabelText("Header name"), "2");
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("needs no key from a bot that has none", async () => {
+      const user = userEvent.setup();
+      api.createBot.mockResolvedValue(bot);
+      api.startTest.mockResolvedValue({ id: "t1" });
+      render(<BotForm projectId="p1" packs={packs} />);
+      await describeBot(user);
+      await user.selectOptions(screen.getByLabelText("How does your bot take its API key?"), "none");
+      expect(screen.queryByLabelText("Bot API key")).toBeNull();
+      await user.click(go());
+      expect(api.createBot).toHaveBeenCalledWith(
+        "p1",
+        expect.objectContaining({ token: "", message_format: { ...format, key_in: "none", key_header: null } }),
+      );
+    });
   });
 });

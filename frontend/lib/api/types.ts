@@ -49,7 +49,20 @@ export interface PasswordChangeResult {
 
 // -- Connected bots (backend/app/schemas/integration.py) ---------------------
 
-export type IntegrationProtocol = "http" | "ws_voice";
+export type IntegrationProtocol = "http" | "ws_voice" | "custom";
+
+/** How a `custom` bot takes a message and gives its reply. A path is the
+ *  object keys and list positions leading to a value. */
+export interface MessageFormat {
+  example: Record<string, unknown>;
+  message_path: (string | number)[];
+  reply_path: (string | number)[];
+  session_path: (string | number)[] | null;
+  /** `null` when we make the conversation id. */
+  reply_session_path: (string | number)[] | null;
+  key_in: "bearer" | "header" | "none";
+  key_header: string | null;
+}
 
 export interface BotIntegration {
   id: string;
@@ -57,10 +70,24 @@ export interface BotIntegration {
   name: string;
   protocol: IntegrationProtocol;
   url: string;
-  /** The key's last four characters, never more. The key is never returned. */
+  /** Set for a `custom` bot, `null` for the others. */
+  message_format: MessageFormat | null;
+  /** The key's last four characters, never more, and empty when the bot has
+   *  no key. The key is never returned. */
   credential_hint: string;
   default_language: string;
   check_status: "unverified" | "connected" | "failed";
+  last_check: {
+    outcome: string;
+    message: string;
+    /** A text bot's answer is in `reply` when it gave one. */
+    detail: { reply?: string };
+  } | null;
+}
+
+export interface IntegrationCheck {
+  integration: BotIntegration;
+  ok: boolean;
 }
 
 export interface CreateIntegrationBody {
@@ -69,6 +96,7 @@ export interface CreateIntegrationBody {
   url: string;
   token: string;
   default_language: string;
+  message_format: MessageFormat | null;
 }
 
 export interface UpdateIntegrationBody {
@@ -76,6 +104,8 @@ export interface UpdateIntegrationBody {
   url?: string;
   /** A replacement; omit to keep the stored one. */
   token?: string;
+  protocol?: IntegrationProtocol;
+  message_format?: MessageFormat | null;
 }
 
 // -- Bot tests (backend/app/schemas/bot_test.py) -----------------------------

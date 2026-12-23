@@ -17,6 +17,9 @@ Every `/v1` call needs `Authorization: Bearer <token>`. Errors use
 `{"error": {"code", "message"}}`. `X-Correlation-ID` is echoed. A turn with an
 `Idempotency-Key` already seen in that session returns the stored reply and
 does not advance the conversation, which is what makes a client's retry safe.
+
+`formats.py` adds two bots that do *not* speak this protocol, `/chat` and
+`/messages`, for testing the connector that adapts to a bot's own format.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from reference_bot.formats import register_formats
 from reference_bot.responder import DEFAULT_SCRIPT, Script
 from reference_bot.voice import DEFAULT_VOICE_SCRIPT, VoiceTurn, register_voice
 
@@ -215,6 +219,7 @@ def create_app(config: BotConfig) -> FastAPI:
             raise _ProtocolError(422, "invalid_request", "Idempotency-Key must be 1-200 characters")
         return store.turn(session_id, body, key)
 
+    register_formats(app, token=config.token, script=config.script)
     register_voice(app, token=config.token, script=config.voice_script)
 
     @app.delete("/v1/sessions/{session_id}", status_code=204)

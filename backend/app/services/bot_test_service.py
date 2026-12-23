@@ -113,7 +113,7 @@ def start(
             f"these tests are not available in {', '.join(unknown)}; "
             f"choose from {', '.join(pack.languages)}"
         )
-    if integration.protocol is not IntegrationProtocol.HTTP:
+    if integration.protocol is IntegrationProtocol.WS_VOICE:
         raise InvalidRequestError("automatic tests cover text bots only for now, not voice bots")
     if repo.is_running(session, integration_id):
         raise ConflictError("this bot is already being tested")

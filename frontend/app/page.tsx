@@ -20,7 +20,7 @@ const PRACTICE_RESULT = SITUATIONS.flatMap(([key, title, question, status]) =>
 );
 
 const STEPS = [
-  ["Connect it", "Paste your bot's link and API key, and pick the languages."],
+  ["Connect it", "Paste your bot's link, its API key and one example message. Your bot stays as it is."],
   ["We talk to it", "We hold ten short conversations as a caller, in Hindi and English. You do nothing."],
   ["Read what broke", "You get a list of problems. Open any one to read the exact conversation."],
   ["Fix it and test again", "We show you what got fixed and what stopped working."],
@@ -84,17 +84,17 @@ export default function HomePage() {
             What you can test today
           </h2>
           <p className="mt-4 text-[16px] leading-relaxed text-text-2">
-            Text chatbots that book appointments. Your bot has to answer messages in our format, so whoever built it may need to
-            follow{" "}
+            Text chatbots that book appointments. Your bot does not have to change: paste one message it accepts and one reply it
+            sends, and we work out the rest. Whoever built it can check{" "}
             <a
               href="https://github.com/YushBytes/BhashaBench/blob/main/docs/CONNECT_YOUR_BOT.md"
               target="_blank"
               rel="noreferrer"
               className={linkClass}
             >
-              a short guide
-            </a>{" "}
-            first. We cannot test phone calls or voice bots here yet.
+              the connection guide
+            </a>
+            . We cannot test phone calls or voice bots here yet.
           </p>
         </section>
       </main>

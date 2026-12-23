@@ -22,6 +22,7 @@ import type {
   BotTest,
   BotTestSummary,
   CreateIntegrationBody,
+  IntegrationCheck,
   LoginResult,
   Me,
   PasswordChangeResult,
@@ -245,6 +246,14 @@ export const api = {
 
   updateBot: (id: string, body: UpdateIntegrationBody, o?: RequestOptions) =>
     request<BotIntegration>(`/api/v1/bot-integrations/${id}`, { ...o, method: "PATCH", body }),
+
+  /** Sends the bot one message and says what came back. */
+  checkBot: (id: string, o?: RequestOptions) =>
+    request<IntegrationCheck>(`/api/v1/bot-integrations/${id}/check`, {
+      ...o,
+      method: "POST",
+      timeoutMs: o?.timeoutMs ?? 60_000,
+    }),
 
   deleteBot: (id: string, o?: RequestOptions) =>
     request<void>(`/api/v1/bot-integrations/${id}`, { ...o, method: "DELETE" }),

@@ -6,10 +6,9 @@ import { ErrorState, Notice, Page, PageSkeleton, linkClass } from "@/components/
 import { ApiError, api } from "@/lib/api/client";
 import { canDelete, canEdit, loadContext } from "@/lib/api/context";
 import { signInAgainIfExpired } from "@/lib/api/server";
+import { GUIDE_URL } from "@/lib/bot";
 
 export const metadata = { title: "Connect a bot" };
-
-const GUIDE = "https://github.com/YushBytes/BhashaBench/blob/main/docs/CONNECT_YOUR_BOT.md";
 
 export default function ConnectPage({ searchParams }: { searchParams: Promise<{ bot?: string | string[] }> }) {
   return (
@@ -58,11 +57,11 @@ async function Connect({ searchParams }: { searchParams: Promise<{ bot?: string 
       )}
       {bot ? null : (
         <p className="mt-10 max-w-prose border-t border-line pt-6 text-[15px] leading-relaxed text-text-2">
-          Your bot has to answer messages in a fixed format. Send{" "}
-          <a href={GUIDE} target="_blank" rel="noreferrer" className={linkClass}>
+          Not sure what to paste? Send{" "}
+          <a href={GUIDE_URL} target="_blank" rel="noreferrer" className={linkClass}>
             the connection guide
           </a>{" "}
-          to whoever built it.
+          to whoever built your bot.
         </p>
       )}
     </Page>

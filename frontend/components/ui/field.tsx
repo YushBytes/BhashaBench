@@ -18,6 +18,14 @@ export function Input({ className, ...rest }: ComponentProps<"input">) {
   return <input className={cx(controlClass, className)} {...rest} />;
 }
 
+export function Textarea({ className, ...rest }: ComponentProps<"textarea">) {
+  return <textarea className={cx(controlClass, "h-auto py-2.5 font-mono text-[14px] leading-relaxed", className)} {...rest} />;
+}
+
+export function Select({ className, ...rest }: ComponentProps<"select">) {
+  return <select className={cx(controlClass, "text-ellipsis", className)} {...rest} />;
+}
+
 /** A labelled control. Pass exactly one control as the child. */
 export function Field({
   id,

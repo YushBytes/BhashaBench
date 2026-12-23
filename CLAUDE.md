@@ -160,8 +160,9 @@ storage/       blob storage (Phase 10): the BlobStore contract, key
                only backend; anything else is refused at startup
 pipeline/      the end-to-end voice pipeline (Phase 7): run engine, audio
                degradation, execution modes, artefact records
-pipeline/bots/ one bot adapter per module. Only `http` opens a socket, it
-               carries text and never audio, and it is never the default
+pipeline/bots/ one bot adapter per module. `http` and `custom` carry text and
+               never audio; `custom` follows the bot's own `message_format`
+               and exists only for a connected bot. Neither is the default
 ```
 
 - Route handlers stay thin. No `select()` in a route, no HTTP concepts in a
@@ -390,11 +391,16 @@ conversation.
 
 ### Bot tests ("Test my bot")
 
-The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Four rules:
+The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Five rules:
 
 **A test is ordinary runs.** `pipeline/bot_test_runner.py` drives the same run
 engine and evaluator as any other run; do not add a second scoring path.
 `evaluation/findings.py` only groups what the evaluator established.
+
+**A `custom` bot is described, never guessed at run time.** The form suggests
+a `message_format`; the person confirms it, and the adapter follows it exactly.
+A message is resent only if the connection never opened: the bot does not know
+our idempotency key.
 
 **Our failure is "not judged", never "failed".** A crash, a restart or a full
 server costs a conversation its verdict, not the bot its score.
@@ -550,7 +556,7 @@ below Python's recursion limit.
 ## Testing
 
 ```bash
-pytest                                  # 3220 collected; 3179 pass, 41 live ones skipped (Windows also skips 1 symlink test)
+pytest                                  # 3285 collected; 3244 pass, 41 live ones skipped (Windows also skips 1 symlink test)
 pytest backend/tests/test_database.py   # one module
 ruff check . && ruff format --check .   # from the repository root
 npm --prefix frontend test              # frontend unit tests (node --test)

@@ -466,18 +466,19 @@ streams audio in real time.
 | `scripted` | Replays fixture audio, one payload per turn. Deterministic | `false` |
 | `manual` | Stores the caller's audio and waits for an operator to post the reply | `false` |
 | `http` | Exchanges text with a bot speaking `bhashabench-text-bot/1` (`docs/BOT_PROTOCOL.md`). Usable only in `text_bot_test` | `true` |
+| `custom` | Exchanges text with a connected bot in **the bot's own** JSON format, described by its `message_format` (`docs/CONNECT_YOUR_BOT.md`). Exists only for a connected bot, so it is not in the adapter list. Usable only in `text_bot_test` | `true` |
 | `ws_voice` | Streams 16 kHz PCM to a bot speaking `bhashabench-voice-bot/1` over a WebSocket and records its audio reply (`docs/BOT_PROTOCOL.md`). Usable in `external_bot_test` | `true` |
 
 ### Connected bots (`bot_integration_id`)
 
 The four adapters above are configured by the operator. A workspace can also
 connect its **own** bot (`/projects/{id}/bot-integrations`, guide in
-`docs/CONNECT_YOUR_BOT.md`). Such a bot uses the same `http` or `ws_voice`
+`docs/CONNECT_YOUR_BOT.md`). Such a bot uses the same `http`, `custom` or `ws_voice`
 adapter, built from the integration's own URL and decrypted token rather than
 from `BOT_HTTP_*`/`BOT_WS_URL`, with an allowlist of exactly that URL's host.
 
 A run names it with `bot_integration_id`. The run records `bot_adapter` as the
-protocol (`http` or `ws_voice`, what the adapter *is*) and
+protocol (`http`, `custom` or `ws_voice`, what the adapter *is*) and
 `bot_integration: {id, name, protocol, host, connection_checked_at}` in its
 metadata. The engine factory is asked for `integration:<id>` when such a run
 is started, so it is never executed by the server's own adapter for the same

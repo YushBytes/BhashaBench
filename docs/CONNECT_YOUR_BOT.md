@@ -13,27 +13,65 @@ the API only. The "token" below is what the website calls the *bot API key*.
 
 ## 1. Choose how your bot is reached
 
-Two protocols are supported. Both are BhashaBench's own, documented in
-[`BOT_PROTOCOL.md`](BOT_PROTOCOL.md). A bot that does not speak one of them
-needs a small adapter service in front of it that does. BhashaBench does not
-speak any vendor's API directly, and does not claim to.
-
-| You have | Protocol | What a run tests | Run mode |
-|----------|----------|------------------|----------|
-| A text chatbot behind an HTTP API | `http`: `bhashabench-text-bot/1` | What the bot **says**: task completion, the words of each reply, latency per turn. Nothing about speech, because no audio moves | `text_bot_test` |
-| A real-time voice bot | `ws_voice`: `bhashabench-voice-bot/1` over a WebSocket | What the bot **hears and says aloud**: BhashaBench synthesises the caller, streams 16 kHz PCM in 20 ms frames in real time, records the bot's audio and transcribes it | `external_bot_test` |
+| You have | Protocol | What a run tests |
+|----------|----------|------------------|
+| A text bot that takes a JSON message and answers with JSON | `custom`: **its own format**. Nothing to change in the bot | What the bot **says**: whether it does the job, the words of each reply, how long each takes. Nothing about speech |
+| A text bot you are willing to adapt | `http`: `bhashabench-text-bot/1` ([`BOT_PROTOCOL.md`](BOT_PROTOCOL.md)) | The same, plus a greeting, the caller's language, and the bot ending the conversation itself |
+| A real-time voice bot (API only) | `ws_voice`: `bhashabench-voice-bot/1` over a WebSocket | What the bot **hears and says aloud**, over streamed 16 kHz PCM |
 
 Not supported, said plainly:
 
 - **A phone number.** No telephony provider is integrated (`TELEPHONY.md`).
-- **A vendor's API as-is** (a hosted bot platform's own REST or WebSocket
-  format). Put a thin service in front of it that speaks one of the two
-  protocols. `backend/reference_bot/` is a working example of both, in about
-  600 lines of Python.
-- **An SDK package.** None is published. The protocols are small enough to
-  implement directly; the reference bot is the template.
+- **A bot that streams its reply** (server-sent events or chunks), or needs
+  more than one request per message, such as "create a job, then poll".
+- **A key that must be in the link or in the message.** Both are stored where
+  members of your workspace can read them, so both are refused.
+- **Form or XML messages.** JSON only.
 
-## 2. Implement the protocol
+For those, put a small service in front of the bot that speaks one of the
+formats above.
+
+## 2. A bot with its own format (`custom`)
+
+Paste one message your bot accepts and one reply it sends. BhashaBench works
+out which part is which; you check it, then press **Try it with one message**.
+
+```
+You paste                                          We work out
+{"message": "Hello", "session_id": "abc"}          message = the caller's words
+{"data": {"reply": "Hi", "session_id": "abc"}}     data.reply = the bot's words
+```
+
+| Question | Answer |
+|----------|--------|
+| What is sent? | One `POST` per message to the exact link you gave: your example, with only the caller's words and the conversation ID replaced |
+| Who makes the conversation ID? | Your bot, if its reply contains one: the first message then leaves the ID out and every later message sends back what the bot returned. Otherwise BhashaBench makes a new one for each conversation |
+| What if the bot takes the whole conversation each time? | Recognised when the message sits in a list of `{"role": ..., ...}` items. Every earlier message is sent again. `system` items in your example are kept. The bot's own messages are given the role your example uses, or `assistant` |
+| What if it answers in several parts? | When the reply is in a list, every part with text is read, in order. When the items carry a `role`, only the last is |
+| How is the key sent? | `Authorization: Bearer <key>`, any other header you name, or none |
+| Which language is the caller speaking? | Not sent. If your message has a language field it stays as in your example, so test one language at a time or leave it out |
+
+A message is sent again only if the connection never opened, so a slow bot is
+never asked to book twice.
+
+Over the API the same thing is `message_format`:
+
+```json
+{
+  "name": "Clinic bot", "protocol": "custom",
+  "url": "https://bot.example.com/chat", "token": "<key>",
+  "message_format": {
+    "example": {"message": "Hello", "session_id": "abc"},
+    "message_path": ["message"],
+    "session_path": ["session_id"],
+    "reply_path": ["data", "reply"],
+    "reply_session_path": ["data", "session_id"],
+    "key_in": "header", "key_header": "X-API-Key"
+  }
+}
+```
+
+## 3. A bot built for BhashaBench
 
 **Text bot (`http`).** Four endpoints under your base URL:
 
@@ -61,17 +99,18 @@ cd backend
 REFERENCE_BOT_TOKEN=<16+ characters> python -m reference_bot   # http://127.0.0.1:8090
 ```
 
-## 3. What you enter
+## 4. What you enter
 
-On the website: the link, the bot API key and the languages. The name is
-optional. Through the API:
+On the website: a name, the link, the bot API key, the languages and, for a
+bot with its own format, the two examples above. Through the API:
 
 | Field | Example | Notes |
 |-------|---------|-------|
 | Name | `Support bot (staging)` | Unique within the project |
-| Protocol | `http` or `ws_voice` | Decides the run mode |
-| URL | `https://bot.example.com` (http) / `wss://bot.example.com/v1/voice` (ws_voice) | Must be `https://` or `wss://`. Plain `http://`/`ws://` works only for a bot on your own machine in development |
-| Token | 16 to 4096 characters, no spaces | Sent as `Authorization: Bearer <token>` |
+| Protocol | `custom`, `http` or `ws_voice` | Decides the run mode |
+| URL | `https://bot.example.com/chat` (custom, the exact address) / `https://bot.example.com` (http, the base) / `wss://bot.example.com/v1/voice` (ws_voice) | Must be `https://` or `wss://`. Plain `http://`/`ws://` works only for a bot on your own machine in development |
+| Token | 16 to 4096 characters, no spaces | Sent as `Authorization: Bearer <token>`. A `custom` bot's key may be shorter, sent in another header, or absent |
+| Message format | see section 2 | `custom` only |
 | Default language | `hi-IN` | Used by the connection check |
 
 Rules, so a form never accepts something no run could use:
@@ -86,18 +125,18 @@ Rules, so a form never accepts something no run could use:
   the one connected to, so changing DNS between the check and the connection
   has no effect.
 
-## 4. How your token is stored
+## 5. How your token is stored
 
 - Encrypted with AES-256-GCM before it reaches the database, under a key
   derived from the server's `SECRET_KEY`, and bound to that one integration.
 - **Never shown again.** Every screen and API response shows only its last
   four characters (`…a1b2`). To change it, replace it.
-- Sent only to your bot, only in the `Authorization` header. It is redacted
+- Sent only to your bot, only in the header you chose. It is redacted
   from errors and never written to logs or run evidence.
 - If the server's `SECRET_KEY` is rotated, stored tokens cannot be read; the
   integration says so and asks you to enter the token again.
 
-## 5. Check the connection
+## 6. Check the connection
 
 Saving contacts nothing, so a saved integration is **unverified**. The
 connection check calls your bot through exactly the code a run uses:
@@ -105,6 +144,7 @@ connection check calls your bot through exactly the code a run uses:
 | Protocol | The check does | It proves | It does not prove |
 |----------|----------------|-----------|-------------------|
 | `http` | Opens a session, sends one turn ("Hello, this is a BhashaBench connection check."), closes the session | Reachable, token accepted, session lifecycle, reply shape | How well the bot answers a real scenario |
+| `custom` | Sends one message ("Hello, this is a BhashaBench connection check.") and shows the reply | Reachable, key accepted, the reply is where the format says | That the bot remembers earlier messages |
 | `ws_voice` | Opens the WebSocket, sends `start` in the run's audio format, waits for `ready`, hangs up | Reachable, token accepted, protocol and audio format accepted | That the bot replies with audio, or yields when interrupted; a run measures those |
 
 Each capability is shown as **verified**, **failed** (or not carried by the
@@ -118,13 +158,13 @@ a pass.
 | `target_refused` | BhashaBench's safety rules refused the URL before connecting (a private or metadata address, a name that does not resolve, plain http to a public host) | Use a public `https://`/`wss://` address |
 | `unreachable` | Nothing accepted the connection | Check the URL, port and that the bot is running |
 | `timeout` | No answer within the configured timeout (10 s by default) | Check the bot's health |
-| `protocol_error` | Something answered, but not in this protocol | Check the path and protocol |
+| `protocol_error` | Something answered, but not in this protocol or format | Check the link, and compare the message with your examples |
 | `session_rejected` | A voice bot refused `start`, usually the audio format | Accept 16 kHz `pcm_s16le` in 20 ms frames |
 
-Changing the URL or replacing the token sets the integration back to
+Changing the URL, the token or the message format sets the integration back to
 **unverified**: the previous check proved nothing about the new values.
 
-## 6. Run a test
+## 7. Run a test
 
 **On the website**, click **Test my bot**. It checks the connection, holds ten
 conversations with your bot (about a minute for a bot that answers quickly),
@@ -149,8 +189,15 @@ POST /api/v1/test-runs  {"suite_id": "...", "scenario_id": "...",
 POST /api/v1/test-runs/{run_id}/start
 ```
 
-## 7. No bot yet? Use the practice bot
+## 8. No bot yet? Use the practice bot
 
 The local Docker stack includes one; `docs/LOCAL_DEPLOYMENT.md`, section 4, has
 its link and key. It is a scripted bot, and its results say nothing about any
 real one.
+
+It also answers in two other formats, for trying the connector. Same key:
+
+| Link | Key | Message | Reply |
+|------|-----|---------|-------|
+| `http://reference-bot:8090/chat` | header `X-API-Key` | `{"message": "Hello", "conversation_id": "abc"}` | `{"data": {"reply": "Hi", "conversation_id": "abc"}}` |
+| `http://reference-bot:8090/messages` | Bearer | `{"messages": [{"role": "user", "content": "Hello"}]}` | `[{"text": "Hi"}]` |

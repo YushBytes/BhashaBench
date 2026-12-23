@@ -1,8 +1,8 @@
 """A chatbot a workspace has connected so it can be tested ("bring your own bot").
 
-One row is one external bot: which of the two published protocols it speaks
-(`docs/BOT_PROTOCOL.md`), where it lives, and the bearer token BhashaBench
-sends it. The bot itself is never built or hosted here.
+One row is one external bot: how it is spoken to (one of the two published
+protocols in `docs/BOT_PROTOCOL.md`, or its own `message_format`), where it
+lives, and the key BhashaBench sends it. The bot itself is never built or hosted here.
 
 - **The token is stored encrypted** (`app/core/secretbox.py`), bound to this
   row's id, and is never returned by any route: responses carry only
@@ -22,7 +22,16 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, LargeBinary, String, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -31,12 +40,14 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class IntegrationProtocol(StrEnum):
-    """The two protocols a connected bot can speak. Named as the adapters are."""
+    """How a connected bot is spoken to. Named as the adapters are."""
 
     HTTP = "http"
     """`bhashabench-text-bot/1`: text over HTTPS. Tests what a bot says, not audio."""
     WS_VOICE = "ws_voice"
     """`bhashabench-voice-bot/1`: streaming 16 kHz PCM over a WebSocket."""
+    CUSTOM = "custom"
+    """Text over HTTPS in the bot's own JSON format, described by `message_format`."""
 
 
 class CheckStatus(StrEnum):
@@ -63,6 +74,9 @@ class BotIntegration(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         UniqueConstraint("project_id", "name", name="uq_bot_integrations_project_name"),
         Index("ix_bot_integrations_project_id", "project_id"),
+        CheckConstraint(
+            "(protocol = 'custom') = (message_format IS NOT NULL)", name="message_format_if_custom"
+        ),
     )
 
     project_id: Mapped[uuid.UUID] = mapped_column(
@@ -73,9 +87,14 @@ class BotIntegration(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         _enum(IntegrationProtocol, "bot_integration_protocol"), nullable=False
     )
     url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    message_format: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    """`app.pipeline.bots.message_format.MessageFormat`, for `custom` only."""
     credential_sealed: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
-    """AES-GCM ciphertext of the bearer token, bound to `id`. Never returned."""
+    """AES-GCM ciphertext of the bot's key, bound to `id`. Never returned."""
     credential_hint: Mapped[str] = mapped_column(String(8), nullable=False)
+    """Empty when the bot has no key (only a `custom` bot may have none)."""
     default_language: Mapped[str] = mapped_column(String(16), nullable=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         PGUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

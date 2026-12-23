@@ -61,7 +61,7 @@ can be named by a run (`bot_integration_id`).
 | Method | Path | Returns |
 |--------|------|---------|
 | `GET` / `POST` | `/api/v1/projects/{id}/bot-integrations` | The project's connected bots / save one (`unverified`; member or above) |
-| `GET` / `PATCH` / `DELETE` | `/api/v1/bot-integrations/{id}` | One / change it (a new URL or token resets it to `unverified`) / remove it (admin or owner) |
+| `GET` / `PATCH` / `DELETE` | `/api/v1/bot-integrations/{id}` | One / change it (a new URL, token or `message_format` resets it to `unverified`) / remove it (admin or owner) |
 | `POST` | `/api/v1/bot-integrations/{id}/check` | Contacts the bot through the run's own adapter and records the outcome: `connected`, `authentication_failed`, `target_refused`, `unreachable`, `timeout`, `protocol_error` or `session_rejected`, with each capability verified, failed or not exercised |
 
 ## Bot tests ("Test my bot")

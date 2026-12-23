@@ -183,13 +183,16 @@ idle timeout, and `revoked_at` for logout; they cascade from their user.
 ### `bot_integrations` (bring your own bot)
 
 A chatbot a workspace connected, cascading from its project. `(project_id,
-name)` is unique. `protocol` is CHECK-constrained to `http` or `ws_voice`.
+name)` is unique. `protocol` is CHECK-constrained to `http`, `ws_voice` or
+`custom`; `message_format` (JSONB) describes a `custom` bot's own format, and
+a second CHECK makes it present for `custom` and absent for the others.
 `credential_sealed` is the AES-256-GCM ciphertext of the bearer token
 (`app/core/secretbox.py`), with the row's id as associated data so a
 ciphertext copied to another row does not decrypt; `credential_hint` holds the
-last four characters and is all any response shows. `check_status`
+last four characters and is all any response shows, empty for a bot that has
+no key. `check_status`
 (`unverified`, `connected`, `failed`) is set only by a connection check and
-reset to `unverified` by any change of URL or token; `last_check` is that
+reset to `unverified` by any change of URL, token or format; `last_check` is that
 check's outcome and verified capabilities. Runs reference an integration by
 id inside their own metadata, not by foreign key, so a deleted integration
 leaves the runs' evidence intact.
@@ -404,6 +407,7 @@ target whatever the application itself would connect to.
 | `92a1fdd146b8` | Add nullable `scenarios.archived_at`: archival instead of deleting a scenario that recorded runs reference |
 | `59b9983c8f1e` | Add `bot_integrations` (bring your own bot): protocol, URL, sealed token and last check per connected bot; cascades from its project |
 | `f9e0f1d56bd1` | Add `bot_tests` and nullable `test_runs.bot_test_id` ("Test my bot"); existing rows untouched |
+| `c7d14e9a2b60` | Add the `custom` protocol and nullable `bot_integrations.message_format`; existing rows untouched. Downgrade refuses while a `custom` bot exists |
 
 All are reversible. The initial migration's `downgrade()` drops everything in
 reverse dependency order and is exercised on every test run, so it is

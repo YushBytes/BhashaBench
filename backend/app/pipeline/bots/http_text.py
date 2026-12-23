@@ -98,12 +98,6 @@ class HttpBotConfig:
     backoff_seconds: float = 0.2
 
     def __post_init__(self) -> None:
-        if not self.token.get_secret_value():
-            raise BotAuthenticationError(
-                "BOT_HTTP_TOKEN is not set; the HTTP bot adapter will not send "
-                "an unauthenticated request",
-                adapter=PROVIDER_NAME,
-            )
         if not 0 < self.timeout_seconds <= 120:
             raise ValueError("timeout_seconds must be in (0, 120]")
         if not 1 <= self.max_attempts <= 5:
@@ -153,6 +147,7 @@ class HttpTextBotAdapter:
     ) -> None:
         self._config = config
         self._resolver = resolver
+        self._auth()  # a missing key is refused here, not on the first message
         self._check(config.base_url)
         self._base = config.base_url.rstrip("/")
         # An injected client belongs to its injector. Otherwise a client is
@@ -176,6 +171,16 @@ class HttpTextBotAdapter:
                 f"the bot URL was refused: {exc}", adapter=PROVIDER_NAME
             ) from exc
 
+    def _auth(self) -> dict[str, str]:
+        token = self._config.token.get_secret_value()
+        if not token:
+            raise BotAuthenticationError(
+                "BOT_HTTP_TOKEN is not set; the HTTP bot adapter will not send "
+                "an unauthenticated request",
+                adapter=PROVIDER_NAME,
+            )
+        return {"Authorization": f"Bearer {token}"}
+
     async def _request(
         self,
         method: str,
@@ -185,14 +190,14 @@ class HttpTextBotAdapter:
         body: dict[str, Any] | None = None,
         idempotency_key: str | None = None,
         retry_on_transient_status: bool,
-    ) -> tuple[int, dict[str, Any] | None, float, int]:
+    ) -> tuple[int, Any, float, int]:
         """Send one logical request with bounded retries.
 
         Returns (status, parsed JSON body or None, latency_ms, attempts).
         """
         url = f"{self._base}{path}"
         headers = {
-            "Authorization": f"Bearer {self._config.token.get_secret_value()}",
+            **self._auth(),
             "X-Correlation-ID": correlation_id,
             "Accept": "application/json",
             "User-Agent": f"BhashaBench ({PROTOCOL_VERSION})",
@@ -257,7 +262,7 @@ class HttpTextBotAdapter:
         headers: dict[str, str],
         body: dict[str, Any] | None,
         target: OutboundTarget,
-    ) -> tuple[int, dict[str, Any] | None]:
+    ) -> tuple[int, Any]:
         async with (
             asyncio.timeout(self._config.timeout_seconds),
             self._client_for_request(target) as client,
@@ -283,15 +288,14 @@ class HttpTextBotAdapter:
             if not raw:
                 return response.status_code, None
             try:
-                parsed = json.loads(raw)
-            except (json.JSONDecodeError, UnicodeDecodeError):
+                return response.status_code, json.loads(raw)
+            except (ValueError, RecursionError):  # not JSON, not UTF-8, or absurdly nested
                 return response.status_code, None
-            return response.status_code, parsed if isinstance(parsed, dict) else None
 
     @staticmethod
-    def _failure(status: int, payload: dict[str, Any] | None, action: str) -> BotAdapterError:
+    def _failure(status: int, payload: Any, action: str) -> BotAdapterError:
         detail = ""
-        error = (payload or {}).get("error")
+        error = _object(payload).get("error")
         if isinstance(error, dict):
             code = error.get("code")
             message = error.get("message")
@@ -320,12 +324,12 @@ class HttpTextBotAdapter:
         )
         if status != 201:
             raise self._failure(status, payload, "open a session")
-        session_id = (payload or {}).get("session_id")
+        session_id = _object(payload).get("session_id")
         if not isinstance(session_id, str) or not 0 < len(session_id) <= 200:
             raise BotProtocolError(
                 "the bot's session response has no valid 'session_id'", adapter=PROVIDER_NAME
             )
-        greeting = (payload or {}).get("greeting")
+        greeting = _object(payload).get("greeting")
         if greeting is not None and not isinstance(greeting, str):
             raise BotProtocolError(
                 "the bot's 'greeting' is neither text nor null", adapter=PROVIDER_NAME
@@ -346,7 +350,8 @@ class HttpTextBotAdapter:
         )
         if status != 200:
             raise self._failure(status, payload, "answer a turn")
-        if payload is None or not isinstance(payload.get("text"), str):
+        payload = _object(payload)
+        if not isinstance(payload.get("text"), str):
             raise BotProtocolError(
                 "the bot's turn response is not JSON with a string 'text'", adapter=PROVIDER_NAME
             )
@@ -391,6 +396,11 @@ class HttpTextBotAdapter:
 
     async def close(self) -> None:
         """Nothing is held between requests; an injected client is not ours."""
+
+
+def _object(payload: Any) -> dict[str, Any]:
+    """The answer as a JSON object; anything else holds none of the fields we need."""
+    return payload if isinstance(payload, dict) else {}
 
 
 def _path_segment(value: str) -> str:

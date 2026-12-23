@@ -19,6 +19,7 @@ them:
 from __future__ import annotations
 
 import asyncio
+import re
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -33,6 +34,7 @@ from app.core.config import Settings
 from app.core.secretbox import CredentialUnreadableError, hint, open_sealed, seal
 from app.models.bot_integration import BotIntegration, CheckStatus, IntegrationProtocol
 from app.models.suite import TestSuite
+from app.pipeline.bots.message_format import MessageFormat
 from app.pipeline.bots.probe import ProbeResult, probe
 from app.pipeline.bots.protocol import BotAdapter
 from app.pipeline.bots.registry import build_integration_adapter, integration_policy
@@ -47,10 +49,12 @@ RESOURCE = "BotIntegration"
 MIN_TOKEN_CHARS = 16
 MAX_TOKEN_CHARS = 4096
 MAX_URL_CHARS = 2048
+_KEY_IN_QUERY = re.compile(r"(^|&)[^=&]*(key|token|secret|passw)[^=&]*=[^&]", re.IGNORECASE)
 
 SCHEMES: dict[IntegrationProtocol, frozenset[str]] = {
     IntegrationProtocol.HTTP: frozenset({"https", "http"}),
     IntegrationProtocol.WS_VOICE: frozenset({"wss", "ws"}),
+    IntegrationProtocol.CUSTOM: frozenset({"https", "http"}),
 }
 """Plain `http`/`ws` pass this shape check and are then refused by the
 outbound guard unless the target is loopback (development) - the guard, not
@@ -103,7 +107,44 @@ def validate_url(protocol: IntegrationProtocol, url: str) -> str:
         raise InvalidRequestError("the bot URL has a #fragment, which no request can send")
     if not parts.hostname:
         raise InvalidRequestError("the bot URL has no host")
+    if protocol is IntegrationProtocol.CUSTOM and _KEY_IN_QUERY.search(parts.query):
+        raise InvalidRequestError(
+            "the bot URL carries a key; put it in the key field, where it is encrypted"
+        )
     return url
+
+
+def _validate_format(
+    protocol: IntegrationProtocol, message_format: MessageFormat | None
+) -> MessageFormat | None:
+    if (protocol is IntegrationProtocol.CUSTOM) != (message_format is not None):
+        raise InvalidRequestError("message_format is needed for protocol 'custom', and only then")
+    if message_format is not None and (problem := message_format.problem()) is not None:
+        raise InvalidRequestError(problem)
+    return message_format
+
+
+def _validate_key(token: str, message_format: MessageFormat | None) -> str:
+    """A bot with its own format has whatever key its owner gave it, or none."""
+    if message_format is None:
+        return _validate_token(token)
+    if message_format.key_in == "none":
+        if token:
+            raise InvalidRequestError("this bot is set to have no key, but a key was given")
+        return token
+    if not token:
+        raise InvalidRequestError("the bot's key is missing")
+    if len(token) > MAX_TOKEN_CHARS or not token.isascii() or not token.isprintable():
+        raise InvalidRequestError(
+            f"the bot's key must be at most {MAX_TOKEN_CHARS} plain characters"
+        )
+    if " " in token:
+        raise InvalidRequestError("the bot's key contains a space")
+    return token
+
+
+def _hint(plain: str) -> str:
+    return hint(plain) if plain else ""
 
 
 def _validate_token(token: str) -> str:
@@ -169,13 +210,15 @@ def create(
     url: str,
     token: SecretStr,
     default_language: str,
+    message_format: MessageFormat | None = None,
 ) -> BotIntegration:
     access_service.require_project(session, principal, project_id, Permission.EDIT)
     _require_enabled(settings)
     name = _validate_name(name)
     if repo.get_by_name(session, project_id, name) is not None:
         raise ConflictError(f"an integration named '{name}' already exists in this project")
-    plain = _validate_token(token.get_secret_value())
+    message_format = _validate_format(protocol, message_format)
+    plain = _validate_key(token.get_secret_value(), message_format)
     integration_id = uuid.uuid4()
     integration = BotIntegration(
         id=integration_id,
@@ -184,7 +227,8 @@ def create(
         protocol=protocol,
         url=validate_url(protocol, url),
         credential_sealed=seal(plain, master=settings.secret_key, bound_to=integration_id.bytes),
-        credential_hint=hint(plain),
+        credential_hint=_hint(plain),
+        message_format=message_format.model_dump() if message_format else None,
         default_language=_language(default_language),
         created_by=principal.user_id,
         check_status=CheckStatus.UNVERIFIED,
@@ -202,7 +246,14 @@ def update(
     url: str | None = None,
     token: SecretStr | None = None,
     default_language: str | None = None,
+    protocol: IntegrationProtocol | None = None,
+    message_format: MessageFormat | None = None,
 ) -> BotIntegration:
+    """Change what is given and keep the rest.
+
+    `protocol` and `message_format` go together: a bot moved to its own format
+    needs one, and a bot moved off it drops the one it had.
+    """
     integration = _get_for(session, principal, integration_id, Permission.EDIT)
     changed_target = False
     if name is not None:
@@ -211,16 +262,30 @@ def update(
         if clash is not None and clash.id != integration.id:
             raise ConflictError(f"an integration named '{name}' already exists in this project")
         integration.name = name
-    if url is not None:
-        url = validate_url(integration.protocol, url)
+    protocol = protocol or integration.protocol
+    if message_format is None and protocol is integration.protocol:
+        message_format = _format_of(integration)
+    message_format = _validate_format(protocol, message_format)
+    keyless = message_format is not None and message_format.key_in == "none"
+    if keyless and token is None and integration.credential_hint:
+        token = SecretStr("")  # the bot no longer has a key, so stop storing one
+    if not keyless and token is None and not integration.credential_hint:
+        raise InvalidRequestError("the bot's key is missing")
+    stored_format = message_format.model_dump() if message_format else None
+    if protocol is not integration.protocol or stored_format != integration.message_format:
+        changed_target = True
+    if url is not None or protocol is not integration.protocol:
+        url = validate_url(protocol, url if url is not None else integration.url)
         changed_target = changed_target or url != integration.url
         integration.url = url
+    integration.protocol = protocol
+    integration.message_format = stored_format
     if token is not None:
         _require_enabled(settings)
-        plain = _validate_token(token.get_secret_value())
+        plain = _validate_key(token.get_secret_value(), message_format)
         sealed = seal(plain, master=settings.secret_key, bound_to=integration.id.bytes)
         integration.credential_sealed = sealed
-        integration.credential_hint = hint(plain)
+        integration.credential_hint = _hint(plain)
         changed_target = True
     if default_language is not None:
         integration.default_language = _language(default_language)
@@ -245,6 +310,11 @@ def _refuse_while_testing(session: Session, integration: BotIntegration) -> None
     """The rest of a running test would fail for a reason that is not the bot's."""
     if bot_test_repo.is_running(session, integration.id):
         raise ConflictError(f"'{integration.name}' is being tested; stop the test first")
+
+
+def _format_of(integration: BotIntegration) -> MessageFormat | None:
+    stored = integration.message_format
+    return None if stored is None else MessageFormat.model_validate(stored)
 
 
 def _token(integration: BotIntegration, settings: Settings) -> SecretStr:
@@ -288,6 +358,7 @@ def check(
             language=_language(language) if language else integration.default_language,
             timeout_seconds=settings.bot_http_timeout_seconds,
             resolver=resolver,
+            message_format=_format_of(integration),
         )
     )
     integration.check_status = CheckStatus.CONNECTED if result.ok else CheckStatus.FAILED
@@ -385,6 +456,7 @@ def adapter_for(session: Session, settings: Settings, integration_id: uuid.UUID)
         url=integration.url,
         token=_token(integration, settings),
         settings=settings,
+        message_format=_format_of(integration),
     )
 
 

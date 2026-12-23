@@ -7,6 +7,8 @@
  * test starts: a browser cannot know what a name resolves to over there.
  */
 
+export const GUIDE_URL = "https://github.com/YushBytes/BhashaBench/blob/main/docs/CONNECT_YOUR_BOT.md";
+
 export const MIN_KEY_CHARS = 16;
 export const MAX_KEY_CHARS = 4096;
 export const MAX_URL_CHARS = 2048;
@@ -28,10 +30,11 @@ export function linkProblem(raw: string): string | null {
   return null;
 }
 
-export function keyProblem(key: string): string | null {
+/** A bot with its own format has whatever key its owner chose, so `min` is 1. */
+export function keyProblem(key: string, min = MIN_KEY_CHARS): string | null {
   if (!key) return "Enter your bot's API key.";
   if (/\s/.test(key)) return "An API key has no spaces.";
-  if (key.length < MIN_KEY_CHARS) return `An API key has at least ${MIN_KEY_CHARS} characters.`;
+  if (key.length < min) return `An API key has at least ${min} characters.`;
   if (key.length > MAX_KEY_CHARS) return `Use at most ${MAX_KEY_CHARS} characters.`;
   return null;
 }

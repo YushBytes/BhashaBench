@@ -14,6 +14,7 @@ from fastapi import APIRouter, Response, status
 from app.api.deps import CurrentPrincipal, DbSession, SettingsDep
 from app.auth.permissions import Permission
 from app.models.bot_integration import BotIntegration, IntegrationProtocol
+from app.pipeline.bots.http_custom import CAPABILITIES as CUSTOM_CAPABILITIES
 from app.pipeline.bots.http_text import CAPABILITIES as HTTP_CAPABILITIES
 from app.pipeline.bots.ws_voice import CAPABILITIES as WS_CAPABILITIES
 from app.schemas.common import ErrorResponse
@@ -41,6 +42,7 @@ _ERRORS: dict[int | str, dict[str, object]] = {
 _DECLARED = {
     IntegrationProtocol.HTTP: (HTTP_CAPABILITIES, "text_bot_test"),
     IntegrationProtocol.WS_VOICE: (WS_CAPABILITIES, "external_bot_test"),
+    IntegrationProtocol.CUSTOM: (CUSTOM_CAPABILITIES, "text_bot_test"),
 }
 
 
@@ -52,6 +54,7 @@ def _read(integration: BotIntegration) -> IntegrationRead:
         name=integration.name,
         protocol=integration.protocol,
         url=integration.url,
+        message_format=integration.message_format,
         credential_hint=integration.credential_hint,
         default_language=integration.default_language,
         check_status=integration.check_status,
@@ -109,6 +112,7 @@ def create_integration(
         url=payload.url,
         token=payload.token,
         default_language=payload.default_language,
+        message_format=payload.message_format,
     )
     session.commit()
     return _read(integration)
@@ -124,7 +128,9 @@ def get_integration(
 @router.patch(
     "/bot-integrations/{integration_id}",
     summary="Change a connected bot",
-    description="Changing the URL or the token resets `check_status` to `unverified`.",
+    description=(
+        "Changing the URL, the token or the message format resets `check_status` to `unverified`."
+    ),
     responses=_ERRORS,
 )
 def update_integration(
@@ -140,9 +146,11 @@ def update_integration(
         settings,
         integration_id,
         name=payload.name,
+        protocol=payload.protocol,
         url=payload.url,
         token=payload.token,
         default_language=payload.default_language,
+        message_format=payload.message_format,
     )
     session.commit()
     return _read(integration)
@@ -169,7 +177,8 @@ def delete_integration(
     description=(
         "Contacts the bot through the same adapter a run uses, with the same "
         "outbound rules and address pinning. `http`: opens a session, sends one "
-        "short text turn, closes it. `ws_voice`: opens the WebSocket and asks for "
+        "short text turn, closes it. `custom`: sends one message in the bot's own "
+        "format. `ws_voice`: opens the WebSocket and asks for "
         "a session in the exact audio format a run streams. The outcome is "
         "recorded either way; only success makes the integration `connected`."
     ),

@@ -14,21 +14,29 @@ from typing import Any
 from pydantic import BaseModel, Field, SecretStr
 
 from app.models.bot_integration import CheckStatus, IntegrationProtocol
+from app.pipeline.bots.message_format import MessageFormat
 
 
 class IntegrationCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120, description="A label for this bot.")
     protocol: IntegrationProtocol = Field(
         description="`http` for a text bot speaking `bhashabench-text-bot/1`, `ws_voice` "
-        "for a streaming voice bot speaking `bhashabench-voice-bot/1` (docs/BOT_PROTOCOL.md)."
+        "for a streaming voice bot speaking `bhashabench-voice-bot/1` (docs/BOT_PROTOCOL.md), "
+        "`custom` for a text bot with its own JSON format, described by `message_format`."
     )
     url: str = Field(
         max_length=2048,
-        description="`https://...` base URL for `http`; `wss://...` voice endpoint for "
+        description="`https://...` base URL for `http`; the exact address messages are "
+        "posted to for `custom`; `wss://...` voice endpoint for "
         "`ws_voice`. Plain http/ws is accepted only for a loopback bot in development.",
     )
     token: SecretStr = Field(
-        description="Bearer token BhashaBench sends the bot. Stored encrypted; never returned."
+        default=SecretStr(""),
+        description="The key BhashaBench sends the bot. Stored encrypted; never returned. "
+        "Only a `custom` bot with `key_in: none` may leave it out.",
+    )
+    message_format: MessageFormat | None = Field(
+        default=None, description="Needed for `custom`, and refused for the others."
     )
     default_language: str = Field(
         default="hi-IN", description="BCP 47 tag used by connection checks."
@@ -42,6 +50,8 @@ class IntegrationUpdate(BaseModel):
         default=None, description="A replacement token. Omit to keep the stored one."
     )
     default_language: str | None = None
+    protocol: IntegrationProtocol | None = None
+    message_format: MessageFormat | None = None
 
 
 class IntegrationCheckRequest(BaseModel):
@@ -83,11 +93,14 @@ class IntegrationRead(BaseModel):
     name: str
     protocol: IntegrationProtocol
     url: str
-    credential_hint: str = Field(description="The token's last four characters, never more.")
+    message_format: MessageFormat | None
+    credential_hint: str = Field(
+        description="The token's last four characters, never more. Empty when the bot has no key."
+    )
     default_language: str
     check_status: CheckStatus = Field(
         description="`connected` only after a successful check; `unverified` after any "
-        "change to the URL or token."
+        "change to the URL, the token or the message format."
     )
     last_checked_at: datetime | None
     last_check: LastCheckRead | None

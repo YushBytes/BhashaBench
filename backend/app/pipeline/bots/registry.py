@@ -19,11 +19,14 @@ from pydantic import SecretStr
 
 from app.core.config import Settings
 from app.core.outbound import OutboundPolicy
+from app.pipeline.bots.http_custom import PROVIDER_NAME as CUSTOM_ADAPTER
+from app.pipeline.bots.http_custom import CustomTextBotAdapter
 from app.pipeline.bots.http_text import CAPABILITIES as HTTP_CAPABILITIES
 from app.pipeline.bots.http_text import PROVIDER_NAME as HTTP_ADAPTER
 from app.pipeline.bots.http_text import HttpBotConfig, HttpTextBotAdapter
 from app.pipeline.bots.manual import PROVIDER_NAME as MANUAL_ADAPTER
 from app.pipeline.bots.manual import ManualBotAdapter
+from app.pipeline.bots.message_format import MessageFormat
 from app.pipeline.bots.protocol import BotAdapter, BotCapabilities
 from app.pipeline.bots.scripted import PROVIDER_NAME as SCRIPTED_ADAPTER
 from app.pipeline.bots.scripted import ScriptedBotAdapter
@@ -240,27 +243,35 @@ def integration_policy(url: str, settings: Settings) -> OutboundPolicy:
 
 
 def build_integration_adapter(
-    protocol: str, *, url: str, token: SecretStr, settings: Settings
+    protocol: str,
+    *,
+    url: str,
+    token: SecretStr,
+    settings: Settings,
+    message_format: MessageFormat | None = None,
 ) -> BotAdapter:
     """The adapter for a stored integration, configured from its own row.
 
     Raises:
-        PipelineConfigurationError: unknown protocol.
+        PipelineConfigurationError: unknown protocol, or `custom` without a format.
         BotTargetRefusedError: the URL fails the outbound guard.
     """
     from app.pipeline.bots.ws_voice import VoiceBotConfig, WebSocketVoiceBotAdapter
 
     policy = integration_policy(url, settings)
-    if protocol == HTTP_ADAPTER:
-        return HttpTextBotAdapter(  # type: ignore[return-value] - a TextBotAdapter
-            HttpBotConfig(
-                base_url=url.strip(),
-                token=token,
-                policy=policy,
-                timeout_seconds=settings.bot_http_timeout_seconds,
-                max_attempts=settings.bot_http_max_attempts,
-            )
+    if protocol in (HTTP_ADAPTER, CUSTOM_ADAPTER):
+        config = HttpBotConfig(
+            base_url=url.strip(),
+            token=token,
+            policy=policy,
+            timeout_seconds=settings.bot_http_timeout_seconds,
+            max_attempts=settings.bot_http_max_attempts,
         )
+        if protocol == HTTP_ADAPTER:
+            return HttpTextBotAdapter(config)  # type: ignore[return-value] - a TextBotAdapter
+        if message_format is None:
+            raise PipelineConfigurationError("this bot has no message format saved")
+        return CustomTextBotAdapter(config, message_format)  # type: ignore[return-value]
     if protocol == WS_VOICE_ADAPTER:
         return WebSocketVoiceBotAdapter(  # type: ignore[return-value]
             VoiceBotConfig(url=url.strip(), token=token, policy=policy)
@@ -277,7 +288,8 @@ _FACTORIES: dict[str, Callable[[Sequence[bytes] | None, Settings | None], BotAda
 """`http` and `ws_voice` are the only adapters that contact anything, and both
 speak the project's own documented protocols (docs/BOT_PROTOCOL.md) rather
 than any vendor's. A vendor bot gets an adapter written against its
-documentation."""
+documentation. `custom` is absent: it needs the message format saved with a
+connected bot, so it exists only through `build_integration_adapter`."""
 
 
 def available_adapters() -> tuple[str, ...]:
@@ -324,6 +336,7 @@ def describe_adapters() -> tuple[BotCapabilities, ...]:
 
 
 __all__ = [
+    "CUSTOM_ADAPTER",
     "DEFAULT_ADAPTER",
     "HTTP_ADAPTER",
     "INTEGRATION_PREFIX",

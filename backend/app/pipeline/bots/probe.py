@@ -7,6 +7,9 @@ run calls, with the same outbound guard and address pinning:
 - **http** (`bhashabench-text-bot/1`): open a session, send one short text
   turn, close the session. That proves the URL, the credential, the session
   lifecycle and the reply shape.
+- **custom** (a bot's own message format): send one message and read the answer
+  where the format says it is. A bot that answers with no words fails, because
+  the format is then more likely wrong than the bot silent.
 - **ws_voice** (`bhashabench-voice-bot/1`): open the WebSocket, send `start`
   with the exact audio format a run streams (16 kHz `pcm_s16le`, 20 ms
   frames) and wait for `ready`, then hang up. That proves the URL, the
@@ -34,8 +37,11 @@ import websockets
 from pydantic import SecretStr
 
 from app.core.outbound import OutboundPolicy, Resolver
+from app.pipeline.bots.http_custom import CAPABILITIES as CUSTOM_CAPABILITIES
+from app.pipeline.bots.http_custom import CustomTextBotAdapter
 from app.pipeline.bots.http_text import CAPABILITIES as HTTP_CAPABILITIES
 from app.pipeline.bots.http_text import HttpBotConfig, HttpTextBotAdapter
+from app.pipeline.bots.message_format import MessageFormat
 from app.pipeline.bots.protocol import BotCapabilities
 from app.pipeline.bots.ws_voice import CAPABILITIES as WS_CAPABILITIES
 from app.pipeline.bots.ws_voice import PROTOCOL as WS_PROTOCOL
@@ -135,44 +141,58 @@ async def probe_http(
     language: str,
     timeout_seconds: float,
     resolver: Resolver | None = None,
+    message_format: MessageFormat | None = None,
 ) -> ProbeResult:
+    """Check a text bot: in its own format if one is given, else in ours."""
     verified = dict(HTTP_UNVERIFIED)
+    protocol = "http" if message_format is None else "custom"
+    declared = HTTP_CAPABILITIES if message_format is None else CUSTOM_CAPABILITIES
     probe_id = uuid.uuid4()
     started = time.monotonic()
     try:
-        adapter = HttpTextBotAdapter(
-            HttpBotConfig(
-                base_url=url, token=token, policy=policy,
-                timeout_seconds=timeout_seconds, max_attempts=1,
-            ),
-            resolver=resolver,
+        config = HttpBotConfig(
+            base_url=url, token=token, policy=policy,
+            timeout_seconds=timeout_seconds, max_attempts=1,
         )  # fmt: skip
+        adapter = (
+            HttpTextBotAdapter(config, resolver=resolver)
+            if message_format is None
+            else CustomTextBotAdapter(config, message_format, resolver=resolver)
+        )
         session = await adapter.open_session(run_id=probe_id, language=language)
-        verified.update(reachable=True, authenticated=True)
+        if message_format is None:  # otherwise nothing has been sent yet
+            verified.update(reachable=True, authenticated=True)
         reply = await adapter.send_text(
             PROBE_TEXT, session_id=session.session_id, run_id=probe_id, turn_index=0
         )
+        verified.update(reachable=True, authenticated=True)
+        if message_format is not None and not reply.text.strip():
+            raise BotProtocolError("the bot answered, but with no words where its reply should be")
         verified["text_exchange"] = True
         await adapter.close_session(session_id=session.session_id, run_id=probe_id)
-        verified["session_lifecycle"] = True
+        if message_format is None:
+            verified["session_lifecycle"] = True
     except BotAdapterError as exc:
         outcome = _classify(exc)
         if outcome is ProbeOutcome.AUTHENTICATION_FAILED:
             verified.update(reachable=True, authenticated=False)
         return ProbeResult(
-            outcome, _message(exc), "http", None, verified, HTTP_CAPABILITIES,
+            outcome, _message(exc), protocol, None, verified, declared,
             {"stage": _stage(verified)},
         )  # fmt: skip
     latency = round((time.monotonic() - started) * 1000, 1)
     return ProbeResult(
         ProbeOutcome.CONNECTED,
-        "The bot opened a session, answered one text turn and closed the session.",
-        "http",
+        "The bot opened a session, answered one text turn and closed the session."
+        if message_format is None
+        else "The bot answered one message in its own format.",
+        protocol,
         latency,
         verified,
-        HTTP_CAPABILITIES,
+        declared,
         {
             "greeting_returned": session.greeting is not None,
+            "reply": redact(reply.text)[:300],
             "reply_chars": len(reply.text),
             "turn_latency_ms": reply.latency_ms,
         },
@@ -302,12 +322,14 @@ async def probe(
     language: str,
     timeout_seconds: float,
     resolver: Resolver | None = None,
+    message_format: MessageFormat | None = None,
 ) -> ProbeResult:
     """Check one bot. Never raises for anything the bot or the network did."""
-    if protocol == "http":
+    if protocol == "http" or (protocol == "custom" and message_format is not None):
         return await probe_http(
             url=url, token=token, policy=policy, language=language,
             timeout_seconds=timeout_seconds, resolver=resolver,
+            message_format=message_format,
         )  # fmt: skip
     if protocol == "ws_voice":
         return await probe_ws_voice(

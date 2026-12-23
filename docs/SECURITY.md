@@ -149,6 +149,14 @@ header and redact it from every error. Tests assert it appears in no
 response, log line or run metadata. Consequence: rotating `SECRET_KEY` makes
 stored tokens unreadable, and each integration asks for its token again.
 
+**A bot's own message format.** The example a user pastes is stored in the
+clear and shown to the workspace, so an example or a link that carries a key,
+token or password is refused with a message that does not repeat it. A key may
+go only in a header, never in one that shapes the request (`Host`,
+`Content-Length`, `Cookie` and the like). What a bot sends back is shown to its
+owner in a failed check, shortened and redacted, with the bot's key removed
+wherever it appears.
+
 **Passwords echoed in validation errors (fixed 2026-12-24).** A 422 for a
 *missing* field carries the object around it, so a sign-up or a saved bot with
 one field left out returned the password or token it did contain, to the
