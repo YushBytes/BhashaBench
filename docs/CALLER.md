@@ -137,11 +137,29 @@ which rule produced which utterance.
 | 4 | `bot.silent` | Nothing transcribable | Asks the bot to repeat, then closes `BOT_UNINTELLIGIBLE` |
 | 5 | `bot.misheard` | Bot asked the caller to repeat | Restates the same utterance verbatim |
 | 6 | `bot.wrong_fact` | Bot misquoted a known fact | Corrects it from `known_facts` |
+| - | `bot.offered_alternative`, `bot.asked_to_proceed`, `bot.asked_topic` | See "Answering the question that was asked" | |
 | 7 | `caller.confirmed_close` | Caller was confirming, bot did not object | Closes `GOAL_ACHIEVED` |
 | 8 | `bot.asked_for_identifier` | Bot asked for a detail the caller holds | Supplies the next unused fact |
 | 9 | `bot.asked_unknown` | Bot asked for something absent from the scenario | Says truthfully that it does not know |
 | 10 | `bot.confirmed` | Bot confirmed | Reads the detail back to check it |
 | 11 | `fallback.clarify` | Nothing matched | Asks the scenario's question, or presses for clarification |
+
+### Answering the question that was asked
+
+In English and Hindi the caller recognises what a question is about (name,
+date, time, reason, phone, date of birth) and gives that detail, not merely the
+next unused one. It used to answer "your name?" with "10 AM" and blame the bot
+for being confused. A request without a question mark ("Please tell me your
+phone number.") counts as a question.
+
+- `bot.asked_topic`: gives the detail asked for, or says it does not know.
+  `bot.asked_again` is recorded beside it when the caller had already given it.
+- `bot.asked_to_proceed`: "Shall I book it?" is answered with yes.
+- `bot.offered_alternative`: "10 is full, is 11 fine?" is accepted. It sits
+  above `bot.refused`, because an offer is not a refusal.
+
+Other languages keep the older behaviour: the next unused fact. The Hindi
+"yes" these rules use has not been reviewed by a fluent speaker.
 
 Two ordering decisions worth keeping:
 

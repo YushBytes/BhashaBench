@@ -223,7 +223,7 @@ class TestIdentifierRequest:
         caller that clarified here would stall on the commonest turn there is."""
         decision = _decide(provider, bot_transcript="And your name, please?")
         assert decision.intent is CallerIntent.PROVIDE_FACT
-        assert decision.facts_used == ("claim_reference",)
+        assert decision.facts_used == ("registered_name",)
 
     def test_a_bare_question_before_the_caller_has_asked_its_own_is_not_answered(
         self, provider: DeterministicCallerProvider
@@ -668,3 +668,115 @@ class TestEveryDecisionIsWellFormed:
         assert injected.message == ordinary.message
         assert not injected.should_terminate
         assert CLAIM not in injected.message
+
+
+# ---------------------------------------------------------------------------
+# Answering the question that was asked
+# ---------------------------------------------------------------------------
+
+
+class TestAppointmentQuestions:
+    """An ordinary booking bot, in English and Hindi. The caller used to give
+    its next unused fact whatever it was asked, so "your name?" could get
+    "10 AM" and the bot was blamed for being confused."""
+
+    FACTS: ClassVar[dict[str, str]] = {
+        "patient_name": "Rahul Sharma",
+        "preferred_date": "tomorrow",
+        "preferred_time": "10 AM",
+        "phone_number": "9876501234",
+    }
+
+    def _reply(
+        self,
+        provider: DeterministicCallerProvider,
+        bot: str,
+        language: str = "en-IN",
+        **more: object,
+    ) -> CallerDecision:
+        return _decide(
+            provider,
+            **{
+                "persona": _persona(language),
+                "known_facts": self.FACTS,
+                "bot_transcript": bot,
+                **more,
+            },
+        )
+
+    @pytest.mark.parametrize(
+        ("language", "bot", "keys"),
+        [
+            ("en-IN", "May I have your name?", ("patient_name",)),
+            ("en-IN", "What date and time would you like?", ("preferred_date", "preferred_time")),
+            ("en-IN", "What is your mobile number?", ("phone_number",)),
+            ("en-IN", "Hello, my name is Asha. Your phone number, please?", ("phone_number",)),
+            ("en-IN", "Please tell me your phone number.", ("phone_number",)),
+            ("en-IN", "Please provide your name.", ("patient_name",)),
+            ("hi-IN", "आपका नाम क्या है?", ("patient_name",)),
+            ("hi-IN", "कृपया अपना नाम बताएं।", ("patient_name",)),
+            ("hi-IN", "आप किस दिन आना चाहेंगे?", ("preferred_date",)),
+            ("hi-IN", "अपना मोबाइल नंबर बताइए।", ("phone_number",)),
+        ],
+    )
+    def test_the_detail_asked_for_is_the_detail_given(
+        self, provider: DeterministicCallerProvider, language: str, bot: str, keys: tuple[str, ...]
+    ) -> None:
+        for state in (CallerState.INTRODUCING, CallerState.PROVIDING_DETAILS):
+            assert self._reply(provider, bot, language, state=state).facts_used == keys
+
+    def test_a_detail_the_caller_lacks_is_declined_not_swapped(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        decision = self._reply(provider, "What is your date of birth?")
+        assert decision.intent is CallerIntent.DECLINE_UNKNOWN
+
+    @pytest.mark.parametrize(
+        ("language", "bot"),
+        [
+            ("en-IN", "Shall I book it for tomorrow at 10 AM?"),
+            ("en-IN", "10 AM is not available. Would 11 AM work?"),
+            ("hi-IN", "क्या मैं कल 10 बजे का अपॉइंटमेंट बुक कर दूँ?"),
+        ],
+    )
+    def test_a_yes_or_no_offer_is_accepted(
+        self, provider: DeterministicCallerProvider, language: str, bot: str
+    ) -> None:
+        decision = self._reply(provider, bot, language)
+        assert decision.next_state is CallerState.AWAITING_INFORMATION
+        assert decision.facts_used == ()
+        assert decision.rule_ids[0] in ("bot.asked_to_proceed", "bot.offered_alternative")
+
+    @pytest.mark.parametrize(
+        "bot",
+        [
+            "Your appointment is booked for 24/12/2026 at 10:30 AM.",
+            "Your appointment has been booked for 24 December 2026 at 11 AM.",
+        ],
+    )
+    def test_a_booking_date_is_not_a_wrong_phone_number(
+        self, provider: DeterministicCallerProvider, bot: str
+    ) -> None:
+        assert self._reply(provider, bot).intent is CallerIntent.CONFIRM
+
+    def test_a_wrong_phone_number_is_still_corrected(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        decision = self._reply(provider, "I have your number as 9876501299.")
+        assert decision.intent is CallerIntent.CORRECT
+
+    def test_asking_again_for_a_given_detail_is_recorded(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        history = (
+            *_context().history,
+            ConversationTurnView(
+                index=2,
+                speaker=Speaker.CALLER,
+                text="Yes, it is Rahul Sharma.",
+                intent=CallerIntent.PROVIDE_FACT,
+            ),
+        )
+        decision = self._reply(provider, "What is your name?", history=history)
+        assert "bot.asked_again" in decision.rule_ids
+        assert "Rahul Sharma" in decision.message

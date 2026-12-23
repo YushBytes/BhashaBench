@@ -30,7 +30,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from app.caller.analysis import TranscriptSignals, analyse
+from app.caller.analysis import TranscriptSignals, analyse, fact_keys_for, has_topic
 from app.caller.protocol import CallerCapabilities
 from app.caller.schemas import (
     CallerContext,
@@ -188,6 +188,11 @@ _TABLES: dict[str, _Phrases] = {
 }
 
 
+_AGREE = {"en-IN": "Yes, please go ahead.", "hi-IN": "जी हाँ, कृपया कर दीजिए।"}
+"""The answer to "shall I book it?". Only for the languages the test packs use;
+elsewhere the older rules apply. The Hindi line has not been reviewed."""
+
+
 def _phrases(language: str) -> _Phrases:
     """The phrase table for `language`, falling back to English.
 
@@ -270,6 +275,20 @@ class DeterministicCallerProvider:
                 decide=self._open,
             ),
             _Rule(
+                id="bot.offered_alternative",
+                describe="Bot could not do the exact request but offered a time: accept it.",
+                # Above `bot.refused` and narrow: a question that quotes a
+                # number. "10 is not available, would 11 work?" is not a refusal.
+                matches=lambda ctx, sig: (
+                    sig.refuses
+                    and sig.asks_question
+                    and bool(sig.digit_sequences)
+                    and not sig.topics
+                    and self._can_agree(ctx)
+                ),
+                decide=self._agree,
+            ),
+            _Rule(
                 id="bot.refused",
                 describe="Bot refused or has no information: one clarification, then close.",
                 matches=lambda _, sig: sig.refuses,
@@ -305,6 +324,21 @@ class DeterministicCallerProvider:
                 # drives `confirming -> confirming` and the decision is rejected.
                 matches=lambda ctx, sig: ctx.state is CallerState.CONFIRMING and not sig.refuses,
                 decide=self._close_success,
+            ),
+            _Rule(
+                id="bot.asked_to_proceed",
+                describe="Bot asked a yes-or-no question about the request: say yes.",
+                matches=lambda ctx, sig: sig.asks_to_proceed and self._can_agree(ctx),
+                decide=self._agree,
+            ),
+            _Rule(
+                id="bot.asked_topic",
+                describe="Bot asked for a detail by name: answer that, not the next fact.",
+                matches=lambda ctx, sig: (
+                    bool(sig.topics)
+                    and (not sig.confirms or bool(self._unspent_for_topics(ctx, sig)))
+                ),
+                decide=self._answer_topic,
             ),
             _Rule(
                 id="bot.asked_for_identifier",
@@ -348,8 +382,51 @@ class DeterministicCallerProvider:
 
     # -- Decision helpers ---------------------------------------------------
 
-    def _unused_fact(self, ctx: CallerContext) -> tuple[str, str] | None:
-        """The next known fact the caller has not already volunteered.
+    def _can_agree(self, ctx: CallerContext) -> bool:
+        # CONFIRMING is a closing state; agreeing would reopen it.
+        return ctx.persona.language in _AGREE and ctx.state is not CallerState.CONFIRMING
+
+    def _agree(self, ctx: CallerContext, sig: TranscriptSignals) -> CallerDecision:
+        rule = "bot.offered_alternative" if sig.refuses else "bot.asked_to_proceed"
+        return CallerDecision(
+            message=_AGREE[ctx.persona.language],
+            intent=CallerIntent.CONFIRM,
+            next_state=CallerState.AWAITING_INFORMATION,
+            explanation="Bot asked whether to go ahead; said yes.",
+            rule_ids=(rule,),
+        )
+
+    def _keys_for_topics(self, ctx: CallerContext, sig: TranscriptSignals) -> list[str]:
+        return list(dict.fromkeys(k for t in sig.topics for k in fact_keys_for(t, ctx.known_facts)))
+
+    def _unspent_for_topics(self, ctx: CallerContext, sig: TranscriptSignals) -> list[str]:
+        spent = self._spent_facts(ctx)
+        return [k for k in self._keys_for_topics(ctx, sig) if k not in spent]
+
+    def _answer_topic(self, ctx: CallerContext, sig: TranscriptSignals) -> CallerDecision:
+        """Answer the question that was asked, with every detail it asked for.
+
+        A detail already given is given again, and the rule id says so: a bot
+        that asks twice has forgotten, which is a finding.
+        """
+        held = self._keys_for_topics(ctx, sig)
+        if not held:
+            return self._decline_unknown(ctx, sig)
+        unspent = self._unspent_for_topics(ctx, sig)
+        keys = tuple(unspent or held)
+        return CallerDecision(
+            message=_phrases(ctx.persona.language).provide_fact.format(
+                fact=", ".join(ctx.known_facts[k] for k in keys)
+            ),
+            intent=CallerIntent.PROVIDE_FACT,
+            next_state=CallerState.PROVIDING_DETAILS,
+            explanation=f"Bot asked for {', '.join(sig.topics)}; supplied {', '.join(keys)}.",
+            rule_ids=("bot.asked_topic",) if unspent else ("bot.asked_topic", "bot.asked_again"),
+            facts_used=keys,
+        )
+
+    def _spent_facts(self, ctx: CallerContext) -> set[str]:
+        """The known facts the caller has already said.
 
         Tracked through history rather than on the instance, so the provider
         holds no per-conversation state and the same context always yields the
@@ -358,14 +435,26 @@ class DeterministicCallerProvider:
         already: set[str] = set()
         for turn in ctx.history:
             if turn.speaker.value == "caller" and turn.intent in {
+                CallerIntent.OPEN,
                 CallerIntent.PROVIDE_FACT,
                 CallerIntent.CORRECT,
             }:
                 for key, value in ctx.known_facts.items():
                     if value and value in turn.text:
                         already.add(key)
+        return already
+
+    def _unused_fact(self, ctx: CallerContext) -> tuple[str, str] | None:
+        """The next known fact the caller has not already volunteered.
+
+        In a language whose questions we can read, a fact with a topic is
+        given only when asked about: "are you a new patient?" is not answered
+        with a name.
+        """
+        reads_topics = ctx.persona.language in _AGREE
+        already = self._spent_facts(ctx)
         for key, value in ctx.known_facts.items():
-            if key not in already and value:
+            if key not in already and value and not (reads_topics and has_topic(key)):
                 return key, value
         return None
 

@@ -203,9 +203,14 @@ _CONFIRMATION = {
         "yes that is right",
         "i have updated",
         "your request has been",
+        "appointment is booked",
+        "been booked",
+        "have booked",
+        "appointment is scheduled",
+        "been scheduled",
     ),
     "ta": ("உறுதி", "சரி", "முடிந்த", "ஆமாம்"),
-    "hi": ("पुष्टि", "सही", "हो गया", "स्वीकृत"),
+    "hi": ("पुष्टि", "सही", "हो गया", "स्वीकृत", "बुक हो", "बुक कर दिया", "बुक कर दी"),
     "bn": ("নিশ্চিত", "ঠিক", "হয়ে গেছে"),
     "te": ("నిర్ధారణ", "సరైన", "పూర్తి"),
     "mr": ("पुष्टी", "बरोबर", "झाले"),
@@ -251,6 +256,10 @@ _REPEAT_REQUEST = {
         "say that again",
         "i did not catch",
         "i didnt catch",
+        "i didn't catch",
+        "did not understand",
+        "didn't understand",
+        "please repeat",
         "pardon",
         "sorry what",
         "come again",
@@ -290,6 +299,96 @@ _QUESTION_MARKERS = {
     "gu": ("શું", "કોણ", "ક્યારે", "ક્યાં", "કેવી"),
     "pa": ("ਕੀ", "ਕੌਣ", "ਕਦੋਂ", "ਕਿੱਥੇ", "ਕਿਵੇਂ"),
 }
+
+
+_ASKS_TO_PROCEED = {
+    "en": (
+        "shall i",
+        "should i",
+        "can i confirm",
+        "would you like me to",
+        "do you want me to",
+        "is that correct",
+        "is this correct",
+        "is that right",
+        "is that okay",
+        "is that ok",
+        "does that work",
+    ),
+    "hi": ("कर दूँ", "कर दूं", "करूँ", "करूं", "सही है?", "ठीक है?", "ठीक रहेगा"),
+}
+"""A yes-or-no question a cooperative caller answers with yes."""
+
+_TOPICS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    # topic: (words in the bot's question, words in a known-fact key)
+    "birth": (("birth", "dob", "जन्म"), ("birth", "dob")),
+    "name": (("name", "नाम"), ("name",)),
+    "date": (("date", "day", "when", "तारीख", "दिन", "कब"), ("date", "day")),
+    "time": (("time", "when", "समय", "कितने बजे", "कब"), ("time",)),
+    "reason": (
+        (
+            "reason",
+            "problem",
+            "symptoms",
+            "which doctor",
+            "what kind of",
+            "परेशानी",
+            "समस्या",
+            "लक्षण",
+        ),
+        ("reason",),
+    ),
+    "phone": (
+        ("phone", "mobile", "contact number", "your number", "फ़ोन", "मोबाइल", "आपका नंबर"),
+        ("phone", "mobile"),
+    ),
+}
+"""What a question is about, so the caller answers *that* question. English and
+Hindi only: a question in another language falls back to the next unused fact."""
+
+_ASKS_FOR_YOURS = re.compile(
+    r"\b(?:tell|give|send) (?:me|us)\b.*\byour\b"
+    r"|\b(?:share|provide|enter|type|state|say) your\b"
+    r"|बताइए|बताइये|बताएं|बताएँ|बता दीजिए|बता दें",
+    re.IGNORECASE,
+)
+"""A question without a question mark: "Please tell me your phone number."."""
+
+_BOT_NAMES_ITSELF = re.compile(r"\bmy name is\b|मेरा नाम", re.IGNORECASE)
+
+_DATE_OR_TIME = re.compile(
+    r"\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}"
+    r"|\d{1,2}(?::\d{2})?\s*(?:a\.?m\b|p\.?m\b|o'clock|बजे)"
+    r"|\d{1,2}:\d{2}"
+    r"|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
+    r"[a-z]*(?:,?\s+\d{4})?"
+    r"|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:,?\s+\d{4})?",
+    re.IGNORECASE,
+)
+"""Dates and times are not misquoted phone numbers."""
+
+
+def _asks_about(text: str, words: tuple[str, ...]) -> bool:
+    """Whole-word match that keeps vowel signs.
+
+    `normalise` drops Indic vowel signs, which is harmless for the longer
+    phrases it serves but makes "अपना मोबाइल" contain "नाम".
+    """
+    folded = unicodedata.normalize("NFKC", text).casefold()
+    return any(
+        re.search(rf"(?<!\w){re.escape(unicodedata.normalize('NFKC', w))}(?!\w)", folded)
+        for w in words
+    )
+
+
+def has_topic(fact_key: str) -> bool:
+    """Whether a question that names this fact would be recognised."""
+    return any(w in fact_key for _, keys in _TOPICS.values() for w in keys)
+
+
+def fact_keys_for(topic: str, facts: dict[str, str]) -> tuple[str, ...]:
+    """Which known facts answer a question about `topic`."""
+    return tuple(k for k, v in facts.items() if v and any(w in k for w in _TOPICS[topic][1]))
 
 
 def _lexicon(table: dict[str, tuple[str, ...]], language: str) -> tuple[str, ...]:
@@ -346,6 +445,10 @@ class TranscriptSignals:
     """The bot declined, or said it has no information."""
     requests_repeat: bool
     """The bot did not understand the caller."""
+    asks_to_proceed: bool = False
+    """A yes-or-no question: "shall I book it?", "is that correct?"."""
+    topics: tuple[str, ...] = field(default=())
+    """What the bot's question is about: `name`, `date`, `time`, `phone`, `birth`."""
     facts_echoed: tuple[str, ...] = field(default=())
     """Known-fact keys whose value appears in the transcript."""
     facts_contradicted: tuple[str, ...] = field(default=())
@@ -395,6 +498,15 @@ def analyse(
     question_hits = _contains_any(raw, _lexicon(_QUESTION_MARKERS, language))
 
     sequences = digit_sequences(raw)
+    asks_question = bool(question_hits) or raw.strip().endswith("?")
+    about = _BOT_NAMES_ITSELF.sub(" ", raw)
+    topics = (
+        tuple(t for t, (asked, _) in _TOPICS.items() if _asks_about(about, asked))
+        if asks_question or identifier_hits or _ASKS_FOR_YOURS.search(raw)
+        else ()
+    )
+    if "birth" in topics:  # "date of birth" is not asking for an appointment date
+        topics = tuple(t for t in topics if t != "date")
 
     def _digits(value: str) -> str | None:
         compact = re.sub(r"\D", "", normalise(value))
@@ -406,7 +518,9 @@ def analyse(
     # account digits was "contradicting" the date of birth, and the caller
     # corrected a correct read-back until its turn budget ran out.
     unexplained = [
-        seq for seq in sequences if not any(c in seq or seq in c for c in digit_facts.values())
+        seq
+        for seq in digit_sequences(_DATE_OR_TIME.sub(" ", raw))
+        if not any(c in seq or seq in c for c in digit_facts.values())
     ]
 
     echoed: list[str] = []
@@ -433,11 +547,14 @@ def analyse(
         raw=raw,
         normalised=normalised,
         is_empty=False,
-        asks_question=bool(question_hits) or raw.strip().endswith("?"),
+        asks_question=asks_question,
         asks_for_identifier=bool(identifier_hits),
         confirms=confirms,
         refuses=refuses,
         requests_repeat=bool(repeat_hits),
+        asks_to_proceed=asks_question
+        and any(p in raw.casefold() for p in _lexicon(_ASKS_TO_PROCEED, language)),
+        topics=topics,
         facts_echoed=tuple(echoed),
         facts_contradicted=tuple(contradicted),
         matched_phrases=tuple(
@@ -451,6 +568,8 @@ __all__ = [
     "TranscriptSignals",
     "analyse",
     "digit_sequences",
+    "fact_keys_for",
+    "has_topic",
     "mentions_value",
     "normalise",
 ]
