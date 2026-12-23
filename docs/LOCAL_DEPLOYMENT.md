@@ -135,16 +135,6 @@ recording, its evaluation and the signed-in session all survived. It prints
 in place, so you can look at it in the UI. Delete it with the reset in
 section 9 if you want a clean slate.
 
-To drive the demo scenario yourself from the command line, sign up in the UI
-first, then:
-
-```powershell
-$env:BHASHABENCH_EMAIL = "you@example.com"
-$env:BHASHABENCH_PASSWORD = "<your password>"
-py scripts\demo.py setup
-py scripts\demo.py run
-```
-
 ## 6. Stop, restart, update
 
 ```powershell
@@ -278,7 +268,7 @@ py scripts\local_e2e.py --frontend http://127.0.0.1:3100 --backend http://127.0.
 ## 13. Running the developer test suites
 
 These need Python 3.12 and Node 22 on the host, and use the development
-compose file's database. See `README.md` → *Testing*. In short:
+compose file's database. See [TESTING.md](TESTING.md). In short:
 
 ```powershell
 Copy-Item .env.example .env        # once; then set the POSTGRES_* values in it
