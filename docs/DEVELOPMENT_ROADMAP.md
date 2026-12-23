@@ -25,9 +25,9 @@ deferred, the operator workspace was built early, and the phases were
 renumbered in flight ("competition numbering"). That made it impossible to
 tell from a phase number what had actually been delivered. The original
 numbering is restored below. The competition history is preserved, not
-rewritten: the delivered-work sections in Part A keep their original text, and
-the reports in `docs/` (`PHASE_08_*`, `COMPETITION_*`, `docs/competition/`)
-keep the numbering they were written in. Use this table to translate.
+rewritten: the delivered-work sections in Part A keep their original text and
+numbering. (The competition reports themselves were removed on 2026-12-24 and
+remain in the Git history.) Use this table to translate.
 
 | Original phase | Where the work happened (competition numbering) |
 |---|---|
@@ -64,7 +64,7 @@ keep the numbering they were written in. Use this table to translate.
 | 10 | Recording & Transcription | ✅ Complete (local filesystem storage; recordings assembled from turn audio, not captured live) |
 | 11 | Evaluation & Judge Engine | ✅ Complete (deterministic; LLM judge offline-only, not validated against human labels) |
 | 12 | Reporting & Analytics Backend | ✅ Complete (comparison, regression, aggregates, export; signed artefact URLs moved to Phase 10; no PDF) |
-| 13 | Frontend Dashboard | ✅ Complete (analytics, comparison, workspace, authoring and live run views on the real API; lib/ unit-tested, critical components tested in jsdom) |
+| 13 | Frontend Dashboard | ✅ Complete (rebuilt 2026-12-24 as 8 pages around "Test my bot"; the earlier workspace, authoring and analytics screens were removed and remain in the API) |
 | 14 | CI/CD & Safety | ✅ Complete (auth, tenancy, rate limits, headers, dependency and secret scanning, regression gate; no nightly run) |
 | 15 | Production Readiness & Competition Demo | 🟡 Partial — production images, compose, startup refusals, backup/restore (rehearsed locally), a priced plan, and a zero-cost local stack verified end to end; not publicly deployed, no week unattended |
 
@@ -558,6 +558,10 @@ claiming no authorisation. Real access control is still Phase 15.)
 ---
 
 ## Phases 13 and 12 (partial) — Operator Workspace & Public Site
+
+> **Superseded on 2026-12-24.** The screens below were removed and replaced by
+> eight pages around "Test my bot" ([FRONTEND.md](FRONTEND.md)). The API behind
+> them is unchanged.
 
 *Competition Phase 8. The workspace is the delivered part of original
 Phase 13; its run list and report endpoints are the delivered part of

@@ -1,146 +1,43 @@
 # BhashaBench
 
-**Test your voice AI before India tests it for you.**
+**Find out where your chatbot fails, before your customers do.**
 
-An automated testing and benchmarking platform for Indian-language voice
-bots — simulated callers, realistic audio degradation and automated
-conversation scoring.
+Connect a chatbot, click **Test my bot**, and BhashaBench talks to it as a
+caller would, in Hindi and English. You get one page: how many conversations
+failed, what went wrong, and the exact words of each conversation. Fix the
+bot, test again, and see what changed.
 
-> ### Project status: Phases 1–5 of 15 complete; 6 blocked; 7, 9, 10, 12, 13 and 15 partial
->
-> The original 15-phase plan is in force again. The summaries below were
-> written as each piece of work closed, in the competition numbering; the
-> [roadmap](docs/DEVELOPMENT_ROADMAP.md) maps them to the original phases.
->
-> **Phase 1 — Foundation.** FastAPI backend, health endpoints, Next.js status
-> shell, Docker Compose stack, test and lint toolchain.
->
-> **Phase 2 — Database & scenario engine.** PostgreSQL persistence via
-> Alembic migrations, and the scenario engine: YAML authoring with strict
-> validation, plus CRUD endpoints for test suites and scenarios.
->
-> **Phase 3 — Scenario library & tooling.** Search, filtering and tags across
-> suites; suite editing and guarded deletion; scenario copy and move; a
-> 13-language catalogue with structured code-mixing annotations; bulk YAML
-> import and deterministic export; and the `bhashabench` CLI.
->
-> **Phase 4 — Speech to text.** A provider-independent
-> `TranscriptionProvider` interface with a
-> Gnani Prisma adapter (batch and streaming) and an offline fake, audio
-> validation, bounded retry and credential redaction.
->
-> **Live-verified against Gnani on 2026-11-07:** authentication, a real batch
-> request, and response parsing. **Not verified:** real streaming, and
-> streaming provider behaviour. **Recognition accuracy is not independently
-> benchmarked** — the test fixtures are synthesised tones with no ground
-> truth, so no accuracy claim is made anywhere. Per-capability table in
-> [docs/PROVIDERS.md](docs/PROVIDERS.md).
->
-> **Phase 5 — Text to speech.** A provider-independent `SynthesisProvider`
-> interface with a Gnani Timbre adapter (13 voices, 10 languages,
-> telephony-rate audio) and an offline fake. `POST /api/v1/speech/generate`
-> returns binary audio.
->
-> **Live-verified against Gnani on 2026-11-07:** authentication, that the
-> shared key carries the TTS scope, the request shape, the full adapter path,
-> and that the audio is decodable (8 kHz mono 16-bit, 4.400 s). **Not
-> evaluated:** pronunciation and prosody — nobody has listened to it, and no
-> automated test can judge it.
->
-> **Phase 6 — Caller engine.** A provider-independent `CallerProvider`
-> interface with a **deterministic, rule-based** caller: an explicit nine-state
-> machine, eleven ordered rules over signals extracted from the bot's
-> transcript, decision validation, conversation persistence on the Phase 2
-> schema, and seven endpoints under `/api/v1/caller`. A whole multi-turn
-> conversation runs offline against a scripted bot.
->
-> **Phase 6 uses deterministic, rule-based caller orchestration. Official
-> Gnani Evon integration is deferred until documented access and credentials
-> are available.** **Evon integration is NOT implemented or verified in this
-> phase** — no Gnani text-generation endpoint is published and the released
-> model has no hosted inference provider, so there is nothing to adapt.
-> `evon` is not a registered provider and is refused by name.
->
-> **A Sarvam language-model caller is implemented and tested offline only**
-> (`sarvam-105b` and `sarvam-105b-conversations`), with the rule engine as its
-> fallback. **No request has been sent to Sarvam and none can be:** live
-> testing is not authorised, and live calls are disabled by a constant in the
-> code rather than by a setting. The approved ₹100 is a ceiling for later live
-> tests, not a budget in use. `uses_language_model` is derived from what
-> actually produced each turn, so it is `false` on every run so far.
-> **Not evaluated:**
-> conversation quality, and behaviour against a real voice bot — nothing here
-> has had a conversation with one. Design and limits in
-> [docs/CALLER.md](docs/CALLER.md).
->
-> **Phase 7, with parts of 9 and 10 — End-to-end voice pipeline.** A scenario becomes a multi-turn
-> conversation with real audio: the Phase 6 caller decides what to say, Timbre
-> synthesises it, a reproducible degradation engine makes it sound like a phone
-> call, a bot adapter carries it, and Prisma transcribes the reply. Eleven
-> operations across ten paths under `/api/v1/test-runs`, five noise profiles,
-> both the original and the degraded audio preserved for every turn, and a
-> process-wide limit on how many runs execute at once - beyond it
-> `POST /start` answers 503 rather than queueing.
->
-> Every run records an **execution mode**, and that is the honesty control:
-> `offline_simulation` moves no audio, `audio_fixture_test` runs every stage
-> with the bot's replies read from fixtures, and only `external_bot_test` may
-> be described as testing a bot. `telephony_test` exists in the vocabulary and
-> **cannot be used** - a run in that mode is refused, because no telephony
-> exists.
->
-> **Not tested:** no live Gnani call was made through the pipeline, and **no
-> real voice bot has been tested** - no external bot endpoint was available.
-> **Not measured:** recognition accuracy under degradation. The audio fixtures
-> contain no speech with reviewed ground truth, so no accuracy claim is
-> possible. Simulated noise is shaped white noise at a stated signal-to-noise
-> ratio, **not** a field recording. Design and limits in
-> [docs/PIPELINE.md](docs/PIPELINE.md).
->
-> **Phase 9 (partial) — Concurrency enforcement.** The process-wide
-> `PIPELINE_MAX_CONCURRENT_RUNS` limit is actually read and enforced; it
-> refuses with 503 rather than queueing, and releases its slot in a `finally`
-> so a cancellation or timeout cannot leak one.
->
-> **Phase 13 (partial) — Operator workspace & public site.** A public site at `/` that
-> explains what the instrument measures, and an operator workspace at `/app`
-> that drives it: run history with filters, a conversation inspector, audio
-> playback with waveforms drawn from the decoded bytes, the scenario library
-> and provider status. Two backend endpoints were added because the workspace
-> could not be built honestly without them — run listing and stored artefact
-> audio.
->
-> The frontend renders **no sample analytics and has no mock mode**: a failed
-> API call renders an error state, because plausible data returned while the
-> backend is down makes a broken deployment look like a working one. The
-> honesty fields (`uses_language_model`, `bot_audio_externally_received`,
-> `measurement_note`, `evon_status`, `telephony_status`) are rendered
-> structurally rather than as copy.
->
-> **Not tested:** no live voice bot and no telephony went through the
-> workspace. **Known gaps, unresolved:** `audio_fixture_test` cannot complete
-> through the API, and `offline_simulation` does not reach a terminal status —
-> both are documented in
-> [docs/PHASE_08_IMPLEMENTATION_REPORT.md](docs/PHASE_08_IMPLEMENTATION_REPORT.md).
-> There is no frontend test suite, no run auto-refresh and no authentication.
-> Design in [docs/FRONTEND.md](docs/FRONTEND.md).
->
-> **No calls are placed and no scores are produced yet.** Telephony and
-> automated evaluation arrive in later phases — see
-> [the roadmap](docs/DEVELOPMENT_ROADMAP.md). Phases 6 and 7 write to the
-> `TestRun`, `CallSession` and `ConversationTurn` tables, and only for
-> conversations they ran themselves against a scripted or supplied bot reply;
-> Phase 4 still persists no transcript of its own.
-> Nothing in this README should be read as a claim that an unimplemented
-> feature works.
+## What works today
+
+- **Text chatbots that book appointments.** Ten conversations: five
+  situations (a simple booking, everything said at once, mixed Hindi and
+  English, an unclear request, a missing detail) in two languages.
+- Your bot must answer in our message format. The
+  [connection guide](docs/CONNECT_YOUR_BOT.md) says how; it is four small
+  endpoints.
+
+**Not yet:** voice bots and phone calls through the website, bots with their
+own message format, ready-made bot platforms, other kinds of bot, and other
+languages. The order they come in is in the
+[plan](docs/ONE_CLICK_TEST_PLAN.md).
+
+**What a result means.** A pass means the bot told the caller the booking was
+made. It does not prove a booking exists, that every fact was true, or how the
+bot would sound. A conversation that broke through *our* fault is shown as
+"not judged", never as the bot's failure. The callers' Hindi has not been
+reviewed by a fluent speaker yet.
+
+The backend also holds an engine the website does not expose: voice bots over
+a WebSocket, 13 languages, recordings, simulated phone-line noise, scenario
+authoring, analytics and run comparison, through the API and the
+`bhashabench` command line. What each part does, and what has never been
+verified against a live service, is in the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ---
 
 ## Table of contents
 
-- [Run the demo](#run-the-demo)
-- [The problem](#the-problem)
-- [What BhashaBench will do](#what-bhashabench-will-do)
+- [Try it on your computer](#try-it-on-your-computer)
 - [Architecture overview](#architecture-overview)
 - [Technology stack](#technology-stack)
 - [Repository layout](#repository-layout)
@@ -156,172 +53,39 @@ conversation scoring.
 
 ---
 
-## Run the demo
+## Try it on your computer
 
-A reproducible end-to-end demonstration: a Tamil crop-insurance call executed
-through the whole pipeline, inspectable in the operator workspace.
-
-**Competition submission** — [one-page pitch](docs/COMPETITION_ONE_PAGE_PITCH.md)
-· [recording script](docs/COMPETITION_DEMO_SCRIPT.md)
-· [readiness report](docs/COMPETITION_READINESS_REPORT.md)
-· demo video: **_pending upload_**
-
-### Start the whole stack (zero cost, Windows-friendly)
-
-One command runs the complete application locally: frontend, API, background
-worker, PostgreSQL, migrations and the reference bot. It needs only Docker
-Desktop, reads **no `.env`**, needs no API key, and cannot make a paid request.
-**[docs/LOCAL_DEPLOYMENT.md](docs/LOCAL_DEPLOYMENT.md)** is the full Windows 11 /
-PowerShell guide: prerequisites, persistence, backup, reset and
-troubleshooting.
+One command runs everything: website, API, database and a practice bot to
+test. It needs only Docker Desktop, reads no `.env`, needs no API key, and
+cannot make a paid request.
 
 ```powershell
 # Clone OUTSIDE OneDrive: Docker cannot read OneDrive placeholder files.
 git clone https://github.com/YushBytes/BhashaBench.git C:\dev\BhashaBench
 Set-Location C:\dev\BhashaBench
 docker compose -f docker-compose.local.yml up --build -d
-docker compose -f docker-compose.local.yml ps    # wait for backend/frontend "healthy"
 ```
 
-| Surface | URL |
-|---|---|
-| Public site | <http://localhost:3000> |
-| Operator workspace (sign up at `/signup`) | <http://localhost:3000/app> |
-| API | <http://localhost:8000> |
-| API documentation | <http://localhost:8000/docs> · <http://localhost:8000/redoc> |
-| Health | <http://localhost:8000/api/v1/health> |
+Open <http://localhost:3000>, create an account, and connect the practice bot:
 
-Speech-to-text and text-to-speech run on the offline `fake` providers in this
-stack, and every run says so in its own evidence (`stt_provider: fake`).
+| Field | Value |
+|-------|-------|
+| Link | `http://reference-bot:8090` |
+| Bot API key | `bhashabench-local-reference-bot` |
 
-Verify the whole workflow (sign-up, every execution mode, recordings, signed
-links, evaluation, analytics, comparison, exports, roles, tenant isolation and
-persistence across a restart) through the real HTTP surface:
+It fails two of the ten conversations on purpose, so you can see what a
+problem looks like. API documentation is at <http://localhost:8000/docs>.
 
 ```powershell
-py scripts\local_e2e.py --restart
+docker compose -f docker-compose.local.yml down      # keeps every account and result
 ```
 
-### Load the scenario and execute a run
+[docs/LOCAL_DEPLOYMENT.md](docs/LOCAL_DEPLOYMENT.md) is the full Windows guide:
+persistence, backup, reset and troubleshooting. `py scripts\local_e2e.py`
+checks the whole stack through its public interface.
 
-Every route but health needs a session, so the script signs in with an account
-you created at <http://localhost:3000/signup>. Credentials come from the
-environment, never from arguments, which shell history keeps:
-
-```powershell
-$env:BHASHABENCH_EMAIL = "you@example.com"
-$env:BHASHABENCH_PASSWORD = "<the password you signed up with>"
-py scripts\demo.py setup   # load the demo scenario into your first project (idempotent)
-py scripts\demo.py run     # execute one run and print its evidence
-```
-
-`run` prints the workspace URL for the run it just executed. Open it to see the
-transcript, the stage timings, both audio variants per turn and the waveforms.
-
-The script creates a suite and a scenario if they are absent and reuses them
-otherwise. **It deletes nothing and calls no paid API**: the demonstration uses
-the offline `fake` speech and transcription providers, so no Gnani request is
-made and no credit is consumed.
-
-### What the demo does and does not establish
-
-**Does:** a scenario becomes a multi-turn Tamil conversation; the caller's
-speech is synthesised, degraded from a fixed seed, carried to a bot adapter and
-transcribed; every turn is persisted with both audio variants; and the run
-terminates with a recorded outcome.
-
-**Does not:** test a real voice bot. The bot is stubbed with fixture audio and
-the providers are the offline fakes, so **the bot transcript on screen is
-scripted stub output and the waveform is flat because the fake synthesiser
-emits a constant tone.** No accuracy, word error rate or quality score is
-computed anywhere. `bot_audio_externally_received` is `false` on this run, which
-is the platform refusing to claim otherwise.
-
-### Shut down
-
-```powershell
-docker compose -f docker-compose.local.yml down      # keeps every account, run and recording
-# docker compose -f docker-compose.local.yml down -v # DELETES all local data
-```
-
-### Known rough edges (developer setup)
-
-These apply to the developer `docker-compose.yml` and a host-run frontend, not
-to `docker-compose.local.yml`, which wires the frontend to the API over the
-Compose network.
-
-- **Do not run the developer stack with `docker compose up`** for the demo. The
-  frontend's server components fetch the API from inside the container, where
-  `localhost:8000` is the container itself, so the workspace renders "The API is
-  not reachable". Use `docker-compose.local.yml`, or run the frontend on the host.
-- If the frontend 404s on `/app` after pulling changes, its build cache volume
-  is stale: `docker compose up -d --force-recreate --renew-anon-volumes frontend`.
-- Audio playback needs the frontend on port 3000, or the browser fetch is
-  blocked by CORS.
-- A bare `npm run dev` listens on every network interface, so the demo is
-  reachable from other devices on the same network. `--hostname 127.0.0.1`
-  keeps it on this machine. `package.json` and the frontend Dockerfile are
-  deliberately unchanged: inside the container the server must listen on
-  `0.0.0.0` for Compose's port mapping to work.
-
-### Screenshots
-
-Captured from the running application, in
-[`docs/competition/screenshots/`](docs/competition/screenshots/): the public
-site, the workspace overview, run history, the conversation inspector, the
-scenario library, provider status and the new-test workflow, at 1440 px and
-390 px.
-
----
-
-## The problem
-
-A voice bot that performs flawlessly in a quiet demo frequently fails on a
-real Indian phone call. The call arrives over a lossy mobile network with
-traffic, a ceiling fan or a market in the background. The caller speaks Tamil
-with an accent the model was not tuned for, switches to English mid-sentence,
-and interrupts the bot halfway through its prompt.
-
-Teams discover these failures the way their customers do: in production. The
-reasons are structural, not careless.
-
-- **Manual testing does not scale.** Validating ten languages against twenty
-  scenarios by hand is hundreds of calls per release, so it is done once and
-  never repeated.
-- **Clean test audio hides real failures.** Studio-quality recordings do not
-  exercise the packet loss, codec artefacts and background noise that break
-  speech recognition in the field.
-- **Code-mixing is untested.** Hinglish and its regional equivalents are how
-  people actually speak, and rarely how bots are evaluated.
-- **"It sounded fine" is not a metric.** Without scored, reproducible runs
-  there is no way to prove a release did not regress.
-
-BhashaBench exists to make voice-bot quality **measurable, repeatable and
-automated**: call the bot, speak to it with a simulated caller, degrade the
-audio the way a real network does, and score the conversation against
-explicit criteria.
-
----
-
-## What BhashaBench will do
-
-Struck-through rows are delivered; every other row is not implemented yet and
-names the original phase that delivers it.
-
-| Capability | What it does | Phase |
-|------------|--------------|-------|
-| ~~Scenario definitions~~ | **Done (Phase 2).** Declare a persona, a language, an objective and success criteria in YAML | 2 |
-| ~~Speech to text~~ | **Done (Phase 4).** Transcribe bot audio via Gnani Prisma — batch and streaming, behind a provider-independent interface | 4 |
-| ~~Text to speech~~ | **Done (Phase 5).** Synthesise caller speech via Gnani Timbre - 13 voices, 10 languages, telephony-rate audio | 5 |
-| ~~Simulated callers~~ | **Done (Phase 6).** A caller that pursues a goal rather than replaying a script - deterministic and rule-based. Gnani Evon is **not** integrated: no documented API access exists | 6 |
-| ~~Audio degradation~~ | **Delivered (Phase 7).** Band-limiting, background noise at a measured SNR, gain, clipping, G.711 codecs, packet loss, jitter, dropouts, truncation and silence - declarable per scenario, overridable per run, measured per artefact and reproducible from a seed. Simulated conditions, not field recordings | 7 |
-| ~~Operator workspace~~ | **Delivered (Phase 13, partial).** A public site at `/` and a workspace at `/app`: run history, a conversation inspector with audio playback and waveforms drawn from the stored bytes, scenario library and provider status | 13 |
-| Live telephony | Outbound calls with Twilio bidirectional media streaming | 8 |
-| Real-time conversation | External voice bots over a streaming audio protocol, barge-in and silence handling. (A text protocol and HTTP adapter exist: see `docs/BOT_PROTOCOL.md`) | 9 |
-| Recording | Full-conversation recording, retention and deletion | 10 |
-| ~~Automated scoring~~ | **Delivered (Phase 11).** A reproducible pass / fail / undetermined verdict with per-criterion reasons, WER and CER against reviewed references with Indic-aware normalisation, latency and phrase checks - every metric defined in one registry, no composite score. The LLM judge interface exists but is offline-only: no model has judged anything | 11 |
-| Reporting | Aggregate queries, run comparison and regression detection | 12 |
-| CI regression testing | Every pull request runs the suite and fails on quality regression | 14 |
+The developer `docker-compose.yml` does not wire the website to the API over
+the Compose network; use the file above, or run the website on the host.
 
 ---
 
@@ -414,7 +178,7 @@ BhashaBench/
 │   │   │                       languages, transcription)
 │   │   ├── cli/               the `bhashabench` command-line interface
 │   │   ├── db/                declarative base, engine, session dependency
-│   │   ├── models/            SQLAlchemy ORM models (5 tables)
+│   │   ├── models/            SQLAlchemy ORM models
 │   │   ├── repositories/      every SQL statement lives here
 │   │   ├── schemas/           response models, error envelope, scenario spec
 │   │   ├── services/          health, scenario loader, bundles, suite +
@@ -438,30 +202,23 @@ BhashaBench/
 │   │   └── utils/timing.py    UTC clock helpers
 │   ├── alembic/               migrations (alembic.ini is in backend/)
 │   ├── reference_bot/         reference text bot (docs/BOT_PROTOCOL.md)
-│   ├── tests/                 3186 tests across 78 modules
+│   ├── tests/                 3220 tests across 79 modules
 │   │   └── fixtures/audio/    generated test audio (no speech; see its README)
 │   ├── requirements.txt       runtime dependencies
 │   ├── requirements-dev.txt   test and lint dependencies
 │   └── Dockerfile             multi-stage: development / production
-├── frontend/                  public site and operator workspace
-│   ├── app/page.tsx           the public site
-│   ├── app/app/               the workspace: overview, projects, runs,
-│   │                          scenarios (builder), suites, bots, analytics,
-│   │                          compare, reports, settings
-│   ├── components/ui/         primitives, fields, dialogs, status vocabulary
-│   ├── components/shell/      sidebar, drawer, command menu, page header
-│   ├── components/runs/       conversation inspector, audio, evaluation,
-│   │                          evidence, run form and controls
-│   ├── components/scenario/   the scenario builder and actions
-│   ├── components/charts/     verdict trend, pass-rate intervals
+├── frontend/                  the website: 8 pages (docs/FRONTEND.md)
+│   ├── app/                   home, sign in, sign up
+│   ├── app/app/               my bots, connect, test results, conversation,
+│   │                          settings
+│   ├── components/            ui/ primitives, and one folder per area
 │   ├── lib/api/               the ONLY place the frontend calls the API
-│   ├── lib/content.ts         public-site copy and phase status
-│   ├── public/
 │   └── Dockerfile             multi-stage: development / builder / production
 ├── benchmarks/                benchmark suite definitions      (Phase 11)
 ├── scripts/                   operational scripts
 │   └── api_surface.py         counts API paths/operations from the OpenAPI schema
-├── scenarios/                 reference scenario YAML (6 languages)
+├── scenarios/                 reference scenario YAML; packs/ holds the
+│                              test packs "Test my bot" runs
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CALLER.md
@@ -476,8 +233,7 @@ BhashaBench/
 ├── docker-compose.yml
 ├── .env.example
 ├── pyproject.toml             Ruff and pytest configuration
-├── CONTRIBUTING.md
-└── PHASE_COMPLETION_REPORT.md
+└── CONTRIBUTING.md
 ```
 
 ---
@@ -578,14 +334,8 @@ npm install
 npm run dev
 ```
 
-The public site is then on <http://localhost:3000> and the operator
-workspace on <http://localhost:3000/app>.
-
-The workspace calls the API **from the browser** to stream audio, so the
-origin it is served from must appear in the backend's `CORS_ORIGINS`.
-Serving the frontend on any port other than 3000 means adding that origin,
-or audio playback fails as an opaque console error rather than a useful
-status code.
+The website is then on <http://localhost:3000>. The browser calls only the
+website's own address; `/api/v1` is forwarded to `BACKEND_URL`.
 
 ### Database only
 
@@ -776,12 +526,12 @@ docker compose exec db psql -U bhashabench -d bhashabench
 
 ## Testing
 
-The backend suite **collects 3186 tests** across seventy-eight modules.
-**3145 run by default and pass**; the 41 live provider tests are *collected
+The backend suite **collects 3220 tests** across seventy-nine modules.
+**3179 run by default and pass**; the 41 live provider tests are *collected
 and skipped* unless you opt in. They are skipped, not deselected — which is
-why the collected total (3186) exceeds the number that run (3145). On
+why the collected total (3220) exceeds the number that run (3179). On
 Windows one more is skipped (a symlink test the OS refuses without
-developer mode), so a local run there reports 3144 passed, 42 skipped:
+developer mode), so a local run there reports 3178 passed, 42 skipped:
 
 | Module | Tests | Covers |
 |--------|-------|--------|
@@ -789,7 +539,7 @@ developer mode), so a local run there reports 3144 passed, 42 skipped:
 | `test_config.py` | 21 | Defaults, environment overrides, comma-separated list parsing, validation failures, production behaviour (including refusing the placeholder database password and a localhost-only CORS list, and `BOT_HTTP_ALLOW_PLAIN_PRIVATE` outside development), settings caching |
 | `test_app_metadata.py` | 9 | App title/summary/version, the generated OpenAPI document, the application factory |
 | `test_evaluation_api.py` | 13 | The evaluation endpoints through the real routes and PostgreSQL: the metric catalogue, the stateless error-rate scorer and its validation, evaluating, listing and re-evaluating a real run after a reference, appended corrections with history, caller turns refused, and 404s |
-| `test_evaluation_evaluator.py` | 25 | The run evaluator: every verdict path on synthetic evidence (pass, bot failures, our faults undetermined, unfinished, phrases), pooled error rates, excluded failed transcriptions, nearest-rank latency, fingerprint reproducibility, and real text-bot runs evaluated from what they stored, re-evaluated, and re-scored after a reference is added |
+| `test_evaluation_evaluator.py` | 23 | The run evaluator: every verdict path on synthetic evidence (pass, bot failures, our faults undetermined, unfinished, phrases), pooled error rates, excluded failed transcriptions, nearest-rank latency, fingerprint reproducibility, and real text-bot runs evaluated from what they stored, re-evaluated, and re-scored after a reference is added |
 | `test_evaluation_judge.py` | 17 | The LLM judge contract with the scripted client: strict parsing that rejects invented citations, unscored or duplicate criteria and uncited scores; bounded retries; non-retryable failures stop; the live gate recorded as no request sent; and the information boundary |
 | `test_evaluation_metrics.py` | 25 | WER and CER on synthetic ground truth - perfect, partial, substitution, deletion, insertion, empty reference - a random cross-check against Levenshtein, code-mixed case, Indic numerals, dandas, nukta equivalence, ZWJ/ZWNJ, script mismatch and number words scored as errors, grapheme clusters, and that every metric documents itself |
 | `test_evaluation_scripts.py` | 9 | Script segmentation: a code-mixed Tamil sentence split where the script changes, letterless words joining their segment, romanised Hindi as Latin (the stated limit), every catalogue script recognised; `script_mixing` for both sides, `wer_by_script` isolating a lost English word that a pooled WER hides, null with a reason without references, older evidence still evaluating |
@@ -838,7 +588,7 @@ developer mode), so a local run there reports 3144 passed, 42 skipped:
 | `test_speech_core.py` | 121 | The Timbre contract constants, voice catalogue, domain models, registry and service rules - including that a tag the model ignores is refused rather than spoken aloud |
 | `test_speech_api.py` | 77 | The real FastAPI speech routes: binary response and its media types, `X-Speech-*` headers, error mapping, provider capabilities, cleanup on every exit path, security |
 | `test_caller_core.py` | 75 | The caller state machine, the transcript analyser (Indic digits, code-switched keywords), the decision schema and the provider registry |
-| `test_caller_rules.py` | 155 | Every rule of the deterministic caller; that five different bot replies produce five different turns; a legality sweep of every state against every shape of reply |
+| `test_caller_rules.py` | 173 | Every rule of the deterministic caller; that five different bot replies produce five different turns; a legality sweep of every state against every shape of reply |
 | `test_caller_service.py` | 34 | Decision validation, instruction-leak and invented-identifier rejection, synthesis, credential redaction in an error |
 | `test_caller_orchestrator.py` | 39 | Multi-turn conversations against real PostgreSQL: success, every failure reason, determinism, persistence, transcription failure, audio artefacts |
 | `test_caller_api.py` | 44 | The caller routes through `TestClient`: creation, turns, text and audio submission, termination, limits, prompt injection, OpenAPI |
@@ -860,6 +610,7 @@ developer mode), so a local run there reports 3144 passed, 42 skipped:
 | `test_caller_llm_sarvam.py` | 139 | The Sarvam client for both `sarvam-105b` and `sarvam-105b-conversations`, against a mock transport with **no request to Sarvam**: as shipped nothing is sent whatever the configuration and the caller falls back with `live_calls_disabled`; with the gate opened inside the test only, the documented request shape (key header, explicit model, temperature and output limit, reasoning disabled on one model and never mentioned to the other, seed, structured output), response and usage parsing without invented values, every documented status mapped to one normalised error, quota never retried as throttling, no credential in errors, logs, settings dumps or the ledger, cost from reported usage or the worst case, and the budget refusing before a request is sent; plus the settings and registry rules |
 | `test_pinned_transport.py` | 14 | DNS rebinding: requests to a hostname unknown to real DNS succeed only through the pinned address; a request-time rebinding answer is refused; environment proxies ignored; the pinned backend refuses unchecked hosts, ports and unix sockets; the WebSocket path pinned too |
 | `test_bot_integrations.py` | 32 | Bring your own bot against the reference bot on real sockets: saving is unverified and never returns the token; sealed and row-bound storage; URL and token rules; the connection check's outcomes (connected, wrong token, unreachable, forbidden addresses, voice handshake in the run's format); demotion on change; the whole journey to a completed run that records its bot; mode, project and deletion refusals; tenancy |
+| `test_bot_tests.py` | 18 | "Test my bot" against the practice bot on a real socket: ten conversations, eight passes and two honest failures; findings, reply times and what changed; an unreachable bot or refused key starts nothing; one test at a time; stopping, resuming after a restart, and an interrupted conversation left unjudged; packs and tenancy |
 | `test_scope_cache.py` | 7 | The per-request project-role cache: roles read once per request, never shared between callers, and never stale after a promotion, removal, new project or rollback; identity and scope in two statements |
 | `test_caller_phrases.py` | 33 | Phrase tables: every slot filled with only its placeholders, each table in its own script, the unreviewed status declared and reported by the provider listing and on every run, and docs/PHRASE_REVIEW.md identical to the code |
 | `test_judge_validation.py` | 12 | LLM-judge validation arithmetic: Cohen's kappa against hand-worked values, undefined as null, false pass and false fail rates, abstention, consistency, and the acceptance rule refusing too few items, one weak criterion and unmeasured rates |
@@ -890,7 +641,7 @@ they were skipped and not passed. They never silently pass.
 Point them elsewhere with `BHASHABENCH_TEST_DATABASE_URL`.
 
 ```
-================ 3145 passed, 41 skipped ================
+================ 3179 passed, 41 skipped ================
 ```
 
 pytest is configured in `pyproject.toml` with `filterwarnings = ["error"]`,
@@ -953,7 +704,7 @@ Full reference: [`docs/CLI.md`](docs/CLI.md).
 
 ## API endpoints
 
-The API exposes **69 paths and 89 HTTP operations**, plus one WebSocket route
+The API exposes **74 paths and 94 HTTP operations**, plus one WebSocket route
 that OpenAPI 3.1 cannot describe (`/api/v1/transcription/stream`), which is
 counted separately.
 
@@ -1016,6 +767,20 @@ can be named by a run (`bot_integration_id`).
 | `GET` / `POST` | `/api/v1/projects/{id}/bot-integrations` | The project's connected bots / save one (`unverified`; member or above) |
 | `GET` / `PATCH` / `DELETE` | `/api/v1/bot-integrations/{id}` | One / change it (a new URL or token resets it to `unverified`) / remove it (admin or owner) |
 | `POST` | `/api/v1/bot-integrations/{id}/check` | Contacts the bot through the run's own adapter and records the outcome: `connected`, `authentication_failed`, `target_refused`, `unreachable`, `timeout`, `protocol_error` or `session_rejected`, with each capability verified, failed or not exercised |
+
+### Bot tests ("Test my bot")
+
+A test runs every conversation of a pack in the background and turns the
+results into findings. It survives a server restart; a conversation cut off by
+one is reported as not judged.
+
+| Method | Path | Returns |
+|--------|------|---------|
+| `GET` | `/api/v1/test-packs` | The packs, their languages and situations |
+| `POST` | `/api/v1/bot-integrations/{id}/tests` | 202. Checks the connection, then starts the test: `{"pack": "appointment", "languages": ["en-IN", "hi-IN"]}`. 409 with the reason when the bot cannot be reached or is already being tested; 422 for a voice bot or a language the pack lacks |
+| `GET` | `/api/v1/projects/{id}/bot-tests` | The project's tests, newest first (`integration_id`, `latest=true` for one per bot) |
+| `GET` | `/api/v1/bot-tests/{id}` | Progress, findings, each conversation's result, reply times, and what changed since the previous test |
+| `POST` | `/api/v1/bot-tests/{id}/cancel` | Stops the test; finished conversations keep their results |
 
 ### Telephony (mocked provider only)
 
@@ -1173,7 +938,7 @@ documentation. Full detail in
 | 10 | Recording & transcription | ✅ Complete (local filesystem storage; recordings assembled from turn audio, not captured live) |
 | 11 | Evaluation & judge engine | ✅ Complete (deterministic; LLM judge offline-only, not validated against human labels) |
 | 12 | Reporting & analytics backend | ✅ Complete (comparison, regression, aggregates, export; signed artefact URLs moved to Phase 10; no PDF) |
-| 13 | Frontend dashboard | ✅ Complete (analytics, comparison, workspace, authoring and live run views on the real API; lib/ unit-tested, critical components tested in jsdom) |
+| 13 | Frontend dashboard | ✅ Complete (rebuilt 2026-12-24 as 8 pages around "Test my bot"; the earlier workspace, authoring and analytics screens were removed and remain in the API) |
 | 14 | CI/CD & safety | ✅ Complete (auth, tenancy, rate limits, headers, dependency and secret scanning, regression gate; no nightly run) |
 | 15 | Production readiness & competition demo | 🟡 Partial — production images, compose, startup refusals, backup/restore (rehearsed locally), a priced plan, and a zero-cost local stack verified end to end; not publicly deployed, no week unattended |
 

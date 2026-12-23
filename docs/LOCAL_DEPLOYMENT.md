@@ -103,30 +103,17 @@ are reported as the offline fakes, and that is expected here.
 
 ## 4. First use
 
-1. Open <http://localhost:3000>, choose **Sign in**, then **Create one**.
-   Enter your name, email, a password of 12+ characters and a workspace
-   name. You are signed in, as owner of a workspace with a *Default*
-   project.
-2. **Workspace** — create more projects, create another workspace, and add
-   members by the email of an account that already exists (each person signs
-   up first), as `viewer`, `member`, `admin` or `owner`.
-3. **Scenarios** — create a suite (choose its project), then paste a
-   scenario's YAML, **Validate**, and **Add to suite**. Ready-made scenarios
-   are in `scenarios\` (for example `scenarios\demo\tamil_crop_insurance.yaml`).
-   Open one in Notepad and copy it in.
-4. **New test** — pick the scenario and the mode:
-   - `offline_simulation`: decisions only, no audio (scripted text replies).
-   - `audio_fixture_test`: the full audio pipeline with fixture bot audio;
-     choose a noise profile and a seed.
-   - `text_bot_test`: the reference bot over HTTP.
-   - `external_bot_test`: the reference bot over the voice WebSocket
-     (`ws_voice`), or `manual` to upload each bot reply yourself.
-   The run starts in the background and its page updates live.
-5. **Run page** — conversation turns and transcripts, the audio of every
-   turn (original and degraded) and the full recording, stage timings,
-   **Evaluate**, **Export JSON / CSV**, and **Delete** for admins and owners.
-6. **Analytics** and **Compare** — real aggregates of your runs; compare two
-   evaluated runs. **Test runs → Export CSV** downloads every run you can see.
+1. Open <http://localhost:3000> and choose **Create account**: name, email and
+   a password of 12+ characters.
+2. **Connect a bot.** To try the practice bot that ships with the stack, enter
+   the link `http://reference-bot:8090` and the bot API key
+   `bhashabench-local-reference-bot`, and keep both languages.
+3. Click **Test my bot**. Ten conversations run in under a minute. The practice
+   bot fails two on purpose: it does not understand an unclear request.
+4. Open a failed conversation to read exactly what was said.
+
+Voice runs, scenario authoring, analytics and comparison have no screen; use
+the API (<http://localhost:8000/docs>) or the `bhashabench` command line.
 
 ## 5. Verify the whole workflow automatically
 

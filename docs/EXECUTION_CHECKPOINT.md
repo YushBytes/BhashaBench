@@ -143,7 +143,7 @@ of `508b5e8`:
 
 | Frontend audit unit (2026-11-19) | Commit | CI |
 |------|--------|----|
-| Landing page status derived from the phase table, drift-tested against README; audit recorded in `docs/FRONTEND_AUDIT.md` | `14dc76f` | ✅ |
+| Landing page status derived from the phase table, drift-tested against README; audit in the Git history | `14dc76f` | ✅ |
 | Run filters (a 422 on "Created"), text bot runs, current run caveats | `50ad6a8` | ✅ 44406328402 |
 | Reference transcripts on bot turns | `132572a` | ✅ |
 | Evaluation metrics on the run page | `cb239db` | ✅ |
@@ -266,7 +266,7 @@ listing and comparison responses.
 
 Finished afterwards: the run and compare pages name the connected bot; the
 README and CLAUDE.md test counts were regenerated (3169 collected across 78
-modules); `docs/FRONTEND_AUDIT.md` updated; the `C:\dev\BhashaBench` clone
+modules); the frontend audit updated; the `C:\dev\BhashaBench` clone
 fast-forwarded. Component tests exist (47). Not done: a fresh-clone rehearsal
 beyond what CI's clean checkout already does.
 
@@ -276,8 +276,7 @@ beyond what CI's clean checkout already does.
   `docker compose -f docker-compose.local.yml up -d --build`; volumes kept.
   All five services healthy, migration `59b9983c8f1e` applied, existing data
   intact (41 users, 40 runs at the time).
-- **Browser walk: 18 of 18 steps** (Playwright, CSP enforced; see
-  `docs/FRONTEND_AUDIT.md`). It found and fixed two real defects: text-bot run
+- **Browser walk: 18 of 18 steps** (Playwright, CSP enforced). It found and fixed two real defects: text-bot run
   reports answered 500 (`46cc0bd`), and two library scenarios could not be
   created from the builder (`a37c43f`). A voice run through a connected voice
   bot also completed over the API.
@@ -292,6 +291,22 @@ beyond what CI's clean checkout already does.
   example, release checklist.
 - **Not rerun:** the full backend suite locally (stopped by Claude Code for
   low system memory); CI runs it on every push.
+
+## Round of 2026-12-24 ("Test my bot")
+
+The owner asked for a rebuild around one action; the plan is
+`docs/ONE_CLICK_TEST_PLAN.md`, steps 1 to 4 of which are done:
+
+- **Scoring fixed** (`bb-eval-3`): required and forbidden phrases describe the
+  caller and no longer decide a bot's verdict.
+- **Caller fixed** for English and Hindi: it answers the question it was asked.
+- **Test pack** for appointment booking, ten conversations, and a practice bot
+  that passes eight.
+- **Bot tests**: one request runs, scores and summarises them; resumable.
+- **Frontend replaced** by eight pages; the old screens and the old phase and
+  competition reports were deleted.
+
+Next in that plan: step 5, bots with their own text format.
 
 ## Next task
 

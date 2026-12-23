@@ -363,46 +363,26 @@ Execution modes, profiles, adapters and limits are in [PIPELINE.md](PIPELINE.md)
 
 ### 3.3 Frontend — `frontend/`
 
-Next.js App Router with TypeScript and Tailwind CSS v4. Competition Phase 8 (original Phase 13) replaced the
-Phase 1 status shell with two surfaces built from one visual system:
+Next.js App Router with TypeScript and Tailwind CSS v4: eight pages around
+"Test my bot". Pages, design and rules are in [FRONTEND.md](FRONTEND.md).
 
-- **The public site, `/`.** Static. Explains what the instrument measures and
-  gives its limitations a section of their own rather than a footnote. Reads
-  no API; its copy and phase status live in `lib/content.ts`.
-- **The operator workspace, `/app`.** Overview, run history, conversation
-  inspector, new-test workflow, scenario library and provider status. Reads
-  the live API for everything it shows.
+- **Server components by default**; a module is a client component only when it
+  handles input or refreshes a running test.
+- **One module calls the API**, with no mock mode and no fallback data: when the
+  backend is unreachable the page says so.
+- **Cache Components is on**, so route segment configs are forbidden and every
+  data read sits behind `<Suspense>`.
+- **No component library.** The pages need buttons, fields and tables, and a
+  confirmation that opens in place instead of a dialog.
 
-Four structural decisions:
+### 3.3a Bot tests
 
-**Server components by default.** Five modules are client components — the
-nav, the marketing chrome, the run filters, the new-test form and the audio
-player — each for a named reason. Everything else renders on the server, so
-the workspace ships roughly 138 KB of JavaScript, most of it the React and
-Next runtime.
-
-**One module calls the API.** `lib/api/client.ts` owns timeouts, the error
-envelope and query serialisation. There is no mock mode and no fallback data:
-when the backend is unreachable the UI says so. Returning plausible figures
-would make a broken deployment look like a working one, which is the single
-thing this product may not do.
-
-**Cache Components is on,** so route segment configs (`dynamic`,
-`revalidate`, `fetchCache`) are forbidden and every data read sits behind a
-`<Suspense>` boundary. Each workspace route is therefore a prerendered static
-shell with live state streamed into it.
-
-**No component library.** Runtime dependencies are `next`, `react` and
-`react-dom`. The flow avoids modals entirely, uses native `<select>` and
-`<details>`, and draws its own icons — so the primitives a headless library
-exists to provide are not needed yet.
-
-The honesty rules the API enforces are rendered structurally rather than as
-copy: `uses_language_model`, `bot_audio_externally_received`,
-`measurement_note`, `evon_status` and `telephony_status` each drive a
-component, and `RunEvidence` derives its caveats from the run rather than
-from the mode it was labelled with. Waveforms are drawn from decoded audio
-or not drawn at all. See [FRONTEND.md](FRONTEND.md).
+`services/bot_test_service.py` starts a test and builds its report;
+`pipeline/bot_test_runner.py` runs it in the background, one conversation at a
+time, through the same run engine and evaluator as any other run;
+`evaluation/findings.py` turns the scores into findings. State lives in
+`bot_tests` and `test_runs.bot_test_id`, so a restarted server carries on. A
+conversation cut off by the restart is reported as not judged.
 
 ### 3.4 Configuration
 

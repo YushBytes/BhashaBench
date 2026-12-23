@@ -30,7 +30,7 @@ work. Current progress and the next task are in
 | 10 | Recording & transcription | ✅ Complete (local filesystem storage; recordings assembled from turn audio, not captured live) |
 | 11 | Evaluation & judge engine | ✅ Complete (deterministic; LLM judge offline-only, not validated against human labels) |
 | 12 | Reporting & analytics backend | ✅ Complete (comparison, regression, aggregates, export; signed artefact URLs moved to Phase 10; no PDF) |
-| 13 | Frontend dashboard | ✅ Complete (analytics, comparison, workspace, authoring and live run views on the real API; lib/ unit-tested, critical components tested in jsdom) |
+| 13 | Frontend dashboard | ✅ Complete (rebuilt 2026-12-24 as 8 pages around "Test my bot"; the earlier workspace, authoring and analytics screens were removed and remain in the API) |
 | 14 | CI/CD & safety | ✅ Complete (auth, tenancy, rate limits, headers, dependency and secret scanning, regression gate; no nightly run) |
 | 15 | Production readiness & competition demo | 🟡 Partial — production images, compose, startup refusals, backup/restore (rehearsed locally), a priced plan, and a zero-cost local stack verified end to end; not publicly deployed, no week unattended |
 
@@ -388,77 +388,49 @@ malformed *upload* is refused with a 4xx and leaves the run waiting, so the
 operator can retry — a mistyped filename is not a reason to discard a
 conversation.
 
-### The frontend (Phase 13, delivered as competition Phase 8)
+### Bot tests ("Test my bot")
 
-Two surfaces, one visual system, separate chrome. The root layout carries
-the document and the fonts only; `/` supplies a marketing header and `/app`
-supplies the operator rail.
+The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Four rules:
 
-```
-frontend/
-  app/page.tsx          the public site
-  app/app/              the workspace: overview, projects, runs (new,
-                        detail), scenarios (builder), suites, bots,
-                        analytics, compare, reports, settings
-  components/ui/        primitives, fields, native dialogs, status vocabulary
-  components/shell/     sidebar, drawer, command menu, page header, account
-  components/runs/      conversation inspector, audio, evaluation, evidence,
-                        run form and controls, compare picker
-  components/scenario/  the guided builder and scenario actions
-  components/charts/    verdict trend, pass-rate intervals
-  lib/api/              the ONLY place the frontend calls the API
-  lib/api/context.ts    per-request user, workspaces, projects and roles
-```
+**A test is ordinary runs.** `pipeline/bot_test_runner.py` drives the same run
+engine and evaluator as any other run; do not add a second scoring path.
+`evaluation/findings.py` only groups what the evaluator established.
 
-The frontend was replaced on 2026-11-20 (design and routes in
-`docs/FRONTEND.md`): monochrome with an electric-blue accent, Host Grotesk
-and JetBrains Mono, Lucide icons. Two dependencies were added, `lucide-react`
-and `yaml` (the builder parses library YAML; it constructs no code). Blue
-means action, selection or focus, never a status. `caveatsFor(run)` is the one
-derivation of a run's caveats. `TableScroll` must stay `relative`.
+**Our failure is "not judged", never "failed".** A crash, a restart or a full
+server costs a conversation its verdict, not the bot its score.
 
-Six rules that are easy to break:
+**Edit a pack, raise its `version`.** Results are compared only within one
+version, and each version has its own suite, so old scores keep their scenario.
 
-**`lib/api/client.ts` is the only module that calls the API.** One `request`
-function owns the timeout, the error envelope and query serialisation. Since
-Phase 14 the browser calls only its own origin (`/api/v1` is rewritten to
-`BACKEND_URL`), so the HttpOnly session cookie is first-party;
-`lib/api/server.ts` only reads that cookie for server components and passes
-it in. Never return the token to script or store it in JS-readable state. There
-is no mock mode and no fallback data: a failed call renders an error state,
-because returning plausible data when the backend is down makes a broken
-deployment look like a working one.
+**The runner sleeps before its first database call**, so a server that cannot
+reach PostgreSQL still starts and stops at once.
 
-**`lib/api/types.ts` is transcribed, not invented.** No field appears there
-that the API does not return, and a field the API returns as `null` because
-a provider does not report it is typed `| null` and rendered "not reported".
-A misspelled query parameter is *ignored* by FastAPI, not rejected — which is
-how a search box can appear to filter while showing everything.
+### The frontend (Phase 13)
 
-**The honesty fields are rendered structurally, not as copy.**
-`uses_language_model`, `bot_audio_externally_received`, `measurement_note`,
-`evon_status`, `telephony_status` and `settings_not_enforced` exist so a
-client cannot overclaim. A missing `settings_not_enforced` means unknown, never
-"everything was enforced".
-`RunEvidence` derives its caveats from the run, never from the mode label —
-which is what makes a mislabelled `external_bot_test` visible.
+Eight pages, listed in `docs/FRONTEND.md`. Six rules that are easy to break:
 
-**Three failure modes stay three things.** An empty transcript is the bot
-saying nothing; `text: null` plus a `transcription_error` is our failure; a
-run failing `audio_validation_failed` is neither. Merging any two of them
-attributes our fault to the system under test.
+**`lib/api/client.ts` is the only module that calls the API**, and the browser
+calls only its own origin (`/api/v1` is rewritten to `BACKEND_URL`), so the
+HttpOnly session cookie is first-party. Never return the token to script. There
+is no mock mode and no fallback data: a failed call renders an error, because
+plausible data while the backend is down makes a broken deployment look fine.
 
-**The waveform is drawn from decoded audio or not at all.** No synthetic
-fallback. A generated waveform is a picture of a sound that does not exist.
+**`lib/api/types.ts` is transcribed, not invented.** A misspelled query
+parameter is *ignored* by FastAPI, not rejected.
 
-**`cacheComponents` is on, so `export const dynamic` is forbidden** — it
-errors at build. Data access goes behind `<Suspense>` with a skeleton. Every
-page renders per request (`instant = false` and `await connection()` in the
-root layout) because the CSP nonce cannot exist in a prerendered shell; do not
-remove either line, and do not add `'unsafe-inline'` to `script-src` to make
-something work (`docs/FRONTEND.md`, "Content-Security-Policy"). `min-w-0` on
-grid and flex children is load-bearing: without it a panel holding a
-`min-w-max` table inflates its own track and the page scrolls sideways.
+**"Not judged" and "failed" stay two things**, in words, colour and counts.
+
+**Blue means action, selection or focus, never a result.** A result colour
+always comes with a word.
+
+**The example result on `/` is real**, copied from the practice bot and
+labelled as it. `test_bot_tests.py` asserts it; change both together.
+
+**`cacheComponents` is on, so `export const dynamic` is forbidden.** Data access
+goes behind `<Suspense>`. Every page renders per request (`instant = false` and
+`await connection()` in the root layout) because the CSP nonce cannot exist in a
+prerendered shell; do not remove either line, and do not add `'unsafe-inline'`
+to `script-src`. `min-w-0` on grid and flex children is load-bearing.
 
 ### Authentication and tenancy (Phase 14)
 
@@ -524,7 +496,7 @@ The generated OpenAPI document is the authority, and `scripts/api_surface.py`
 is the single place the documented figures come from:
 
 ```bash
-python scripts/api_surface.py          # 69 paths, 89 operations
+python scripts/api_surface.py          # 74 paths, 94 operations
 python scripts/api_surface.py --json   # machine-readable
 ```
 
@@ -578,7 +550,7 @@ below Python's recursion limit.
 ## Testing
 
 ```bash
-pytest                                  # 3186 collected; 3145 pass, 41 live ones skipped (Windows also skips 1 symlink test)
+pytest                                  # 3220 collected; 3179 pass, 41 live ones skipped (Windows also skips 1 symlink test)
 pytest backend/tests/test_database.py   # one module
 ruff check . && ruff format --check .   # from the repository root
 npm --prefix frontend test              # frontend unit tests (node --test)
@@ -684,6 +656,7 @@ npm --prefix frontend run test:components  # component tests (vitest, jsdom)
 | `docs/REPORTING.md` | an aggregate, statistical rule, export format or analytics endpoint changes |
 | `docs/SECURITY.md` | a security control, known gap or incident changes |
 | `docs/BOT_PROTOCOL.md` | the bot protocol changes |
+| `docs/ONE_CLICK_TEST_PLAN.md` | a step of the bot-test plan is built or changed |
 | `docs/FRONTEND.md` | a route, design token, primitive or API-client rule changes |
 | `backend/tests/fixtures/audio/README.md` | an audio fixture is added or changed |
 | `scenarios/README.md` | a reference scenario is added or changed |

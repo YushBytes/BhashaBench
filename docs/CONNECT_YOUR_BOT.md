@@ -8,6 +8,9 @@ This guide covers what your bot has to implement, what you enter, what the
 connection check proves (and what it does not), and how to run your first
 test. The API is described in `README.md` ("Connected bots").
 
+**The website tests text bots that book appointments.** Voice bots work through
+the API only. The "token" below is what the website calls the *bot API key*.
+
 ## 1. Choose how your bot is reached
 
 Two protocols are supported. Both are BhashaBench's own, documented in
@@ -59,6 +62,9 @@ REFERENCE_BOT_TOKEN=<16+ characters> python -m reference_bot   # http://127.0.0.
 ```
 
 ## 3. What you enter
+
+On the website: the link, the bot API key and the languages. The name is
+optional. Through the API:
 
 | Field | Example | Notes |
 |-------|---------|-------|
@@ -120,25 +126,31 @@ Changing the URL or replacing the token sets the integration back to
 
 ## 6. Run a test
 
-Only a **connected** integration can be selected for a run, and only from
-its own project. Pick a scenario, a language and (for voice) audio
-conditions, and start the run. The run records which integration it used
-(name, host and when it was last checked). Its turns show what your bot
-actually said; a voice run also keeps the audio.
+**On the website**, click **Test my bot**. It checks the connection, holds ten
+conversations with your bot (about a minute for a bot that answers quickly),
+scores them and shows what went wrong. **Test again** repeats the same
+conversations and shows what changed. The callers' details are invented; if your
+bot writes to a real calendar, connect a staging copy.
 
-Over the API:
+**Over the API**, the same test:
 
 ```bash
-POST /api/v1/projects/{project_id}/bot-integrations   # save (unverified)
+POST /api/v1/projects/{project_id}/bot-integrations    # save
+POST /api/v1/bot-integrations/{id}/tests               # {"pack": "appointment", "languages": ["en-IN", "hi-IN"]}
+GET  /api/v1/bot-tests/{bot_test_id}                   # progress, then findings
+```
+
+Or one conversation with a scenario of your own, for a text or a voice bot:
+
+```bash
 POST /api/v1/bot-integrations/{id}/check               # connected?
 POST /api/v1/test-runs  {"suite_id": "...", "scenario_id": "...",
                          "mode": "text_bot_test", "bot_integration_id": "{id}"}
 POST /api/v1/test-runs/{run_id}/start
 ```
 
-## 7. No bot yet? Use the demo
+## 7. No bot yet? Use the practice bot
 
-The **offline simulation** runs a scenario against a scripted reply file on
-the server. It is labelled "offline simulation" everywhere: nothing leaves
-the server, the replies are fixtures, and no figure from it describes a real
-bot. Use it to learn the workflow, then connect your own.
+The local Docker stack includes one; `docs/LOCAL_DEPLOYMENT.md`, section 4, has
+its link and key. It is a scripted bot, and its results say nothing about any
+real one.

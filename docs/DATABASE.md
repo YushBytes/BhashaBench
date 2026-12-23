@@ -194,6 +194,15 @@ check's outcome and verified capabilities. Runs reference an integration by
 id inside their own metadata, not by foreign key, so a deleted integration
 leaves the runs' evidence intact.
 
+### `bot_tests` ("Test my bot")
+
+One automatic test: a bot, a pack and version, the languages, and a
+CHECK-constrained `status` (`running`, `completed`, `cancelled`). Its
+conversations are ordinary `test_runs` with `bot_test_id` set. A partial
+unique index allows one running test per integration. The bot's name is copied
+in, and `integration_id` becomes null when the bot is removed, so old results
+stay readable.
+
 `workspace_memberships` holds one CHECK-constrained `role` (`owner`, `admin`,
 `member`, `viewer`) per user per workspace. `projects` reference workspaces
 with `ON DELETE RESTRICT`: there is no workspace deletion, and if one is
@@ -394,8 +403,9 @@ target whatever the application itself would connect to.
 | `bcf146f6c696` | Add `telephony_calls` (Phase 8): one row per call attempt and its provider events; number stored masked (CHECK), cascades from its conversation |
 | `92a1fdd146b8` | Add nullable `scenarios.archived_at`: archival instead of deleting a scenario that recorded runs reference |
 | `59b9983c8f1e` | Add `bot_integrations` (bring your own bot): protocol, URL, sealed token and last check per connected bot; cascades from its project |
+| `f9e0f1d56bd1` | Add `bot_tests` and nullable `test_runs.bot_test_id` ("Test my bot"); existing rows untouched |
 
-All four are reversible. The initial migration's `downgrade()` drops everything in
+All are reversible. The initial migration's `downgrade()` drops everything in
 reverse dependency order and is exercised on every test run, so it is
 genuinely reversible rather than one-way; `4997650a09c8` drops its index.
 
