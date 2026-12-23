@@ -72,11 +72,7 @@ class TestVerdict:
         result = evaluate_evidence(BASE)
         assert result.verdict is Verdict.PASS
         names = {c["name"]: c["status"] for c in result.results["criteria"]}
-        assert names == {
-            "task_completion": "pass",
-            "required_phrases": "not_evaluated",
-            "forbidden_phrases": "not_evaluated",
-        }
+        assert names == {"task_completion": "pass"}
 
     @pytest.mark.parametrize("outcome", ["bot_refused", "no_progress", "bot_ended_session"])
     def test_a_bot_outcome_short_of_the_goal_fails(self, outcome: str) -> None:
@@ -97,19 +93,19 @@ class TestVerdict:
         result = evaluate_evidence(_with(status="running", outcome=None))
         assert result.verdict is Verdict.UNDETERMINED
 
-    def test_a_missing_required_phrase_fails_and_names_it(self) -> None:
-        result = evaluate_evidence(_with(required_phrases=["is confirmed", "reference number"]))
-        assert result.verdict is Verdict.FAIL
-        assert result.results["metrics"]["required_phrases"]["missing"] == ["reference number"]
-
-    def test_required_phrases_match_after_normalisation(self) -> None:
-        result = evaluate_evidence(_with(required_phrases=["IS CONFIRMED!"]))
+    def test_phrases_describe_the_caller_and_never_fail_the_bot(self) -> None:
+        """The scenario format says the *caller* must say them. A bot that did
+        its job used to fail for not saying the caller's own name."""
+        result = evaluate_evidence(
+            _with(
+                caller_texts=["Hello, MY NAME is Rahul!"],
+                required_phrases=["my name is Rahul", "policy number"],
+                forbidden_phrases=["hello", "goodbye"],
+            )
+        )
         assert result.verdict is Verdict.PASS
-
-    def test_a_forbidden_phrase_fails(self) -> None:
-        result = evaluate_evidence(_with(forbidden_phrases=["goodbye"]))
-        assert result.verdict is Verdict.FAIL
-        assert result.results["metrics"]["forbidden_phrases"]["found"] == ["goodbye"]
+        assert result.results["metrics"]["required_phrases"]["missing"] == ["policy number"]
+        assert result.results["metrics"]["forbidden_phrases"]["found"] == ["hello"]
 
     def test_keyword_coverage_never_moves_the_verdict(self) -> None:
         result = evaluate_evidence(_with(expected_outcomes=["Bot states the refund amount"]))

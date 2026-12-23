@@ -10,12 +10,14 @@ document first, fingerprinted with SHA-256, and every metric is a pure
 function of that document. Two evaluations with the same fingerprint and the
 same `EVALUATOR_VERSION` produce identical results; a test asserts it.
 
-**The verdict** is a conjunction of the criteria that apply:
-`task_completion`, plus `required_phrases` and `forbidden_phrases` when the
-scenario declares them. `pass` if every applicable criterion passes, `fail`
-if any fails, `undetermined` when the run is unfinished or ended for a reason
-that says nothing about the bot. Informational metrics (keyword coverage,
-error rates, latency, transcription failures) never move the verdict.
+**The verdict** is `task_completion`: `pass` when the caller achieved its
+objective, `fail` when the bot kept it from doing so, `undetermined` when the
+run is unfinished or ended for a reason that says nothing about the bot.
+Everything else is informational and never moves it - including
+`required_phrases` and `forbidden_phrases`, which the scenario format defines
+as what *the caller* must and must not say. Up to `bb-eval-2` they were
+matched against the bot, which failed correct bots for not saying the
+caller's own name.
 """
 
 from __future__ import annotations
@@ -122,6 +124,7 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
     outcome = evidence.get("outcome")
     texts = _bot_text(evidence)
     joined = normalise(" ".join(texts), language=language)
+    caller_said = normalise(" ".join(evidence.get("caller_texts") or []), language=language)
     metrics: dict[str, Any] = {}
     criteria: list[dict[str, Any]] = []
 
@@ -147,32 +150,20 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
     metrics["task_completion"] = task
     criteria.append({"name": "task_completion", "status": task["status"], "reason": task["reason"]})
 
-    # -- Required and forbidden phrases -------------------------------------
+    # -- The caller's required and forbidden phrases (informational) ---------
     required = evidence["required_phrases"]
     if required:
-        missing = [p for p in required if normalise(p, language=language) not in joined]
-        status_r = FAIL if missing else PASS
-        reason = (
-            f"missing from every bot turn: {missing}"
-            if missing
-            else "every required phrase appeared"
-        )
-        metrics["required_phrases"] = {"status": status_r, "missing": missing}
+        missing = [p for p in required if normalise(p, language=language) not in caller_said]
+        metrics["required_phrases"] = {"status": FAIL if missing else PASS, "missing": missing}
     else:
-        status_r, reason = NOT_EVALUATED, "the scenario declares no required phrases"
-        metrics["required_phrases"] = {"status": status_r}
-    criteria.append({"name": "required_phrases", "status": status_r, "reason": reason})
+        metrics["required_phrases"] = {"status": NOT_EVALUATED}
 
     forbidden = evidence["forbidden_phrases"]
     if forbidden:
-        found = [p for p in forbidden if normalise(p, language=language) in joined]
-        status_f = FAIL if found else PASS
-        reason = f"spoken by the bot: {found}" if found else "no forbidden phrase appeared"
-        metrics["forbidden_phrases"] = {"status": status_f, "found": found}
+        found = [p for p in forbidden if normalise(p, language=language) in caller_said]
+        metrics["forbidden_phrases"] = {"status": FAIL if found else PASS, "found": found}
     else:
-        status_f, reason = NOT_EVALUATED, "the scenario declares no forbidden phrases"
-        metrics["forbidden_phrases"] = {"status": status_f}
-    criteria.append({"name": "forbidden_phrases", "status": status_f, "reason": reason})
+        metrics["forbidden_phrases"] = {"status": NOT_EVALUATED}
 
     # -- Keyword coverage (informational) -----------------------------------
     expected = evidence["expected_outcomes"]

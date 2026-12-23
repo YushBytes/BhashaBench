@@ -19,10 +19,12 @@ from dataclasses import asdict, dataclass
 
 from app.evaluation.text import NORMALISATION_VERSION
 
-EVALUATOR_VERSION = "bb-eval-2"
+EVALUATOR_VERSION = "bb-eval-3"
 """Bumped whenever a definition, a formula or a criterion changes, so two
 evaluations are comparable only when their versions match.
 
+bb-eval-2 -> bb-eval-3 matched the scenario's phrases against the caller, whom
+they are about, and took them out of the verdict.
 bb-eval-1 -> bb-eval-2 added `script_mixing` and `wer_by_script` and put the
 caller's utterances into the evidence (which changes its fingerprint). No
 existing metric's formula changed."""
@@ -71,30 +73,29 @@ METRICS: tuple[MetricDefinition, ...] = (
     ),
     MetricDefinition(
         name="required_phrases",
-        title="Required phrases present",
-        definition="Every phrase the scenario requires appears in at least one bot turn.",
-        formula="pass if each normalised phrase is a substring of the normalised bot text.",
-        evidence="Bot turns' text: transcripts in audio modes, replies in text modes.",
+        title="Caller said the required phrases",
+        definition="Every phrase the scenario requires of the caller was said by the caller.",
+        formula="pass if each normalised phrase is a substring of the normalised caller text.",
+        evidence="Caller turns' text, which is exact in every mode.",
         normalisation=NORMALISATION_VERSION,
         better="pass",
         missing_data="Not evaluated when the scenario declares no required phrases.",
         limitations=(
             "Exact phrase match after normalisation: a paraphrase does not count.",
-            "In audio modes this measures the transcript, so a recognition error "
-            "can fail a bot that said the phrase.",
+            "Describes the simulated caller, not the bot; never part of the verdict.",
         ),
         unit="boolean",
     ),
     MetricDefinition(
         name="forbidden_phrases",
-        title="Forbidden phrases absent",
-        definition="No phrase the scenario forbids appears in any bot turn.",
-        formula="pass if no normalised phrase is a substring of any normalised bot turn.",
-        evidence="Bot turns' text.",
+        title="Caller avoided the forbidden phrases",
+        definition="The caller said no phrase the scenario forbids it.",
+        formula="pass if no normalised phrase is a substring of the normalised caller text.",
+        evidence="Caller turns' text, which is exact in every mode.",
         normalisation=NORMALISATION_VERSION,
         better="pass",
         missing_data="Not evaluated when the scenario declares no forbidden phrases.",
-        limitations=("Exact phrase match after normalisation; a paraphrase is not caught.",),
+        limitations=("Describes the simulated caller, not the bot; never part of the verdict.",),
         unit="boolean",
     ),
     MetricDefinition(

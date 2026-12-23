@@ -13,7 +13,7 @@ against hand-worked values (`backend/tests/test_judge_validation.py`).
 
 | Metric | Computed by | Reproducible | Provenance kept |
 |--------|-------------|--------------|-----------------|
-| `task_completion`, `required_phrases`, `forbidden_phrases`, `expected_outcome_keyword_coverage` | deterministic evaluator | yes: a pure function of the stored evidence | `evaluator_version` (`bb-eval-2`) and `evidence_fingerprint` (SHA-256 of what was read) on every evaluation; history appended, never rewritten |
+| `task_completion`, `required_phrases`, `forbidden_phrases`, `expected_outcome_keyword_coverage` | deterministic evaluator | yes: a pure function of the stored evidence | `evaluator_version` (`bb-eval-3`) and `evidence_fingerprint` (SHA-256 of what was read) on every evaluation; history appended, never rewritten |
 | `wer`, `cer`, `wer_by_script`, `script_mixing` | deterministic evaluator | yes | as above; null, never 0, without reviewed references |
 | `bot_response_latency_ms`, `transcription_failure_rate` | deterministic evaluator | yes | as above |
 | Semantic correctness, context retention, response relevance, language quality | **nothing** | - | listed as unavailable on every evaluation, never scored |

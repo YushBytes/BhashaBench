@@ -56,8 +56,8 @@ fixtures, and no rate is ever estimated without one.
 | Metric | Better | Missing data |
 |--------|--------|--------------|
 | `task_completion` | pass | undetermined when unfinished or ended by our fault |
-| `required_phrases` | pass | not evaluated when none declared |
-| `forbidden_phrases` | pass | not evaluated when none declared |
+| `required_phrases` | pass | what the *caller* had to say; not evaluated when none declared; never in the verdict |
+| `forbidden_phrases` | pass | what the *caller* had to avoid; same rules |
 | `expected_outcome_keyword_coverage` | higher | not evaluated when none declared; never in the verdict |
 | `wer`, `cer` | lower | null without reviewed references |
 | `bot_response_latency_ms` | lower | null without measured latencies |
@@ -74,12 +74,12 @@ apply to the run:
 | Criterion | Applies when | Fails when |
 |-----------|--------------|------------|
 | `task_completion` | always | the run finished with a bot outcome other than `goal_achieved` |
-| `required_phrases` | the scenario declares some | any is missing from every bot turn |
-| `forbidden_phrases` | the scenario declares some | any appears in a bot turn |
 
 - **`pass`** — every applicable criterion passed.
-- **`fail`** — at least one failed. Each criterion carries its reason, naming
-  the missing or offending phrase.
+- **`fail`** — it failed. The criterion carries its reason.
+- `bb-eval-2` and earlier also failed a bot when a scenario's required or
+  forbidden phrases did not match *its* words. The format defines those as the
+  caller's, so correct bots failed; `bb-eval-3` reports them about the caller.
 - **`undetermined`** — the run is unfinished, or ended with `provider_error`,
   `audio_validation_failed`, `external_bot_unavailable`, `abandoned` or
   `cancelled`. Never counted as a failure.
