@@ -3,6 +3,8 @@
     python scripts/phrase_review_sheet.py            # writes docs/phrase-review/*.csv
     python scripts/phrase_review_sheet.py --check    # exits 1 if the sheets are stale
 
+Also `test-packs-hi-IN.csv`: every Hindi line "Test my bot" says.
+
 One CSV per unreviewed language, generated from the phrase tables the caller
 actually speaks (`backend/app/caller/providers/deterministic.py`), so a
 reviewer never reviews a copy that has drifted. The reviewer columns start
@@ -24,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.caller.providers import deterministic  # noqa: E402
+from app.services.test_packs import packs  # noqa: E402
 
 OUT = ROOT / "docs" / "phrase-review"
 USE = {
@@ -58,14 +61,41 @@ def sheet(language: str) -> str:
     return buffer.getvalue()
 
 
+def packs_sheet() -> str:
+    """Every Hindi line "Test my bot" can say, beside its English twin. Those
+    lines were written separately for each language, so the twin says what the
+    line is for, not word for word what it means."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow([
+        "test", "situation", "hindi_line", "english_twin",
+        "sounds_natural_yes_or_no", "better_line", "reviewer", "reviewed_on",
+    ])  # fmt: skip
+    for pack in packs().values():
+        for case in pack.cases:
+            hindi, english = (pack.specs[case.key, tag] for tag in ("hi-IN", "en-IN"))
+            for one, other in (
+                (hindi.persona.identity, english.persona.identity),
+                (hindi.goal.objective, english.goal.objective),
+            ):
+                writer.writerow([pack.name, case.title, one, other, "", "", "", ""])
+        first = pack.cases[0].key
+        hindi, english = (pack.specs[first, tag] for tag in ("hi-IN", "en-IN"))
+        for key, value in hindi.known_facts.items():
+            twin = english.known_facts[key]
+            writer.writerow([pack.name, f"answer: {key}", value, twin, "", "", "", ""])
+    return buffer.getvalue()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--check", action="store_true", help="fail if a sheet is stale")
     args = parser.parse_args()
     stale = []
-    for language in sorted(deterministic._UNREVIEWED_LANGUAGES):
-        path = OUT / f"{language}.csv"
-        text = sheet(language)
+    sheets = {tag: sheet(tag) for tag in sorted(deterministic._UNREVIEWED_LANGUAGES)}
+    sheets["test-packs-hi-IN"] = packs_sheet()
+    for name, text in sheets.items():
+        path = OUT / f"{name}.csv"
         if args.check:
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 stale.append(path.name)

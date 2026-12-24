@@ -109,6 +109,13 @@ identical; every phrase except the opening ends as a sentence. None of this
 says the phrases are natural or correct. **No reviewer has been supplied, so
 no phrase is recorded as reviewed.**
 
+`docs/phrase-review/test-packs-hi-IN.csv` is the Hindi that **Test my bot**
+speaks: every caller's line and every detail they give, beside its English twin.
+Open it in a spreadsheet, write yes or no in `sounds_natural_yes_or_no`, and a
+better line where the answer is no. Then change the pack in `scenarios/packs/`,
+raise its `version`, and rerun the script. Until that is done, every Hindi result
+says the lines are unchecked.
+
 ## How a fluent speaker reviews a table
 
 1. For each phrase, check against the English reference and the slot's use:
