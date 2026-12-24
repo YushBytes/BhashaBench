@@ -15,7 +15,7 @@ class TestApplicationMetadata:
 
     def test_title_summary_and_version(self, test_app: FastAPI, settings: Settings) -> None:
         assert test_app.title == "BhashaBench"
-        assert test_app.summary == "Test your voice AI before India tests it for you."
+        assert test_app.summary == "Find out where your chatbot fails, before your customers do."
         assert test_app.version == settings.app_version
 
     def test_license_and_contact_are_declared(self, test_app: FastAPI) -> None:
@@ -120,6 +120,11 @@ class TestOpenApiDocument:
             "/api/v1/auth/login",
             "/api/v1/auth/logout",
             "/api/v1/auth/me",
+            "/api/v1/auth/password/forgot",
+            "/api/v1/auth/password/reset",
+            "/api/v1/auth/email/send",
+            "/api/v1/auth/email/confirm",
+            "/api/v1/auth/delete-account",
             "/api/v1/auth/password",
             "/api/v1/workspaces",
             "/api/v1/workspaces/{workspace_id}",

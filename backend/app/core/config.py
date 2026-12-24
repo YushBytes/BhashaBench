@@ -73,7 +73,7 @@ class Settings(BaseSettings):
 
     # -- Identity -------------------------------------------------------------
     app_name: str = "BhashaBench"
-    app_tagline: str = "Test your voice AI before India tests it for you."
+    app_tagline: str = "Find out where your chatbot fails, before your customers do."
     app_version: str = Field(default="0.1.0", description="Semantic version of the API.")
     app_env: AppEnv = AppEnv.DEVELOPMENT
 

@@ -21,7 +21,7 @@ class TestRootEndpoint:
         body = client.get("/").json()
 
         assert body["name"] == "BhashaBench"
-        assert body["tagline"] == "Test your voice AI before India tests it for you."
+        assert body["tagline"] == "Find out where your chatbot fails, before your customers do."
         assert body["version"] == settings.app_version
         assert body["environment"] == "test"
 

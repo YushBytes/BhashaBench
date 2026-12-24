@@ -17,7 +17,7 @@ class ServiceIdentity(BaseModel):
         json_schema_extra={
             "example": {
                 "name": "BhashaBench",
-                "tagline": "Test your voice AI before India tests it for you.",
+                "tagline": "Find out where your chatbot fails, before your customers do.",
                 "version": "0.1.0",
                 "environment": "development",
                 "docs_url": "/docs",
