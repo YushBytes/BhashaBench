@@ -62,6 +62,23 @@ describe("BotForm", () => {
     expect(api.createBot).not.toHaveBeenCalled();
   });
 
+  it("tests a voice bot in English only, at its wss:// link", async () => {
+    const user = userEvent.setup();
+    api.createBot.mockResolvedValue({ ...bot, protocol: "ws_voice" });
+    api.startTest.mockResolvedValue({ id: "t1" });
+    render(<BotForm projectId="p1" packs={packs} />);
+    await user.click(screen.getByLabelText(/^By voice/));
+    expect(screen.queryByLabelText("Hindi")).toBeNull();
+    await fill(user);
+    await user.click(go());
+    expect(screen.getByText("A voice bot's link starts with wss://")).toBeTruthy();
+    await user.clear(screen.getByLabelText("Link"));
+    await user.type(screen.getByLabelText("Link"), "wss://bot.example.com/v1/voice");
+    await user.click(go());
+    expect(api.createBot.mock.calls[0][1]).toMatchObject({ protocol: "ws_voice", message_format: null, default_language: "en-IN" });
+    expect(api.startTest).toHaveBeenCalledWith("b1", { pack: "appointment", languages: ["en-IN"] });
+  });
+
   it("saves the bot, starts the test and opens it, from one click", async () => {
     const user = userEvent.setup();
     api.createBot.mockResolvedValue(bot);

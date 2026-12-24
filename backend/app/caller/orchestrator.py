@@ -468,6 +468,7 @@ class ConversationOrchestrator:
         audio: bytes,
         declared_encoding: AudioEncoding | None = None,
         sample_rate_hz: int | None = None,
+        reply_latency_ms: float | None = None,
     ) -> CallSession:
         """Transcribe the bot's reply and record it as a turn.
 
@@ -489,6 +490,9 @@ class ConversationOrchestrator:
         turn_index = repo.next_turn_index(self._session, conversation.id)
 
         metadata: dict[str, Any] = {"source": "bot_audio"}
+        # A bot that talked over the caller has a negative one: not a reply time.
+        if reply_latency_ms is not None and reply_latency_ms >= 0:
+            metadata["latency_ms"] = reply_latency_ms
         failure: TranscriptionError | None = None
         result = None
 

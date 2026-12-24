@@ -78,9 +78,9 @@ one is reported as not judged.
 | Method | Path | Returns |
 |--------|------|---------|
 | `GET` | `/api/v1/test-packs` | The packs, their languages and situations |
-| `POST` | `/api/v1/bot-integrations/{id}/tests` | 202. Checks the connection, then starts the test: `{"pack": "appointment", "languages": ["en-IN", "hi-IN"]}`. 409 with the reason when the bot cannot be reached or is already being tested; 422 for a voice bot or a language the pack lacks |
+| `POST` | `/api/v1/bot-integrations/{id}/tests` | 202. Checks the connection, then starts the test: `{"pack": "appointment", "languages": ["en-IN", "hi-IN"]}`. 409 with the reason when the bot cannot be reached or is already being tested; 422 for a language the pack lacks, or a voice bot when Hindi is asked for or the speech tools are off (`VOICE.md`) |
 | `GET` | `/api/v1/projects/{id}/bot-tests` | The project's tests, newest first (`integration_id`, `latest=true` for one per bot) |
-| `GET` | `/api/v1/bot-tests/{id}` | Progress, findings, each conversation's result, reply times, and what changed since the previous test |
+| `GET` | `/api/v1/bot-tests/{id}` | Progress, findings, each conversation's result, whether it was spoken (`voice`), reply times, and what changed since the previous test |
 | `POST` | `/api/v1/bot-tests/{id}/cancel` | Stops the test; finished conversations keep their results |
 
 ## Telephony (mocked provider only)

@@ -91,7 +91,7 @@ export default function HomePage() {
             What you can test today
           </h2>
           <p className="mt-4 text-[16px] leading-relaxed text-text-2">
-            Text chatbots that book appointments or restaurant tables, take complaints about an order, or collect enquiries for a call back. Your bot does not have to change: paste one message it accepts and one reply it
+            Chatbots that book appointments or restaurant tables, take complaints about an order, or collect enquiries for a call back. Your bot does not have to change: paste one message it accepts and one reply it
             sends, and we work out the rest. Whoever built it can check{" "}
             <a
               href="https://github.com/YushBytes/BhashaBench/blob/main/docs/CONNECT_YOUR_BOT.md"
@@ -101,7 +101,7 @@ export default function HomePage() {
             >
               the connection guide
             </a>
-            . We cannot test phone calls or voice bots here yet.
+            . Voice bots can be tested in English if they use our voice format. We cannot test phone calls yet.
           </p>
         </section>
       </main>

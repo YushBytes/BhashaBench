@@ -91,6 +91,7 @@ class ChangesRead(BaseModel):
 
 
 class BotTestRead(BotTestSummary):
+    voice: bool = Field(description="Spoken with the bot, so its replies are what we heard.")
     findings: list[FindingRead]
     cases: list[BotTestCaseRead]
     reply_time: ReplyTimeRead | None = Field(description="`null` until a reply was measured.")

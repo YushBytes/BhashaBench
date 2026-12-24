@@ -136,7 +136,10 @@ a finished conversation has an **Ask the AI** button. It takes one to several
 minutes on a laptop. Another installed model: set `OPINION_MODEL` before
 starting the stack. To hide it: `OPINION_OLLAMA_URL=""`.
 
-Voice runs, scenario authoring, analytics and comparison have no screen; use
+**Voice bots (optional, free, English).** Needs a one-time setup:
+[VOICE.md](VOICE.md).
+
+Scenario authoring, analytics and comparison have no screen; use
 the API (<http://localhost:8000/docs>) or the `bhashabench` command line.
 
 ## 5. Verify the whole workflow automatically

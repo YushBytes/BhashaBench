@@ -4,6 +4,7 @@
 
 - [CONNECT_YOUR_BOT.md](CONNECT_YOUR_BOT.md): connect a bot and test it
 - [BOT_PROTOCOL.md](BOT_PROTOCOL.md): the message format a bot must answer in
+- [VOICE.md](VOICE.md): test a voice bot, free, in English
 - [LOCAL_DEPLOYMENT.md](LOCAL_DEPLOYMENT.md): run it on Windows, step by step
 - [API.md](API.md): every endpoint
 - [CLI.md](CLI.md): the `bhashabench` command

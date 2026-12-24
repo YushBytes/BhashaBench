@@ -40,6 +40,7 @@ function result(extra: Partial<BotTest> = {}): BotTest {
     cases: [row("a", "passed"), row("b", "failed"), row("c", "unjudged")],
     reply_time: null,
     changes: null,
+    voice: false,
     not_checked: ["Voice quality."],
     ...extra,
   };

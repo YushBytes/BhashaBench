@@ -616,6 +616,23 @@ class Settings(BaseSettings):
         le=120,
         description="Ceiling on one whole request to the bot, in seconds.",
     )
+    bot_voice_silence_seconds: float = Field(
+        default=5.0,
+        gt=0,
+        le=120,
+        description=(
+            "How long a connected voice bot may stay silent after the caller has "
+            "finished before the turn is recorded as the bot saying nothing."
+        ),
+    )
+    local_voice_url: str = Field(
+        default="",
+        description=(
+            "Where voice_service (Piper and Whisper) runs on this machine, e.g. "
+            "http://localhost:8096. Used by the `local` speech and transcription "
+            "providers, which voice bot tests need. Only this machine is accepted."
+        ),
+    )
     bot_http_max_attempts: int = Field(
         default=2,
         ge=1,
@@ -754,13 +771,15 @@ class Settings(BaseSettings):
         return value.strip().lower() if isinstance(value, str) else value
 
     @model_validator(mode="after")
-    def _opinions_stay_on_this_machine(self) -> Settings:
+    def _local_tools_stay_on_this_machine(self) -> Settings:
         from app.caller.llm.clients.ollama import problem_with
 
         if self.opinion_ollama_url and (
             problem := problem_with(self.opinion_ollama_url, self.opinion_model)
         ):
             raise ValueError(f"OPINION_OLLAMA_URL / OPINION_MODEL: {problem}")
+        if self.local_voice_url and (problem := problem_with(self.local_voice_url, "voice")):
+            raise ValueError(f"LOCAL_VOICE_URL: {problem}")
         return self
 
     @field_validator("caller_llm_seed", mode="before")

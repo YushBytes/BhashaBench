@@ -12,6 +12,7 @@ import re
 import uuid
 from collections.abc import Callable, Iterator, Sequence
 
+import httpx2
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -48,7 +49,7 @@ from app.schemas.scenario_spec import FACT_QUESTION_TAG, ScenarioSpec
 from app.services import access_service, booking_check, integration_service, scenario_service
 from app.services.auth_service import Principal
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
-from app.services.test_packs import Pack, PackCase, get_pack
+from app.services.test_packs import SPOKEN_LANGUAGE, Pack, PackCase, get_pack, spoken
 from app.utils.timing import utc_now
 
 RESOURCE = "BotTest"
@@ -63,10 +64,18 @@ CONNECTION_PROBLEMS: dict[ProbeOutcome, str] = {
     ProbeOutcome.SESSION_REJECTED: "the bot refused to start a conversation",
 }
 
+TYPED = (
+    "Voice. These tests are typed text, so speech recognition, accents and background "
+    "noise were not tested."
+)
+SPOKEN = (
+    "Accents, Indian names and background noise. The caller has one clear American voice, a name "
+    "it can say, and a quiet line, and never mixes Hindi and English.",
+    "Whether we heard every word right. A free speech tool wrote down what your bot said, and "
+    "it sometimes mishears. Listen to a failed conversation before you change your bot.",
+)
 NOT_LOOKED_UP = "Whether the bot really did it. A pass means the bot said the request was done."
 NOT_CHECKED = (
-    "Voice. These tests are typed text, so speech recognition, accents and background "
-    "noise were not tested.",
     NOT_LOOKED_UP,
     "Whether other facts the bot gave are true, and whether it was polite.",
 )
@@ -76,6 +85,22 @@ HINDI_UNREVIEWED = (
 
 
 # -- Starting ---------------------------------------------------------------
+
+
+def _require_speech_tools(settings: Settings) -> None:
+    """A voice bot is only tested with real speech, and only with the free tools
+    on this machine: `fake` would score a tone, and the others cost money."""
+    if (settings.speech_provider, settings.transcription_provider) != ("local", "local"):
+        raise InvalidRequestError(
+            "voice bots cannot be tested on this server: its speech tools are not switched on"
+        )
+    try:
+        with httpx2.Client(timeout=5.0, follow_redirects=False, trust_env=False) as client:
+            ready = client.get(f"{settings.local_voice_url.rstrip('/')}/health").status_code == 200
+    except httpx2.RequestError:
+        ready = False
+    if not ready:
+        raise ConflictError("the speech tools are not running; start them, then test again")
 
 
 def _fact_case(fact: BotFact) -> tuple[PackCase, ScenarioSpec]:
@@ -144,11 +169,19 @@ def start(
             f"these tests are not available in {', '.join(unknown)}; "
             f"choose from {', '.join(pack.languages)}"
         )
-    if integration.protocol is IntegrationProtocol.WS_VOICE:
-        raise InvalidRequestError("automatic tests cover text bots only for now, not voice bots")
+    voice = integration.protocol is IntegrationProtocol.WS_VOICE
     if repo.is_running(session, integration_id):
         raise ConflictError("this bot is already being tested")
 
+    if voice:
+        asked = {*chosen, *(_fact_case(BotFact(**f))[1].language for f in integration.facts)}
+        if asked != {SPOKEN_LANGUAGE}:
+            raise InvalidRequestError(
+                "voice bots can only be tested in English for now; "
+                "remove Hindi, including any question written in Hindi"
+            )
+        _require_speech_tools(settings)
+        pack = spoken(pack)
     _, probe = integration_service.check(
         session, principal, settings, integration_id, language=chosen[0]
     )
@@ -202,7 +235,10 @@ def start(
             run = engine.create(
                 suite_id=suite.id,
                 scenario_id=scenario.id,
-                config=RunConfig(mode=ExecutionMode.TEXT_BOT_TEST, bot_adapter=used.protocol),
+                config=RunConfig(
+                    mode=ExecutionMode.EXTERNAL_BOT_TEST if voice else ExecutionMode.TEXT_BOT_TEST,
+                    bot_adapter=used.protocol,
+                ),
             )
             meta = run_repo.pipeline_metadata_of(run)
             meta["bot_integration"] = used.as_metadata()
@@ -273,6 +309,8 @@ def _result(
     )
     status = _status(test, run, evaluation)
     outcome = run_repo.pipeline_metadata_of(run).get("outcome")
+    if status is CaseStatus.UNJUDGED and any(t.content is None for t in bot):
+        outcome = "reply_unheard"
     # The run says "no progress", or that a question was heard; these say why
     # it failed.
     if "bot.wrong_day.kept" in rule_ids:
@@ -369,8 +407,14 @@ def read(session: Session, principal: Principal, test_id: uuid.UUID) -> BotTestR
     test = require(session, principal, test_id, Permission.VIEW)
     cases = _results(session, [test], with_turns=True)[test.id]
     times = rules.typical_and_slowest(cases)
-    not_checked = [*NOT_CHECKED, *([HINDI_UNREVIEWED] if "hi-IN" in test.languages else [])]
     runs = repo.runs_of(session, [test.id])[test.id]
+    voice = any(
+        run_repo.pipeline_metadata_of(run).get("mode") == ExecutionMode.EXTERNAL_BOT_TEST.value
+        for run in runs
+    )
+    not_checked = [*(SPOKEN if voice else (TYPED,)), *NOT_CHECKED]
+    if "hi-IN" in test.languages:
+        not_checked.append(HINDI_UNREVIEWED)
     if any(booking_check.NAMESPACE in run.run_metadata for run in runs):
         not_checked.remove(NOT_LOOKED_UP)
     previous = repo.previous_completed(session, test)
@@ -385,6 +429,7 @@ def read(session: Session, principal: Principal, test_id: uuid.UUID) -> BotTestR
         )
     return BotTestRead(
         **_summary(test, cases).model_dump(),
+        voice=voice,
         findings=[
             FindingRead(
                 kind=f.kind,

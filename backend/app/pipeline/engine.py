@@ -1428,7 +1428,9 @@ class RunEngine:
 
         started = monotonic_seconds()
         try:
-            await self._orchestrator.submit_bot_audio(conversation.id, audio=reply.audio)
+            await self._orchestrator.submit_bot_audio(
+                conversation.id, audio=reply.audio, reply_latency_ms=reply.latency_ms
+            )
         except TranscriptionError as exc:
             # A request-shaped transcription failure that Phase 6 re-raises:
             # the audio was unusable rather than the provider being down.

@@ -161,6 +161,8 @@ their phase lands.
 | `BOT_HTTP_ALLOW_PRIVATE` | Permit a bot on a private network range | `false` |
 | `BOT_HTTP_ALLOW_PLAIN_PRIVATE` | Accept plain `http`/`ws` to a private-network bot (the local Docker stack's reference bot). Does not make private addresses reachable; refused when `APP_ENV` is staging or production | `false` |
 | `BOT_HTTP_TIMEOUT_SECONDS` | Ceiling on one request to the bot | `10` |
+| `BOT_VOICE_SILENCE_SECONDS` | How long a connected voice bot may stay silent before the turn counts as saying nothing | `5` |
+| `LOCAL_VOICE_URL` | Where `voice_service` runs on this machine, for the `local` speech and transcription providers (`docs/VOICE.md`) | empty |
 | `BOT_HTTP_MAX_ATTEMPTS` | Requests per turn, counting retries | `2` |
 | `PIPELINE_FIXTURE_AUDIO_PATH` | WAV the `scripted` adapter replays as every bot reply. Unset, a scripted audio run fails on turn 0 | _unset_ |
 | `PIPELINE_FIXTURE_BOT_TEXT_PATH` | Bot replies as text, one per line, for `offline_simulation` with the `scripted` adapter. Unset, such a run fails on its first bot turn | _unset_ |

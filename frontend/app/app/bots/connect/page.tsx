@@ -45,13 +45,11 @@ async function Connect({ searchParams }: { searchParams: Promise<{ bot?: string 
       lead={
         bot
           ? "Saving your changes also runs the test."
-          : `We hold ${packs[0].cases.length} short conversations with your bot in each language and report what went wrong. We test text bots that book appointments or tables, take order complaints, or collect enquiries for a call back.`
+          : `We hold ${packs[0].cases.length} short conversations with your bot in each language and report what went wrong. We test bots that book appointments or tables, take order complaints, or collect enquiries for a call back.`
       }
     >
       {!canEdit(project) || !project ? (
         <Notice tone="warn">Your account can read results here but not change bots.</Notice>
-      ) : bot?.protocol === "ws_voice" ? (
-        <Notice tone="warn">This is a voice bot. Only text bots can be tested here for now.</Notice>
       ) : (
         <BotForm projectId={project.id} packs={packs} bot={bot} lastPack={last?.pack} languages={last?.languages} mayDelete={canDelete(project)} />
       )}

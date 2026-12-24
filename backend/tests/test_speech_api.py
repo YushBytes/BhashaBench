@@ -312,7 +312,7 @@ class TestGenerateErrorMapping:
 class TestProvidersEndpoint:
     def test_it_lists_every_registered_provider(self, speech_client: TestClient) -> None:
         body = speech_client.get("/api/v1/speech/providers").json()
-        assert {p["name"] for p in body["providers"]} == {"fake", "timbre"}
+        assert {p["name"] for p in body["providers"]} == {"fake", "local", "timbre"}
 
     def test_it_flags_the_selected_provider(self, speech_client: TestClient) -> None:
         body = speech_client.get("/api/v1/speech/providers").json()

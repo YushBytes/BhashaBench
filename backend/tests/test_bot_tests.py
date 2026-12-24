@@ -471,11 +471,9 @@ class TestTestMyBot:
         assert api_client.get(f"{API}/projects/{project.id}/bot-tests").json() == []
         assert api_client.get(f"{API}/bot-integrations/{bot}").json()["check_status"] == "failed"
 
-    def test_a_voice_bot_and_an_unknown_language_are_refused_plainly(
+    def test_an_unknown_language_and_pack_are_refused_plainly(
         self, api_client: TestClient, executor: _Executor, project: Project, bot_url: str
     ) -> None:
-        voice = _connect(api_client, project, "ws://127.0.0.1:9", protocol="ws_voice", name="v")
-        assert "text bots only" in _start(api_client, voice).json()["error"]["message"]
         bot = _connect(api_client, project, bot_url)
         assert _start(api_client, bot, "ta-IN").status_code == 422
         assert (

@@ -433,7 +433,7 @@ class TestBatchEndpoint:
 class TestProvidersEndpoint:
     def test_it_lists_every_registered_provider(self, transcription_client: TestClient) -> None:
         body = transcription_client.get("/api/v1/transcription/providers").json()
-        assert {p["name"] for p in body["providers"]} == {"fake", "prisma"}
+        assert {p["name"] for p in body["providers"]} == {"fake", "local", "prisma"}
 
     def test_it_flags_the_selected_provider(self, transcription_client: TestClient) -> None:
         body = transcription_client.get("/api/v1/transcription/providers").json()

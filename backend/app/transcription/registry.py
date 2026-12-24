@@ -20,6 +20,8 @@ from app.transcription.base import TranscriptionProvider
 from app.transcription.errors import ConfigurationError
 from app.transcription.providers.fake import PROVIDER_NAME as FAKE_PROVIDER
 from app.transcription.providers.fake import FakeTranscriptionProvider
+from app.transcription.providers.local import PROVIDER_NAME as LOCAL_PROVIDER
+from app.transcription.providers.local import LocalTranscriptionProvider
 from app.transcription.providers.prisma import PROVIDER_NAME as PRISMA_PROVIDER
 from app.transcription.providers.prisma import GnaniPrismaProvider
 from app.transcription.redaction import mask_secret
@@ -72,8 +74,21 @@ def _build_fake(settings: Settings) -> TranscriptionProvider:
     return FakeTranscriptionProvider()
 
 
+def _build_local(settings: Settings) -> TranscriptionProvider:
+    if not settings.local_voice_url:
+        raise ConfigurationError(
+            "TRANSCRIPTION_PROVIDER=local requires LOCAL_VOICE_URL: where voice_service "
+            "runs on this computer. See docs/VOICE.md.",
+            provider=LOCAL_PROVIDER,
+        )
+    return LocalTranscriptionProvider(
+        base_url=settings.local_voice_url, timeout_seconds=settings.transcription_timeout_seconds
+    )
+
+
 _FACTORIES: dict[str, ProviderFactory] = {
     PRISMA_PROVIDER: _build_prisma,
+    LOCAL_PROVIDER: _build_local,
     FAKE_PROVIDER: _build_fake,
 }
 

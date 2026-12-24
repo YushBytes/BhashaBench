@@ -7,7 +7,7 @@ ordinary validated scenario, so the engine and the evaluator see nothing new.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -96,4 +96,30 @@ def get_pack(key: str) -> Pack:
     return pack
 
 
-__all__ = ["Pack", "PackCase", "get_pack", "packs"]
+SPOKEN_LANGUAGE = "en-IN"
+TYPED_NAME, SPOKEN_NAME = "Rahul Sharma", "David Thomas"
+
+
+def spoken(pack: Pack) -> Pack:
+    """The pack as our English voice can say it.
+
+    That voice says "Rahul Sharma" as "ruffle sharmer", and mixed Hindi no
+    better, so a bot that misheard either would be blamed for our accent. The
+    suite has its own name, so typed scenarios are never reused.
+    """
+
+    def said(spec: ScenarioSpec) -> ScenarioSpec:
+        text = spec.model_dump_json().replace(TYPED_NAME, SPOKEN_NAME)
+        return ScenarioSpec.model_validate_json(text)
+
+    cases = tuple(c for c in pack.cases if c.key != "mixed_language")
+    return replace(
+        pack,
+        name=f"{pack.name} (spoken)",
+        languages=(SPOKEN_LANGUAGE,),
+        cases=cases,
+        specs={(c.key, SPOKEN_LANGUAGE): said(pack.specs[c.key, SPOKEN_LANGUAGE]) for c in cases},
+    )
+
+
+__all__ = ["SPOKEN_LANGUAGE", "Pack", "PackCase", "get_pack", "packs", "spoken"]

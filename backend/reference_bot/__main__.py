@@ -6,6 +6,8 @@ Configuration is from the environment only:
     REFERENCE_BOT_SCRIPT_PATH  optional JSON reply script
     REFERENCE_BOT_HOST         default 127.0.0.1 - loopback, deliberately
     REFERENCE_BOT_PORT         default 8090
+    REFERENCE_BOT_VOICE_URL    optional voice_service address: /v1/voice then
+                               listens and speaks instead of playing a tone
 
 The token is never printed. Binding beyond loopback is a deliberate act.
 """
@@ -38,7 +40,13 @@ def main() -> int:
         except ScriptError as exc:
             print(f"REFERENCE_BOT_SCRIPT_PATH: {exc}", file=sys.stderr)
             return 2
-    app = create_app(BotConfig(token=token, script=script))
+    app = create_app(
+        BotConfig(
+            token=token,
+            script=script,
+            voice_service_url=os.environ.get("REFERENCE_BOT_VOICE_URL", "").strip(),
+        )
+    )
     uvicorn.run(
         app,
         host=os.environ.get("REFERENCE_BOT_HOST", "127.0.0.1"),

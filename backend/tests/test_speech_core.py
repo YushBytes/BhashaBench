@@ -320,7 +320,7 @@ class TestResultModel:
 
 class TestRegistry:
     def test_both_providers_are_registered(self) -> None:
-        assert available_providers() == ("fake", "timbre")
+        assert available_providers() == ("fake", "local", "timbre")
 
     def test_the_configured_provider_is_built(self) -> None:
         assert build_provider(_settings(speech_provider="fake")).capabilities.name == "fake"
@@ -377,7 +377,7 @@ class TestRegistry:
                 _settings(speech_provider="fake", gnani_api_key="")
             )
         }
-        assert set(described) == {"fake", "timbre"}
+        assert set(described) == {"fake", "local", "timbre"}
         assert described["fake"][0] is not None
         assert described["timbre"][0] is None
         assert "GNANI_API_KEY" in described["timbre"][1]  # type: ignore[operator]

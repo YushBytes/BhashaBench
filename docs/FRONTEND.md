@@ -14,9 +14,9 @@ hand to learn anything. What those screens did is still in the API.
 | `/privacy` | What is stored, what a bot receives, and how to delete it. Keep it true |
 | `/app` | My bots: each bot and its latest result |
 | `/demo`, `/demo/[runId]` | One recorded test of the demo clinic bot and its conversations, from `lib/demo-result.json`. Public, labelled as recorded, calls nothing |
-| `/app/bots/connect` | Link, bot API key, one example message and reply (`lib/bot-format.ts` suggests which part is which), languages, up to five questions the bot must get right, an optional link to the booking list, **Try it**, **Test my bot**. `?bot=<id>` edits one |
+| `/app/bots/connect` | How the bot takes messages (its own format, ours, or by voice), link, bot API key, one example message and reply (`lib/bot-format.ts` suggests which part is which), languages, up to five questions the bot must get right, an optional link to the booking list, **Try it**, **Test my bot**. `?bot=<id>` edits one |
 | `/app/tests/[testId]` | Progress, then the findings and every conversation. Refreshes itself while the test runs |
-| `/app/tests/[testId]/[runId]` | One conversation, word for word, and what a local AI model thinks of it when asked (`components/tests/opinion.tsx`) |
+| `/app/tests/[testId]/[runId]` | One conversation, word for word, and what a local AI model thinks of it when asked (`components/tests/opinion.tsx`). A voice test's conversation can also be played |
 | `/app/settings` | Sign out, password, delete account; asks for an unconfirmed address to be confirmed |
 
 Old addresses redirect to `/app` (`next.config.ts`).

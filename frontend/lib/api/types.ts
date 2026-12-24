@@ -180,6 +180,8 @@ export interface TestCase {
 }
 
 export interface BotTest extends BotTestSummary {
+  /** Spoken with the bot: its replies are what we heard, and can be played. */
+  voice: boolean;
   findings: Finding[];
   cases: TestCase[];
   /** `null` until a reply was measured. */

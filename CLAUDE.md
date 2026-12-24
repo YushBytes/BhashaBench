@@ -153,6 +153,8 @@ caller/llm/clients/
                is local, free and used for AI opinions
 evaluation/    the evaluation engine (Phase 11): normalisation, error
                rates, the metric registry. Deterministic; calls nothing
+voice_service/ (beside app/) Piper and Whisper as a separate local program;
+               the `local` providers are its only clients in app/
 telephony/     telephony (Phase 8): E.164 numbers, guardrails, the
                provider contract, status rules, our own webhook signature
                scheme, and a MOCK provider only. No vendor adapter
@@ -392,7 +394,7 @@ conversation.
 
 ### Bot tests ("Test my bot")
 
-The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Eight rules:
+The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Nine rules:
 
 **A test is ordinary runs.** `pipeline/bot_test_runner.py` drives the same run
 engine and evaluator as any other run; do not add a second scoring path.
@@ -405,6 +407,11 @@ our idempotency key.
 
 **Our failure is "not judged", never "failed".** A crash, a restart or a full
 server costs a conversation its verdict, not the bot its score.
+
+**A voice bot is tested with the `local` tools or not at all**, in English only:
+Whisper small misheard Hindi clock times, so a wrong booking could have passed.
+Do not add Hindi without repeating the measurement in `docs/VOICE.md`. Keep
+Piper (GPL) out of the backend's requirements and images.
 
 **An AI opinion is never a result.** `opinion_service` stores it beside the
 run, not in its evaluations, and nothing may count it, colour it as pass or
@@ -571,7 +578,7 @@ below Python's recursion limit.
 ## Testing
 
 ```bash
-pytest                                  # 3467 collected; 3426 pass, 41 live ones skipped (Windows also skips 1 symlink test)
+pytest                                  # 3478 collected; 3437 pass, 41 live ones skipped (Windows also skips 1 symlink test)
 pytest backend/tests/test_database.py   # one module
 ruff check . && ruff format --check .   # from the repository root
 npm --prefix frontend test              # frontend unit tests (node --test)
@@ -681,6 +688,7 @@ npm --prefix frontend run test:components  # component tests (vitest, jsdom)
 | `docs/REPORTING.md` | an aggregate, statistical rule, export format or analytics endpoint changes |
 | `docs/SECURITY.md` | a security control, known gap or incident changes |
 | `docs/BOT_PROTOCOL.md` | the bot protocol changes |
+| `docs/VOICE.md` | the speech tools, their setup, languages or measured accuracy change |
 | `docs/ONE_CLICK_TEST_PLAN.md` | a step of the bot-test plan is built or changed |
 | `docs/FRONTEND.md` | a route, design token, primitive or API-client rule changes |
 | `backend/tests/fixtures/audio/README.md` | an audio fixture is added or changed |

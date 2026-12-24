@@ -1,0 +1,26 @@
+# Adds voice bot testing to the local stack. Free, English only.
+#
+# Start the speech tools first (docs/VOICE.md), then:
+#
+#   docker compose -f docker-compose.local.yml -f docker-compose.voice.yml up --build
+#
+# The tools run on this computer, outside Docker, and are reached as
+# host.docker.internal. Times are generous: listening to one reply takes a
+# laptop several seconds, for us and for the practice bot.
+
+services:
+  reference-bot:
+    environment:
+      REFERENCE_BOT_VOICE_URL: http://host.docker.internal:8096
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  backend:
+    environment:
+      SPEECH_PROVIDER: local
+      TRANSCRIPTION_PROVIDER: local
+      LOCAL_VOICE_URL: http://host.docker.internal:8096
+      TRANSCRIPTION_TIMEOUT_SECONDS: "120"
+      BOT_VOICE_SILENCE_SECONDS: "60"
+      CALLER_TURN_TIMEOUT_SECONDS: "180"
+      PIPELINE_RUN_TIMEOUT_SECONDS: "1800"

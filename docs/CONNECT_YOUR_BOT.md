@@ -8,8 +8,8 @@ This guide covers which bots can be connected, what you enter, what the
 connection check proves (and what it does not), and how to run your first
 test. The API is described in [API.md](API.md).
 
-**The website tests text bots that book appointments or tables, take order
-complaints, or collect enquiries for a call back.** Voice bots work through the API only. The "token" below is what the website calls the *bot API key*.
+**The website tests bots that book appointments or tables, take order
+complaints, or collect enquiries for a call back.** Voice bots are tested in English, on a computer with the free speech tools ([VOICE.md](VOICE.md)). The "token" below is what the website calls the *bot API key*.
 
 ## 1. Choose how your bot is reached
 
@@ -17,7 +17,7 @@ complaints, or collect enquiries for a call back.** Voice bots work through the 
 |----------|----------|------------------|
 | A text bot that takes a JSON message and answers with JSON | `custom`: **its own format**. Nothing to change in the bot | What the bot **says**: whether it does the job, the words of each reply, how long each takes. Nothing about speech |
 | A text bot you are willing to adapt | `http`: `bhashabench-text-bot/1` ([`BOT_PROTOCOL.md`](BOT_PROTOCOL.md)) | The same, plus a greeting, the caller's language, and the bot ending the conversation itself |
-| A real-time voice bot (API only) | `ws_voice`: `bhashabench-voice-bot/1` over a WebSocket | What the bot **hears and says aloud**, over streamed 16 kHz PCM |
+| A real-time voice bot | `ws_voice`: `bhashabench-voice-bot/1` over a WebSocket | What the bot **hears and says aloud**, over streamed 16 kHz PCM |
 
 Not supported, said plainly:
 

@@ -60,6 +60,15 @@ async function Conversation({ params }: { params: Params }) {
         {found.reason ? <span>{found.reason}</span> : null}
       </p>
 
+      {test.voice && (found.status === "passed" || found.status === "failed") ? (
+        <div className="mt-6 max-w-prose">
+          <p id="recording" className="text-[15px] text-text-2">
+            The words below are what we heard. If a word looks wrong, listen to the conversation.
+          </p>
+          <audio controls preload="none" aria-labelledby="recording" src={`/api/v1/test-runs/${runId}/recording/audio`} className="mt-3 w-full" />
+        </div>
+      ) : null}
+
       <Transcript turns={turns} language={found.language} />
 
       {found.status === "passed" || found.status === "failed" ? <Opinion runId={runId} opinion={opinion} mayAsk={mayAsk} /> : null}

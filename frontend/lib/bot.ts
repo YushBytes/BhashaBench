@@ -13,12 +13,16 @@ export const MIN_KEY_CHARS = 16;
 export const MAX_KEY_CHARS = 4096;
 export const MAX_URL_CHARS = 2048;
 
-export function linkProblem(raw: string): string | null {
+/** Voice bots are only spoken to in this language so far; the server decides. */
+export const VOICE_LANGUAGE = "en-IN";
+
+export function linkProblem(raw: string, voice = false): string | null {
   const value = raw.trim();
   if (!value) return "Enter your bot's link.";
   if (value.length > MAX_URL_CHARS) return `Use at most ${MAX_URL_CHARS} characters.`;
-  if (/^wss?:\/\//i.test(value)) return "This is a voice bot's link. Only text bots can be tested for now.";
-  if (!/^https?:\/\//i.test(value)) return "Start the link with https://";
+  if (voice && !/^wss?:\/\//i.test(value)) return "A voice bot's link starts with wss://";
+  if (!voice && /^wss?:\/\//i.test(value)) return "This is a voice bot's link. Choose “By voice” above.";
+  if (!voice && !/^https?:\/\//i.test(value)) return "Start the link with https://";
   let parsed: URL;
   try {
     parsed = new URL(value);

@@ -82,6 +82,16 @@ not produce it. Reviewed phrase tables exist for `ta-IN`, `hi-IN` and `en-IN`;
 `caller_phrase_review: unreviewed`. A scenario in any other catalogue language
 is refused rather than answered in English.
 
+### `local` — Piper and Whisper, on this machine
+
+`app/speech/providers/local.py` and `app/transcription/providers/local.py`
+call `backend/voice_service`, this project's own small server, at
+`LOCAL_VOICE_URL`. Only this machine is accepted. Setup, measurements and
+licences: [VOICE.md](VOICE.md). **Verified live**, at no cost. English only:
+Whisper small misheard clock times in Hindi. No confidence, segments or
+streaming are reported. Voice bot tests accept this pair and no other: `fake`
+would score a tone, and Gnani costs money.
+
 ### AI opinion — Ollama, on this machine
 
 `app/caller/llm/clients/ollama.py`, from [docs.ollama.com/api/chat](https://docs.ollama.com/api/chat)

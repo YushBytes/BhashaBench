@@ -646,7 +646,7 @@ def _settings(**overrides: object) -> Settings:
 
 class TestRegistry:
     def test_both_providers_are_registered(self) -> None:
-        assert available_providers() == ("fake", "prisma")
+        assert available_providers() == ("fake", "local", "prisma")
 
     def test_the_configured_provider_is_built(self) -> None:
         provider = build_provider(_settings(transcription_provider="fake"))
@@ -702,7 +702,7 @@ class TestRegistry:
                 _settings(transcription_provider="fake", gnani_api_key="")
             )
         }
-        assert set(described) == {"fake", "prisma"}
+        assert set(described) == {"fake", "local", "prisma"}
 
         fake_caps, fake_reason = described["fake"]
         assert fake_caps is not None and fake_reason is None

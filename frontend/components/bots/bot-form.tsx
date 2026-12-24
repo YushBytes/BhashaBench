@@ -11,7 +11,7 @@ import { ConfirmAction, failureMessage } from "@/components/ui/interactive";
 import { Button, Notice, linkClass } from "@/components/ui/primitives";
 import { api } from "@/lib/api/client";
 import type { BotFact, BotIntegration, TestPack } from "@/lib/api/types";
-import { GUIDE_URL, keyProblem, linkProblem } from "@/lib/bot";
+import { GUIDE_URL, VOICE_LANGUAGE, keyProblem, linkProblem } from "@/lib/bot";
 import { draftOf, readFormat } from "@/lib/bot-format";
 import { languageName } from "@/lib/format";
 
@@ -55,7 +55,9 @@ export function BotForm({
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState<string | null>(null);
   const [stage, setStage] = useState<"trying" | "saving" | "calling" | null>(null);
-  const [own, setOwn] = useState(bot ? bot.protocol === "custom" : true);
+  const [how, setHow] = useState(bot?.protocol ?? "custom");
+  const own = how === "custom";
+  const voice = how === "ws_voice";
   const [draft, setDraft] = useState(() => draftOf(bot?.message_format));
   const [tried, setTried] = useState<Tried | null>(null);
   const [facts, setFacts] = useState<BotFact[]>(bot?.facts ?? []);
@@ -73,10 +75,10 @@ export function BotForm({
     const name = String(data.get("name") ?? "").trim();
     const url = String(data.get("url") ?? "").trim();
     const token = String(data.get("token") ?? "").trim();
-    const languages = data.getAll("languages").map(String);
+    const languages = voice ? [VOICE_LANGUAGE] : data.getAll("languages").map(String);
     const problems: Errors = {};
     if (!name) problems.name = "Give your bot a name.";
-    const link = linkProblem(url);
+    const link = linkProblem(url, voice);
     if (link) problems.url = link;
     const keeps = saved && saved.credential_hint !== "" && !token;
     const key = keyless || keeps ? null : keyProblem(token, own ? 1 : undefined);
@@ -96,16 +98,16 @@ export function BotForm({
 
     setStage(action === "try" ? "trying" : "saving");
     try {
-      const how = {
-        protocol: own ? ("custom" as const) : ("http" as const),
+      const settings = {
+        protocol: how,
         message_format: own ? read.format : null,
         facts,
         bookings_url: bookingsLink,
         ...(bookingsKey ? { bookings_token: bookingsKey } : {}),
       };
       const kept = saved
-        ? await api.updateBot(saved.id, { name, url, ...how, ...(token && !keyless ? { token } : {}) })
-        : await api.createBot(projectId, { name, url, ...how, token: keyless ? "" : token, default_language: languages[0] });
+        ? await api.updateBot(saved.id, { name, url, ...settings, ...(token && !keyless ? { token } : {}) })
+        : await api.createBot(projectId, { name, url, ...settings, token: keyless ? "" : token, default_language: languages[0] });
       setSaved(kept);
       if (action === "try") {
         const { ok, integration } = await api.checkBot(kept.id);
@@ -143,8 +145,9 @@ export function BotForm({
         <fieldset>
           <legend className="text-[15px] font-medium">How does your bot take messages?</legend>
           <div className="mt-2 space-y-2">
-            <Choice type="radio" name="own" checked={own} onChange={() => setOwn(true)} label="In its own format" />
-            <Choice type="radio" name="own" checked={!own} onChange={() => setOwn(false)} label="In the BhashaBench format" />
+            <Choice type="radio" name="own" checked={own} onChange={() => setHow("custom")} label="In its own format" />
+            <Choice type="radio" name="own" checked={how === "http"} onChange={() => setHow("http")} label="In the BhashaBench format" />
+            <Choice type="radio" name="own" checked={voice} onChange={() => setHow("ws_voice")} label="By voice, in the BhashaBench voice format" />
           </div>
           {own ? null : (
             <p className="mt-1.5 text-[14px] leading-relaxed text-text-3">
@@ -152,7 +155,7 @@ export function BotForm({
               <a href={GUIDE_URL} target="_blank" rel="noreferrer" className={linkClass}>
                 our guide
               </a>
-              .
+              .{voice ? " We speak to your bot and listen to it, in English only for now." : null}
             </p>
           )}
         </fieldset>
@@ -163,6 +166,8 @@ export function BotForm({
           hint={
             own
               ? "The exact address your bot receives messages at. This is not the link to your website."
+              : voice
+              ? "Where your bot takes voice conversations. This is not the link to your website."
               : "Where your bot answers messages. This is not the link to your website."
           }
         >
@@ -173,7 +178,7 @@ export function BotForm({
             autoComplete="off"
             spellCheck={false}
             defaultValue={bot?.url}
-            placeholder={own ? "https://bot.example.com/chat" : "https://bot.example.com"}
+            placeholder={own ? "https://bot.example.com/chat" : voice ? "wss://bot.example.com/v1/voice" : "https://bot.example.com"}
           />
         </Field>
         {own ? <KeyPlace draft={draft} error={checked ? read.problems.keyHeader : undefined} onChange={change} /> : null}
@@ -220,7 +225,7 @@ export function BotForm({
           </fieldset>
         ) : null}
 
-        <fieldset aria-describedby={errors.languages ? "languages-error" : undefined}>
+        {voice ? null : <fieldset aria-describedby={errors.languages ? "languages-error" : undefined}>
           <legend className="text-[15px] font-medium">Which languages should we use?</legend>
           <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
             {pack.languages.map((tag) => (
@@ -239,7 +244,7 @@ export function BotForm({
               {errors.languages}
             </p>
           ) : null}
-        </fieldset>
+        </fieldset>}
 
         <FactFields facts={facts} showProblems={checked} onChange={setFacts} />
 
@@ -279,7 +284,7 @@ export function BotForm({
         <div aria-live="polite">
           {tried?.ok ? (
             <Notice tone="ok">
-              Your bot answered: <q className="break-words">{tried.reply}</q>
+              {voice ? "Your bot accepted the connection." : <>Your bot answered: <q className="break-words">{tried.reply}</q></>}
             </Notice>
           ) : tried ? (
             <Notice tone="bad">
@@ -298,7 +303,7 @@ export function BotForm({
             aria-busy={stage === "trying"}
             onClick={(event) => void run(event.currentTarget.form!, "try")}
           >
-            {stage === "trying" ? "Sending one message…" : "Try it with one message"}
+            {voice ? (stage === "trying" ? "Checking…" : "Check the connection") : stage === "trying" ? "Sending one message…" : "Try it with one message"}
           </Button>
         </div>
       </form>

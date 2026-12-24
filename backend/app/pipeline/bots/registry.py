@@ -257,6 +257,7 @@ def build_integration_adapter(
         BotTargetRefusedError: the URL fails the outbound guard.
     """
     from app.pipeline.bots.ws_voice import VoiceBotConfig, WebSocketVoiceBotAdapter
+    from app.pipeline.streaming import TurnPolicy
 
     policy = integration_policy(url, settings)
     if protocol in (HTTP_ADAPTER, CUSTOM_ADAPTER):
@@ -274,7 +275,12 @@ def build_integration_adapter(
         return CustomTextBotAdapter(config, message_format)  # type: ignore[return-value]
     if protocol == WS_VOICE_ADAPTER:
         return WebSocketVoiceBotAdapter(  # type: ignore[return-value]
-            VoiceBotConfig(url=url.strip(), token=token, policy=policy)
+            VoiceBotConfig(
+                url=url.strip(),
+                token=token,
+                policy=policy,
+                turn_policy=TurnPolicy(silence_timeout_seconds=settings.bot_voice_silence_seconds),
+            )
         )
     raise PipelineConfigurationError(f"'{protocol}' is not a protocol an integration can use")
 

@@ -27,6 +27,8 @@ describe("linkProblem", () => {
     assert.match(linkProblem(""), /Enter your bot's link/);
     assert.match(linkProblem("bot.example.com"), /Start the link with https/);
     assert.match(linkProblem("wss://bot.example.com"), /voice bot/);
+    assert.equal(linkProblem("wss://bot.example.com/v1/voice", true), null);
+    assert.match(linkProblem("https://bot.example.com", true), /wss:/);
     assert.match(linkProblem("https://admin:pw@bot.example.com"), /username or password/);
     assert.match(linkProblem("https://bot.example.com/#x"), /# part/);
   });

@@ -129,7 +129,7 @@ records which rule ended the turn:
 |------------|------|
 | `bot_signal` | The bot spoke and sent `turn_end` after the caller finished |
 | `end_of_turn_silence` | The bot spoke, then stayed below the voice threshold for 700 ms |
-| `silence_timeout` | The bot never spoke within 5 s of the caller finishing. Recorded as the bot saying nothing - an empty bot turn - and no silence is fabricated |
+| `silence_timeout` | The bot never spoke within 5 s of the caller finishing (`BOT_VOICE_SILENCE_SECONDS` for a connected bot). Recorded as the bot saying nothing - an empty bot turn - and no silence is fabricated |
 | `deadline` | The bot was still speaking 30 s after it started: cut off |
 | `bot_hangup` | The bot hung up |
 
@@ -159,6 +159,10 @@ records which rule ended the turn:
   turn so a reader can tell a silent bot from a deaf detector.
 - **Real time.** Frames are paced at 20 ms. Nothing is accelerated, in tests
   either: faster-than-real-time streaming would make the latencies fiction.
+
+- **Between turns BhashaBench may be quiet for several seconds** while it
+  works out what the bot said. A bot should wait: anything it says then is
+  read as talking over the caller's next line.
 
 Every bot turn's evidence is on its `bot_exchange` stage event in
 `GET /test-runs/{id}/report`: `ended_by`, `bot_latency_ms`, `barge_in`,

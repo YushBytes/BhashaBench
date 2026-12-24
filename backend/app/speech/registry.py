@@ -23,6 +23,8 @@ from app.speech.providers import fake as fake_module
 from app.speech.providers import timbre as timbre_module
 from app.speech.providers.fake import PROVIDER_NAME as FAKE_PROVIDER
 from app.speech.providers.fake import FakeSynthesisProvider
+from app.speech.providers.local import PROVIDER_NAME as LOCAL_PROVIDER
+from app.speech.providers.local import LocalSynthesisProvider
 from app.speech.providers.timbre import PROVIDER_NAME as TIMBRE_PROVIDER
 from app.speech.providers.timbre import GnaniTimbreProvider
 from app.transcription.redaction import mask_secret
@@ -81,8 +83,21 @@ def _build_fake(settings: Settings) -> SynthesisProvider:
     return FakeSynthesisProvider()
 
 
+def _build_local(settings: Settings) -> SynthesisProvider:
+    if not settings.local_voice_url:
+        raise SpeechConfigurationError(
+            "SPEECH_PROVIDER=local requires LOCAL_VOICE_URL: where voice_service "
+            "runs on this computer. See docs/VOICE.md.",
+            provider=LOCAL_PROVIDER,
+        )
+    return LocalSynthesisProvider(
+        base_url=settings.local_voice_url, timeout_seconds=settings.speech_timeout_seconds
+    )
+
+
 _FACTORIES: dict[str, ProviderFactory] = {
     TIMBRE_PROVIDER: _build_timbre,
+    LOCAL_PROVIDER: _build_local,
     FAKE_PROVIDER: _build_fake,
 }
 

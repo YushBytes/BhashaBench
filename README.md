@@ -23,14 +23,16 @@ bot, test again, and see what changed.
 - **Your bot as it is.** Paste one example message and one example reply, and
   BhashaBench works out how to talk to it. The
   [connection guide](docs/CONNECT_YOUR_BOT.md) says what is supported.
+- **Voice bots, in English.** Free tools on your computer speak to the bot and
+  listen to it, and you can play each conversation back. See
+  [testing a voice bot](docs/VOICE.md).
 - **An AI's second opinion, free.** With [Ollama](https://ollama.com) on your
   computer, an open-source model reads a conversation and looks for what fixed
   rules miss. It is shown as an
   unproven opinion and never changes a result.
 
-**Not yet:** voice bots and phone calls through the website, bots that stream
-their replies, other kinds of bot, and other languages. The order they come in
-is in the [plan](docs/ONE_CLICK_TEST_PLAN.md).
+**Not yet:** phone calls, Hindi voice bots, bots that stream their replies,
+other kinds of bot, and other languages. The order they come in is in the [plan](docs/ONE_CLICK_TEST_PLAN.md).
 
 **What a result means.** A pass means the bot told the caller the request
 was done. Without a link to your booking list, it does not prove that it
@@ -39,9 +41,8 @@ bot would sound. A conversation that broke through *our* fault is shown as
 "not judged", never as the bot's failure. The callers' Hindi has not been
 reviewed by a fluent speaker yet.
 
-The backend also holds an engine the website does not expose: voice bots over
-a WebSocket, 13 languages, recordings, simulated phone-line noise, scenario
-authoring, analytics and run comparison, through the API and the
+The backend also holds an engine the website does not expose: 13 languages,
+simulated phone-line noise, scenario authoring, analytics and run comparison, through the API and the
 `bhashabench` command line. What each part does, and what has never been
 verified against a live service, is in the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
@@ -104,9 +105,10 @@ bot gets the same conversation every time. Design decisions are in
 | `frontend/` | The website |
 | `backend/app/` | The API, the simulated caller, the test runner and the scoring |
 | `backend/reference_bot/` | The practice bot, with scripted replies |
+| `backend/voice_service/` | The free speech tools for voice bots |
 | `backend/clinic_bot/` | A demo clinic website with an AI chatbot to test |
 | `backend/alembic/` | Database migrations |
-| `backend/tests/` | 3467 tests across 85 modules |
+| `backend/tests/` | 3478 tests across 86 modules |
 | `scenarios/` | The conversations; `packs/` is what "Test my bot" runs |
 | `benchmarks/` | The baseline that stops a change from making results worse |
 | `scripts/` | Backup, restore, load test and stack check |

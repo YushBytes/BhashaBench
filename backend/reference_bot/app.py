@@ -41,6 +41,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from reference_bot.formats import register_formats
 from reference_bot.responder import DEFAULT_SCRIPT, Script
+from reference_bot.speaking import register_speaking_voice
 from reference_bot.voice import DEFAULT_VOICE_SCRIPT, VoiceTurn, register_voice
 
 PROTOCOL_VERSION = "bhashabench-text-bot/1"
@@ -59,6 +60,8 @@ class BotConfig:
     max_turns_per_session: int = 100
     voice_script: tuple[VoiceTurn, ...] = DEFAULT_VOICE_SCRIPT
     """Per-turn behaviour of the `/v1/voice` endpoint (Phase 9)."""
+    voice_service_url: str = ""
+    """With it, `/v1/voice` really listens and speaks, answering from `script`."""
 
     def __post_init__(self) -> None:
         if len(self.token) < 16:
@@ -220,7 +223,12 @@ def create_app(config: BotConfig) -> FastAPI:
         return store.turn(session_id, body, key)
 
     register_formats(app, token=config.token, script=config.script)
-    register_voice(app, token=config.token, script=config.voice_script)
+    if config.voice_service_url:
+        register_speaking_voice(
+            app, token=config.token, script=config.script, service_url=config.voice_service_url
+        )
+    else:
+        register_voice(app, token=config.token, script=config.voice_script)
 
     @app.delete("/v1/sessions/{session_id}", status_code=204)
     def end_session(session_id: str) -> Response:
