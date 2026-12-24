@@ -31,6 +31,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.caller.answers import states_answer
 from app.evaluation import scripts
 from app.evaluation.metrics import character_error_rate, word_error_rate
 from app.evaluation.registry import EVALUATOR_VERSION
@@ -46,6 +47,7 @@ from app.pipeline.modes import (
 from app.repositories import caller_conversations as caller_repo
 from app.repositories import evaluations as eval_repo
 from app.repositories import pipeline_runs as pipeline_repo
+from app.schemas.scenario_spec import FACT_QUESTION_TAG
 from app.services.errors import NotFoundError
 
 PASS, FAIL, NOT_EVALUATED, UNDETERMINED = "pass", "fail", "not_evaluated", "undetermined"
@@ -70,7 +72,9 @@ def gather_evidence(session: Session, run_id: uuid.UUID) -> dict[str, Any]:
     bot_turns = [t for t in turns if t.speaker.value == "bot"]
     references = eval_repo.latest_references(session, [t.id for t in bot_turns])
     constraints = spec.get("constraints") or {}
+    asked = FACT_QUESTION_TAG in (spec.get("tags") or [])
     return {
+        **({"expected_answer": spec["expected_outcomes"][0]} if asked else {}),
         "run_id": str(run.id),
         "mode": meta.get("mode"),
         "status": meta.get("status"),
@@ -149,6 +153,19 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
         }
     metrics["task_completion"] = task
     criteria.append({"name": "task_completion", "status": task["status"], "reason": task["reason"]})
+
+    # -- The answer the bot's owner told us to expect -----------------------
+    answer = evidence.get("expected_answer")
+    if answer is not None and task["status"] == PASS:
+        right = states_answer("\n".join(texts), answer)
+        metrics["expected_answer"] = {"value": int(right), "status": PASS if right else FAIL}
+        criteria.append(
+            {
+                "name": "expected_answer",
+                "status": PASS if right else FAIL,
+                "reason": f"the replies {'contain' if right else 'do not contain'} '{answer}'",
+            }
+        )
 
     # -- The caller's required and forbidden phrases (informational) ---------
     required = evidence["required_phrases"]

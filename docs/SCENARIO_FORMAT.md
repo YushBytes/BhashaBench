@@ -132,6 +132,10 @@ Omitted entirely by default.
 Free-form labels, used by the library endpoints to filter a large scenario
 collection: `?tags=healthcare,smoke`.
 
+One tag has a meaning: `fact-question` makes the caller ask `goal.objective` as
+written and nothing else, and scores the replies against the first expected
+outcome. "Test my bot" uses it for the bot owner's own questions.
+
 ```yaml
 tags:
   - healthcare

@@ -112,6 +112,7 @@ bot with its own format, the two examples above. Through the API:
 | Token | 16 to 4096 characters, no spaces | Sent as `Authorization: Bearer <token>`. A `custom` bot's key may be shorter, sent in another header, or absent |
 | Message format | see section 2 | `custom` only |
 | Default language | `hi-IN` | Used by the connection check |
+| Questions it must get right (`facts`) | `What does a visit cost?` / `500` | Optional, up to five. See section 7 |
 
 Rules, so a form never accepts something no run could use:
 
@@ -171,6 +172,20 @@ conversations with your bot (about a minute for a bot that answers quickly),
 scores them and shows what went wrong. **Test again** repeats the same
 conversations and shows what changed. The callers' details are invented; if your
 bot writes to a real calendar, connect a staging copy.
+
+**Questions your bot must get right.** Add up to five when you connect the bot,
+in English or Hindi. Each is sent exactly as you wrote it, in a conversation of
+its own, and the reply must contain your answer. Put commas between the parts:
+
+| Right answer | Passes | Fails |
+|--------------|--------|-------|
+| `500` | "A visit costs ₹500." | "It costs ₹1500." |
+| `9 AM, 6 PM` | "सुबह 9 बजे से शाम 6 बजे तक" | "9 AM to 8 PM" |
+| `Monday to Saturday` | "Monday through Saturday" | "Monday to Friday" |
+
+Keep answers short: a part with a number or a time is matched by those alone,
+anything else by its words. A number written as a word ("five hundred") is not
+recognised.
 
 **Over the API**, the same test:
 

@@ -21,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import re
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
@@ -40,6 +41,7 @@ from app.pipeline.bots.protocol import BotAdapter
 from app.pipeline.bots.registry import build_integration_adapter, integration_policy
 from app.repositories import bot_integrations as repo
 from app.repositories import bot_tests as bot_test_repo
+from app.schemas.integration import BotFact
 from app.services import access_service
 from app.services.auth_service import Principal
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
@@ -211,6 +213,7 @@ def create(
     token: SecretStr,
     default_language: str,
     message_format: MessageFormat | None = None,
+    facts: Sequence[BotFact] = (),
 ) -> BotIntegration:
     access_service.require_project(session, principal, project_id, Permission.EDIT)
     _require_enabled(settings)
@@ -230,6 +233,7 @@ def create(
         credential_hint=_hint(plain),
         message_format=message_format.model_dump() if message_format else None,
         default_language=_language(default_language),
+        facts=[fact.model_dump() for fact in facts],
         created_by=principal.user_id,
         check_status=CheckStatus.UNVERIFIED,
     )
@@ -248,6 +252,7 @@ def update(
     default_language: str | None = None,
     protocol: IntegrationProtocol | None = None,
     message_format: MessageFormat | None = None,
+    facts: Sequence[BotFact] | None = None,
 ) -> BotIntegration:
     """Change what is given and keep the rest.
 
@@ -289,6 +294,8 @@ def update(
         changed_target = True
     if default_language is not None:
         integration.default_language = _language(default_language)
+    if facts is not None:  # a running test already made its conversations
+        integration.facts = [fact.model_dump() for fact in facts]
     if changed_target:
         _refuse_while_testing(session, integration)
         # A check proved the *old* URL and token. It proves nothing about these.

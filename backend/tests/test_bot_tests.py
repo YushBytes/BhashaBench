@@ -217,6 +217,56 @@ class TestTestMyBot:
         assert len(finding["run_ids"]) == 5
         assert {c["reason"] for c in done["cases"]} == {None if passed else title}
 
+    def test_a_bot_that_books_the_wrong_time_is_caught(
+        self, api_client: TestClient, executor: _Executor, project: Project
+    ) -> None:
+        script = Script(rules=(Rule("Your appointment is booked for tomorrow at 3 PM."),))
+        with serve(create_app(BotConfig(token=TOKEN, script=script))) as url:
+            started = _start(api_client, _connect(api_client, project, url), "en-IN", "hi-IN")
+            done = _finish(api_client, started.json()["id"])
+        assert done["failed"] == 10
+        assert [f["title"] for f in done["findings"]] == ["Booked the wrong time"]
+
+    def test_the_owners_facts_are_asked_and_scored(
+        self, api_client: TestClient, executor: _Executor, project: Project
+    ) -> None:
+        facts = [
+            {"question": "What does a visit cost?", "answer": "500"},
+            {"question": "When are you open?", "answer": "9 AM to 6 PM"},
+            {"question": "क्या रविवार को क्लिनिक खुला है?", "answer": "बंद"},
+        ]
+        script = Script(
+            rules=(
+                Rule("A visit costs ₹1500.", contains_any=("cost",)),
+                Rule("From 9:00 to 6 PM. Shall I book you in?", contains_any=("open",)),
+                Rule("रविवार को क्लिनिक बंद रहता है।", contains_any=("रविवार",)),
+                Rule("Your appointment is booked."),
+            ),
+            greeting=None,
+        )
+        with serve(create_app(BotConfig(token=TOKEN, script=script))) as url:
+            bot = _connect(api_client, project, url, facts=facts)
+            done = _finish(api_client, _start(api_client, bot).json()["id"])
+        assert (done["total"], done["passed"], done["failed"]) == (8, 7, 1)
+        cost, hours, sunday = done["cases"][-3:]
+        assert (cost["title"], cost["question"]) == ("What does a visit cost?", "Right answer: 500")
+        assert cost["reason"] == "Did not give the right answer"
+        assert (hours["status"], hours["language"]) == ("passed", "en-IN")
+        assert (sunday["status"], sunday["language"]) == ("passed", "hi-IN")
+        assert [f["kind"] for f in done["findings"]] == ["wrong_answer"]
+        turns = api_client.get(f"{API}/test-runs/{cost['run_id']}/turns").json()["turns"]
+        assert turns[0]["text"] == "What does a visit cost?"
+
+    def test_facts_are_kept_replaced_and_validated(
+        self, api_client: TestClient, project: Project, bot_url: str
+    ) -> None:
+        one = {"question": "What does a visit cost?", "answer": "500"}
+        path = f"{API}/bot-integrations/{_connect(api_client, project, bot_url, facts=[one])}"
+        assert api_client.patch(path, json={"name": "Renamed"}).json()["facts"] == [one]
+        assert api_client.patch(path, json={"facts": []}).json()["facts"] == []
+        for wrong in ([one, one], [{**one, "answer": "?!"}], [{**one, "question": ""}], [one] * 6):
+            assert api_client.patch(path, json={"facts": wrong}).status_code == 422, wrong
+
     def test_testing_again_reports_what_changed(
         self,
         api_client: TestClient,

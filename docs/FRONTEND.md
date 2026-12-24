@@ -11,7 +11,7 @@ hand to learn anything. What those screens did is still in the API.
 | `/` | Says what a user gets, with a real result from the practice bot, labelled as such |
 | `/login`, `/signup` | Sign-up asks for name, email and password, and lands on Connect |
 | `/app` | My bots: each bot and its latest result |
-| `/app/bots/connect` | Link, bot API key, one example message and reply (`lib/bot-format.ts` suggests which part is which), languages, **Try it**, **Test my bot**. `?bot=<id>` edits one |
+| `/app/bots/connect` | Link, bot API key, one example message and reply (`lib/bot-format.ts` suggests which part is which), languages, up to five questions the bot must get right, **Try it**, **Test my bot**. `?bot=<id>` edits one |
 | `/app/tests/[testId]` | Progress, then the findings and every conversation. Refreshes itself while the test runs |
 | `/app/tests/[testId]/[runId]` | One conversation, word for word, and what a local AI model thinks of it when asked (`components/tests/opinion.tsx`) |
 | `/app/settings` | Password and sign out |

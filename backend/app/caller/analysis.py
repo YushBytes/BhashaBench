@@ -38,6 +38,8 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from app.caller.answers import times_in
+
 # Indic digit ranges mapped to ASCII. Covers the scripts in the BhashaBench
 # catalogue; a digit outside these is left alone rather than guessed at.
 _DIGIT_MAP = {
@@ -450,6 +452,23 @@ _NOT_A_BOOKING = re.compile(r"\?|\b(?:open|closed)\b|खुल|बंद", re.IG
 """A sentence that asks, or gives opening hours, names days without booking one."""
 
 
+def _booking_sentences(text: str) -> list[str]:
+    sentences = re.findall(r"[^.!?।\n]+(?:\.(?=\d)[^.!?।\n]+)*[.!?।]?", text)
+    return [s for s in sentences if not _NOT_A_BOOKING.search(s)]
+
+
+def names_another_time(text: str, wanted: str) -> bool:
+    """Whether the one time `text` states is not `wanted`.
+
+    Several times are a range or a choice, not a booking, and claim nothing.
+    shortcut: "Booked. Please arrive by 9:45" counts as 9:45, read the
+    sentence's grammar if real bots say this.
+    """
+    # Rejoined, because "a.m." ends no sentence.
+    said, meant = times_in(" ".join(_booking_sentences(text))), times_in(wanted)
+    return len(said) == 1 and bool(meant) and not said[0] & meant[0]
+
+
 def names_another_day(text: str, today: date | None) -> bool:
     """Whether the only days `text` states are not tomorrow.
 
@@ -458,11 +477,7 @@ def names_another_day(text: str, today: date | None) -> bool:
     shortcut: "Booked. We will call you on Monday" counts as Monday, read the
     sentence's grammar if real bots say this.
     """
-    said = " ".join(
-        s
-        for s in re.findall(r"[^.!?।\n]+(?:\.(?=\d)[^.!?।\n]+)*[.!?।]?", text)
-        if not _NOT_A_BOOKING.search(s)
-    )
+    said = " ".join(_booking_sentences(text))
     rest = _NEVER_TOMORROW.sub(" ", said)
     if _asks_about(rest, _TOMORROW):
         return False
@@ -593,9 +608,9 @@ class TranscriptSignals:
     Only for digit-shaped facts, where "different" is decidable. Claiming a
     contradiction on free text would mean guessing at paraphrase.
     """
-    day_contradicted: str | None = None
-    """The known-fact key for the wanted day, when the caller wants tomorrow
-    and the bot named only other days."""
+    booking_contradicted: tuple[str, ...] = field(default=())
+    """`preferred_date` when the caller wants tomorrow and the bot named only
+    other days; `preferred_time` when it named one time and not that one."""
     matched_phrases: tuple[str, ...] = field(default=())
     digit_sequences: tuple[str, ...] = field(default=())
 
@@ -682,10 +697,13 @@ def analyse(
 
     # Only a wish can be booked wrongly: "कल" is also "yesterday", so a delivery
     # date of "कल" must not be read as tomorrow.
-    wanted_day = next(
-        (k for k, v in facts.items() if k == "preferred_date" and _asks_about(v, _TOMORROW[:2])),
-        None,
-    )
+    wrong_booking = []
+    if _asks_about(facts.get("preferred_date", ""), _TOMORROW[:2]) and names_another_day(
+        raw, today
+    ):
+        wrong_booking.append("preferred_date")
+    if names_another_time(raw, facts.get("preferred_time", "")):
+        wrong_booking.append("preferred_time")
 
     # A refusal wins over a confirmation when both match: "I can confirm we
     # have no record" is a refusal, and treating it as success would score a
@@ -707,7 +725,7 @@ def analyse(
         topics=topics,
         facts_echoed=tuple(echoed),
         facts_contradicted=tuple(contradicted),
-        day_contradicted=wanted_day if wanted_day and names_another_day(raw, today) else None,
+        booking_contradicted=tuple(wrong_booking),
         matched_phrases=tuple(
             dict.fromkeys(identifier_hits + confirm_hits + refuse_hits + repeat_hits)
         ),

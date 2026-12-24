@@ -3,13 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { FactFields, factProblem } from "./fact-fields";
 import { FormatFields, KeyPlace } from "./format-fields";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Field, Input } from "@/components/ui/field";
 import { ConfirmAction, failureMessage } from "@/components/ui/interactive";
 import { Button, Notice, linkClass } from "@/components/ui/primitives";
 import { api } from "@/lib/api/client";
-import type { BotIntegration, TestPack } from "@/lib/api/types";
+import type { BotFact, BotIntegration, TestPack } from "@/lib/api/types";
 import { GUIDE_URL, keyProblem, linkProblem } from "@/lib/bot";
 import { draftOf, readFormat } from "@/lib/bot-format";
 import { languageName } from "@/lib/format";
@@ -57,6 +58,7 @@ export function BotForm({
   const [own, setOwn] = useState(bot ? bot.protocol === "custom" : true);
   const [draft, setDraft] = useState(() => draftOf(bot?.message_format));
   const [tried, setTried] = useState<Tried | null>(null);
+  const [facts, setFacts] = useState<BotFact[]>(bot?.facts ?? []);
   const [checked, setChecked] = useState(false);
   const read = readFormat(draft, saved?.message_format);
   const keyless = own && draft.keyIn === "none";
@@ -83,11 +85,11 @@ export function BotForm({
     setError(null);
     setTried(null);
     setChecked(true);
-    if (Object.keys(problems).length > 0 || (own && !read.format)) return;
+    if (Object.keys(problems).length > 0 || (own && !read.format) || facts.some((_, i) => factProblem(facts, i))) return;
 
     setStage(action === "try" ? "trying" : "saving");
     try {
-      const how = { protocol: own ? ("custom" as const) : ("http" as const), message_format: own ? read.format : null };
+      const how = { protocol: own ? ("custom" as const) : ("http" as const), message_format: own ? read.format : null, facts };
       const kept = saved
         ? await api.updateBot(saved.id, { name, url, ...how, ...(token && !keyless ? { token } : {}) })
         : await api.createBot(projectId, { name, url, ...how, token: keyless ? "" : token, default_language: languages[0] });
@@ -225,6 +227,8 @@ export function BotForm({
             </p>
           ) : null}
         </fieldset>
+
+        <FactFields facts={facts} showProblems={checked} onChange={setFacts} />
 
         {error ? <Notice tone="bad">{error}</Notice> : null}
 

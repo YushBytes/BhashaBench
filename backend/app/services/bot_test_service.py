@@ -7,6 +7,8 @@ project's: reading needs `view`, starting and stopping need `edit`.
 
 from __future__ import annotations
 
+import hashlib
+import re
 import uuid
 from collections.abc import Callable, Iterator, Sequence
 
@@ -41,10 +43,12 @@ from app.schemas.bot_test import (
     FindingRead,
     ReplyTimeRead,
 )
+from app.schemas.integration import BotFact
+from app.schemas.scenario_spec import FACT_QUESTION_TAG, ScenarioSpec
 from app.services import access_service, integration_service, scenario_service
 from app.services.auth_service import Principal
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
-from app.services.test_packs import Pack, get_pack
+from app.services.test_packs import Pack, PackCase, get_pack
 from app.utils.timing import utc_now
 
 RESOURCE = "BotTest"
@@ -73,7 +77,33 @@ HINDI_UNREVIEWED = (
 # -- Starting ---------------------------------------------------------------
 
 
-def _seeded_suite(session: Session, project_id: uuid.UUID, pack: Pack) -> TestSuite:
+def _fact_case(fact: BotFact) -> tuple[PackCase, ScenarioSpec]:
+    """One of the owner's questions, as an ordinary conversation.
+
+    Named by its text, so editing a question or its answer makes a new case and
+    never rewrites what an earlier test was scored against.
+    shortcut: a question is Hindi or English by its script, read the bot's own
+    language when packs cover more than those two.
+    """
+    digest = hashlib.sha256(f"{fact.question}\n{fact.answer}".encode()).hexdigest()[:16]
+    language = "hi-IN" if re.search(r"[\u0900-\u097F]", fact.question) else "en-IN"
+    spec = ScenarioSpec.model_validate(
+        {
+            "name": f"fact_{digest}",
+            "description": fact.question,
+            "language": language,
+            "tags": [FACT_QUESTION_TAG],
+            "persona": {"identity": "Customer"},
+            "goal": {"objective": fact.question, "max_turns": 4},
+            "expected_outcomes": [fact.answer],
+        }
+    )
+    return PackCase(f"fact-{digest}", fact.question, f"Right answer: {fact.answer}"), spec
+
+
+def _seeded_suite(
+    session: Session, project_id: uuid.UUID, pack: Pack, facts: Sequence[ScenarioSpec]
+) -> TestSuite:
     """The project's suite holding this pack version, created on first use."""
     suite = suite_repo.get_by_name(session, pack.suite_name, project_id)
     if suite is None:
@@ -81,7 +111,7 @@ def _seeded_suite(session: Session, project_id: uuid.UUID, pack: Pack) -> TestSu
             session,
             TestSuite(name=pack.suite_name, description=pack.description, project_id=project_id),
         )
-    for spec in pack.specs.values():
+    for spec in (*pack.specs.values(), *facts):
         if scenario_repo.get_by_name_in_suite(session, suite.id, spec.name) is None:
             scenario_repo.add(
                 session, Scenario(suite_id=suite.id, **scenario_service.columns_of(spec))
@@ -128,6 +158,8 @@ def start(
             + CONNECTION_PROBLEMS.get(probe.outcome, "the bot could not be reached")
         )
 
+    facts = [_fact_case(BotFact(**fact)) for fact in integration.facts]
+    planned = [(case, pack.specs[case.key, tag]) for case in pack.cases for tag in chosen] + facts
     try:
         test = repo.add(
             session,
@@ -142,7 +174,7 @@ def start(
                 created_by=principal.user_id,
             ),
         )
-        suite = _seeded_suite(session, integration.project_id, pack)
+        suite = _seeded_suite(session, integration.project_id, pack, [spec for _, spec in facts])
     except IntegrityError as exc:  # someone else started one at the same moment
         session.rollback()
         raise ConflictError("a test is already being started; try again in a moment") from exc
@@ -153,32 +185,28 @@ def start(
     engines = engine_factory(f"{INTEGRATION_PREFIX}{integration_id}")
     engine = next(engines)
     try:
-        position = 0
-        for case in pack.cases:
-            for language in chosen:
-                spec = pack.specs[case.key, language]
-                scenario = scenario_repo.get_by_name_in_suite(session, suite.id, spec.name)
-                assert scenario is not None
-                run = engine.create(
-                    suite_id=suite.id,
-                    scenario_id=scenario.id,
-                    config=RunConfig(mode=ExecutionMode.TEXT_BOT_TEST, bot_adapter=used.protocol),
-                )
-                meta = run_repo.pipeline_metadata_of(run)
-                meta["bot_integration"] = used.as_metadata()
-                run_repo.update_pipeline_metadata(session, run, meta)
-                run.bot_test_id = test.id
-                run.run_metadata = {
-                    **run.run_metadata,
-                    repo.NAMESPACE: {
-                        "position": position,
-                        "case": case.key,
-                        "title": case.title,
-                        "question": case.question,
-                        "language": language,
-                    },
-                }
-                position += 1
+        for position, (case, spec) in enumerate(planned):
+            scenario = scenario_repo.get_by_name_in_suite(session, suite.id, spec.name)
+            assert scenario is not None
+            run = engine.create(
+                suite_id=suite.id,
+                scenario_id=scenario.id,
+                config=RunConfig(mode=ExecutionMode.TEXT_BOT_TEST, bot_adapter=used.protocol),
+            )
+            meta = run_repo.pipeline_metadata_of(run)
+            meta["bot_integration"] = used.as_metadata()
+            run_repo.update_pipeline_metadata(session, run, meta)
+            run.bot_test_id = test.id
+            run.run_metadata = {
+                **run.run_metadata,
+                repo.NAMESPACE: {
+                    "position": position,
+                    "case": case.key,
+                    "title": case.title,
+                    "question": case.question,
+                    "language": spec.language,
+                },
+            }
     finally:
         engines.close()  # type: ignore[attr-defined]
     session.commit()
@@ -230,16 +258,24 @@ def _result(
         if t.speaker is Speaker.CALLER
         for rule in t.turn_metadata.get("rule_ids", [])
     )
+    status = _status(test, run, evaluation)
     outcome = run_repo.pipeline_metadata_of(run).get("outcome")
+    # The run says "no progress", or that a question was heard; these say why
+    # it failed.
+    if "bot.wrong_day.kept" in rule_ids:
+        outcome = "wrong_day"
+    elif "bot.wrong_time.kept" in rule_ids:
+        outcome = "wrong_time"
+    elif status is CaseStatus.FAILED and outcome == "goal_achieved":
+        outcome = "wrong_answer"
     return CaseResult(
         run_id=run.id,
         case=place["case"],
         title=place["title"],
         question=place["question"],
         language=place["language"],
-        status=_status(test, run, evaluation),
-        # The run says "no progress"; the caller's last rule says why.
-        outcome="wrong_day" if "wrong_day.kept" in rule_ids else outcome,
+        status=status,
+        outcome=outcome,
         latencies_ms=tuple(
             float(t.turn_metadata["latency_ms"])
             for t in bot

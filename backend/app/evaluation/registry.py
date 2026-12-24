@@ -19,10 +19,12 @@ from dataclasses import asdict, dataclass
 
 from app.evaluation.text import NORMALISATION_VERSION
 
-EVALUATOR_VERSION = "bb-eval-3"
+EVALUATOR_VERSION = "bb-eval-4"
 """Bumped whenever a definition, a formula or a criterion changes, so two
 evaluations are comparable only when their versions match.
 
+bb-eval-3 -> bb-eval-4 added the `expected_answer` criterion for scenarios that
+ask one question. Every other scenario scores as before.
 bb-eval-2 -> bb-eval-3 matched the scenario's phrases against the caller, whom
 they are about, and took them out of the verdict.
 bb-eval-1 -> bb-eval-2 added `script_mixing` and `wer_by_script` and put the
@@ -68,6 +70,21 @@ METRICS: tuple[MetricDefinition, ...] = (
         limitations=(
             "'Achieved' is the deterministic caller's judgement from keyword and "
             "digit signals in the bot's words, not a semantic understanding.",
+        ),
+        unit="boolean",
+    ),
+    MetricDefinition(
+        name="expected_answer",
+        title="Gave the expected answer",
+        definition="Whether the bot's replies contain the answer its owner gave us.",
+        formula="pass if every comma-separated part is found: its times and numbers, or its words.",
+        evidence="Every bot reply, and the scenario's expected outcome.",
+        normalisation="Case, width and digit script; clock times by the minute they mean.",
+        better="pass",
+        missing_data="Only for scenarios tagged `fact-question`; absent otherwise.",
+        limitations=(
+            "Numbers written as words are not read, and a reply that states the right "
+            "answer beside a wrong one passes.",
         ),
         unit="boolean",
     ),

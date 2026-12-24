@@ -9,12 +9,46 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr, field_validator
 
+from app.caller.answers import states_answer
 from app.models.bot_integration import CheckStatus, IntegrationProtocol
 from app.pipeline.bots.message_format import MessageFormat
+
+
+class BotFact(BaseModel):
+    """One thing the bot must get right, asked as its own conversation."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    question: str = Field(
+        min_length=3, max_length=200, description="Sent to the bot as written, in any language."
+    )
+    answer: str = Field(
+        min_length=1,
+        max_length=100,
+        description="What a right reply contains; commas separate parts. Times and numbers are "
+        "compared as such, anything else by its words.",
+    )
+
+    @field_validator("answer")
+    @classmethod
+    def _can_be_checked(cls, value: str) -> str:
+        if not states_answer(value, value):
+            raise ValueError("the answer needs a word, a number or a time in it")
+        return value
+
+
+def _no_repeats(facts: list[BotFact] | None) -> list[BotFact] | None:
+    asked = [fact.question.casefold() for fact in facts or ()]
+    if len(set(asked)) != len(asked):
+        raise ValueError("the same question is listed twice")
+    return facts
+
+
+Facts = Annotated[list[BotFact], Field(max_length=5), AfterValidator(_no_repeats)]
 
 
 class IntegrationCreate(BaseModel):
@@ -41,6 +75,9 @@ class IntegrationCreate(BaseModel):
     default_language: str = Field(
         default="hi-IN", description="BCP 47 tag used by connection checks."
     )
+    facts: Facts = Field(
+        default_factory=list, description="Up to five questions that every test also asks."
+    )
 
 
 class IntegrationUpdate(BaseModel):
@@ -52,6 +89,7 @@ class IntegrationUpdate(BaseModel):
     default_language: str | None = None
     protocol: IntegrationProtocol | None = None
     message_format: MessageFormat | None = None
+    facts: Facts | None = Field(default=None, description="Replaces the list; omit to keep it.")
 
 
 class IntegrationCheckRequest(BaseModel):
@@ -98,6 +136,7 @@ class IntegrationRead(BaseModel):
         description="The token's last four characters, never more. Empty when the bot has no key."
     )
     default_language: str
+    facts: list[BotFact]
     check_status: CheckStatus = Field(
         description="`connected` only after a successful check; `unverified` after any "
         "change to the URL, the token or the message format."
@@ -115,6 +154,7 @@ class IntegrationCheckResponse(BaseModel):
 
 
 __all__ = [
+    "BotFact",
     "CapabilityRead",
     "IntegrationCheckRequest",
     "IntegrationCheckResponse",

@@ -64,6 +64,12 @@ export interface MessageFormat {
   key_header: string | null;
 }
 
+/** A question every test asks, and what a right reply contains. */
+export interface BotFact {
+  question: string;
+  answer: string;
+}
+
 export interface BotIntegration {
   id: string;
   project_id: string;
@@ -76,6 +82,7 @@ export interface BotIntegration {
    *  no key. The key is never returned. */
   credential_hint: string;
   default_language: string;
+  facts: BotFact[];
   check_status: "unverified" | "connected" | "failed";
   last_check: {
     outcome: string;
@@ -97,6 +104,7 @@ export interface CreateIntegrationBody {
   token: string;
   default_language: string;
   message_format: MessageFormat | null;
+  facts: BotFact[];
 }
 
 export interface UpdateIntegrationBody {
@@ -106,6 +114,8 @@ export interface UpdateIntegrationBody {
   token?: string;
   protocol?: IntegrationProtocol;
   message_format?: MessageFormat | null;
+  /** Replaces the whole list; omit to keep it. */
+  facts?: BotFact[];
 }
 
 // -- Bot tests (backend/app/schemas/bot_test.py) -----------------------------

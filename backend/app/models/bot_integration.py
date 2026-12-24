@@ -31,6 +31,7 @@ from sqlalchemy import (
     LargeBinary,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
@@ -95,6 +96,10 @@ class BotIntegration(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """AES-GCM ciphertext of the bot's key, bound to `id`. Never returned."""
     credential_hint: Mapped[str] = mapped_column(String(8), nullable=False)
     """Empty when the bot has no key (only a `custom` bot may have none)."""
+    facts: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    """Questions with the answers the owner expects: `app.schemas.integration.BotFact`."""
     default_language: Mapped[str] = mapped_column(String(16), nullable=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         PGUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

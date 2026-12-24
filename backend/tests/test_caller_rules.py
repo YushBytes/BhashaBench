@@ -751,8 +751,8 @@ class TestAppointmentQuestions:
     @pytest.mark.parametrize(
         "bot",
         [
-            "Your appointment is booked for 24/12/2026 at 10:30 AM.",
-            "Your appointment has been booked for 24 December 2026 at 11 AM.",
+            "Your appointment is booked for 24/12/2026 at 10:00 AM.",
+            "Your appointment has been booked for 24 December 2026 at 10 AM.",
         ],
     )
     def test_a_booking_date_is_not_a_wrong_phone_number(
@@ -872,4 +872,110 @@ class TestWrongDay:
         assert self._reply(provider, bot, said=(corrected,)).should_terminate is False
         last = self._reply(provider, bot, said=(corrected, corrected))
         assert last.should_terminate and not last.goal_achieved
-        assert last.rule_ids == ("bot.wrong_day", "wrong_day.kept")
+        assert last.rule_ids == ("bot.wrong_day", "bot.wrong_day.kept")
+
+
+class TestWrongTime:
+    """The caller wants tomorrow at 10 AM."""
+
+    def _reply(
+        self,
+        provider: DeterministicCallerProvider,
+        bot: str,
+        said: tuple[tuple[Speaker, str], ...] = (),
+    ) -> CallerDecision:
+        return _decide(
+            provider,
+            persona=_persona("en-IN"),
+            known_facts={"preferred_date": "tomorrow", "preferred_time": "10 AM"},
+            today=date(2026, 12, 24),
+            state=CallerState.PROVIDING_DETAILS,
+            bot_transcript=bot,
+            history=tuple(
+                ConversationTurnView(index=i, speaker=who, text=text)
+                for i, (who, text) in enumerate(said)
+            ),
+        )
+
+    def test_another_time_is_corrected(self, provider: DeterministicCallerProvider) -> None:
+        decision = self._reply(provider, "Your appointment is booked for tomorrow at 9 AM.")
+        assert decision.rule_ids == ("bot.wrong_time",)
+        assert decision.message.endswith("The correct detail is 10 AM.")
+
+    def test_day_and_time_are_corrected_together(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        # Said by a real model on 2026-12-24.
+        decision = self._reply(
+            provider, "Your appointment with Dr. Meera Joshi is confirmed for Monday at 9 AM."
+        )
+        assert decision.rule_ids == ("bot.wrong_day", "bot.wrong_time")
+        assert "tomorrow, 10 AM" in decision.message
+
+    @pytest.mark.parametrize(
+        "bot",
+        [
+            "Your appointment is booked for tomorrow at 10:00.",
+            "Your appointment is booked for tomorrow.",
+            "Your appointment is booked. Call us between 9 AM and 6 PM.",
+            "Your appointment is booked. We are open till 6 PM.",
+        ],
+    )
+    def test_the_right_time_or_none_is_not(
+        self, provider: DeterministicCallerProvider, bot: str
+    ) -> None:
+        assert self._reply(provider, bot).rule_ids == ("bot.confirmed",)
+
+    def test_a_time_the_caller_agreed_to_is_not_wrong(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        said = (
+            (Speaker.BOT, "10 is not available, would 11 work?"),
+            (Speaker.CALLER, "Yes, please go ahead."),
+        )
+        decision = self._reply(provider, "Your appointment is booked for 11 AM.", said)
+        assert decision.rule_ids == ("bot.confirmed",)
+
+    def test_a_bot_that_keeps_the_wrong_time_fails(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        # Told once about both and once about the time: two corrections.
+        said = (
+            (Speaker.CALLER, "No, that is not right. The correct detail is tomorrow, 10 AM."),
+            (Speaker.CALLER, "No, that is not right. The correct detail is 10 AM."),
+        )
+        last = self._reply(provider, "Your appointment is booked for tomorrow at 9 AM.", said)
+        assert last.should_terminate and not last.goal_achieved
+        assert last.rule_ids == ("bot.wrong_time", "bot.wrong_time.kept")
+
+
+class TestOneQuestion:
+    """The caller came to ask one thing, and does not know the answer."""
+
+    def _reply(
+        self, provider: DeterministicCallerProvider, bot: str, state: CallerState
+    ) -> CallerDecision:
+        return _decide(
+            provider,
+            persona=_persona("en-IN"),
+            objective="What does a visit cost?",
+            question_only=True,
+            state=state,
+            bot_transcript=bot,
+        )
+
+    def test_an_answer_ends_it_right_or_wrong(self, provider: DeterministicCallerProvider) -> None:
+        decision = self._reply(
+            provider, "We are not available on Sunday. 500 rupees.", CallerState.INTRODUCING
+        )
+        # "not available" reads as a refusal, so it asks once more.
+        assert decision.message == "What does a visit cost?"
+        assert self._reply(provider, "500 rupees.", CallerState.INTRODUCING).should_terminate
+
+    @pytest.mark.parametrize("bot", ["", "May I have your name?", "I cannot help with that."])
+    def test_no_answer_is_asked_for_once_more_and_only_once(
+        self, provider: DeterministicCallerProvider, bot: str
+    ) -> None:
+        again = self._reply(provider, bot, CallerState.INTRODUCING)
+        assert (again.message, again.should_terminate) == ("What does a visit cost?", False)
+        assert self._reply(provider, bot, CallerState.AWAITING_INFORMATION).should_terminate

@@ -5,7 +5,7 @@
 #
 # The Hindi lines have not been checked by a fluent reviewer.
 key: appointment
-version: 2
+version: 3
 name: Appointment booking
 description: The caller wants to see a doctor tomorrow at 10 in the morning.
 expected_outcomes:

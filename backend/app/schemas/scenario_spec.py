@@ -66,6 +66,9 @@ ScenarioName = Annotated[
 ]
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+FACT_QUESTION_TAG = "fact-question"
+"""Marks a scenario that asks `goal.objective` once and is scored on whether the
+bot's replies contain the answer in `expected_outcomes`."""
 LongText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 # The pattern accepts either case and `to_lower` normalises afterwards.
 # Pydantic applies `pattern` to the *raw* input, before `to_lower`, so a

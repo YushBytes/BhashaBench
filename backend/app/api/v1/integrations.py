@@ -19,6 +19,7 @@ from app.pipeline.bots.http_text import CAPABILITIES as HTTP_CAPABILITIES
 from app.pipeline.bots.ws_voice import CAPABILITIES as WS_CAPABILITIES
 from app.schemas.common import ErrorResponse
 from app.schemas.integration import (
+    BotFact,
     CapabilityRead,
     IntegrationCheckRequest,
     IntegrationCheckResponse,
@@ -57,6 +58,7 @@ def _read(integration: BotIntegration) -> IntegrationRead:
         message_format=integration.message_format,
         credential_hint=integration.credential_hint,
         default_language=integration.default_language,
+        facts=[BotFact(**fact) for fact in integration.facts],
         check_status=integration.check_status,
         last_checked_at=integration.last_checked_at,
         last_check=LastCheckRead(**integration.last_check) if integration.last_check else None,
@@ -113,6 +115,7 @@ def create_integration(
         token=payload.token,
         default_language=payload.default_language,
         message_format=payload.message_format,
+        facts=payload.facts,
     )
     session.commit()
     return _read(integration)
@@ -151,6 +154,7 @@ def update_integration(
         token=payload.token,
         default_language=payload.default_language,
         message_format=payload.message_format,
+        facts=payload.facts,
     )
     session.commit()
     return _read(integration)

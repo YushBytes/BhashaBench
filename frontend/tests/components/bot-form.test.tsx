@@ -29,6 +29,7 @@ const bot: BotIntegration = {
   default_language: "en-IN",
   check_status: "connected",
   message_format: null,
+  facts: [],
   last_check: null,
 };
 
@@ -73,6 +74,7 @@ describe("BotForm", () => {
       token: KEY,
       protocol: "http",
       message_format: null,
+      facts: [],
       default_language: "en-IN",
     });
     expect(api.startTest).toHaveBeenCalledWith("b1", { pack: "appointment", languages: ["en-IN", "hi-IN"] });
@@ -107,7 +109,25 @@ describe("BotForm", () => {
       url: "https://bot.example.com",
       protocol: "http",
       message_format: null,
+      facts: [],
     });
+  });
+
+  it("saves the questions the bot must get right, and explains a half-filled one", async () => {
+    const user = userEvent.setup();
+    const kept = { question: "When are you open?", answer: "9 AM, 6 PM" };
+    api.updateBot.mockResolvedValue(bot);
+    api.startTest.mockResolvedValue({ id: "t2" });
+    render(<BotForm projectId="p1" packs={packs} bot={{ ...bot, facts: [kept] }} />);
+    await user.click(screen.getByRole("button", { name: "Add a question" }));
+    await user.type(screen.getAllByLabelText("Question")[1], "What does a visit cost?");
+    await user.click(screen.getByRole("button", { name: "Save and test" }));
+    expect(screen.getByText("Enter both the question and its right answer.")).toBeTruthy();
+    expect(api.updateBot).not.toHaveBeenCalled();
+    await user.type(screen.getAllByLabelText("Right answer")[1], "500");
+    await user.click(screen.getByRole("button", { name: "Remove question 1" }));
+    await user.click(screen.getByRole("button", { name: "Save and test" }));
+    expect(api.updateBot.mock.calls[0][1].facts).toEqual([{ question: "What does a visit cost?", answer: "500" }]);
   });
 
   it("removes a bot only after a second click", async () => {

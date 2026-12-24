@@ -55,7 +55,7 @@ from app.core.config import Settings
 from app.models.call_session import CallSession, CallStatus
 from app.models.conversation_turn import Speaker as DbSpeaker
 from app.repositories import caller_conversations as repo
-from app.schemas.scenario_spec import ScenarioSpec
+from app.schemas.scenario_spec import FACT_QUESTION_TAG, ScenarioSpec
 from app.services.errors import NotFoundError
 from app.services.transcription_service import TranscriptionService
 from app.transcription.errors import (
@@ -372,6 +372,7 @@ class ConversationOrchestrator:
             state=state,
             turn_index=turn_index,
             turns_remaining=max(budget - caller_turns_used, 0),
+            question_only=FACT_QUESTION_TAG in spec.tags,
             today=utc_now().astimezone(INDIA).date(),
             resources=_resources_of(meta),
         )

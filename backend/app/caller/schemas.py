@@ -154,6 +154,10 @@ class CallerContext(BaseModel):
     state: CallerState = Field(description="Caller state before this turn.")
     turn_index: int = Field(ge=0, description="Index this turn will occupy.")
     turns_remaining: int = Field(ge=0, description="Turns left in the budget, this one included.")
+    question_only: bool = Field(
+        default=False,
+        description="The caller wants one question answered and nothing else.",
+    )
     today: date | None = Field(
         default=None,
         description="The caller's date, so 'Friday' can be told from 'tomorrow'. "

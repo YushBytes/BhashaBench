@@ -34,6 +34,7 @@ from itertools import pairwise
 from app.caller.analysis import (
     TranscriptSignals,
     analyse,
+    digit_sequences,
     fact_keys_for,
     has_topic,
     offers_another_day,
@@ -200,6 +201,10 @@ _AGREE = {"en-IN": "Yes, please go ahead.", "hi-IN": "जी हाँ, कृ�
 elsewhere the older rules apply. The Hindi line has not been reviewed."""
 
 
+_BOOKING_RULES = {"preferred_date": "bot.wrong_day", "preferred_time": "bot.wrong_time"}
+"""The rule id recorded for each detail of a booking."""
+
+
 def _phrases(language: str) -> _Phrases:
     """The phrase table for `language`, falling back to English.
 
@@ -282,6 +287,14 @@ class DeterministicCallerProvider:
                 decide=self._open,
             ),
             _Rule(
+                id="question.reply",
+                describe="The caller came with one question only: hear the answer and leave.",
+                # Above every reading of the reply: "we are not available on
+                # Sunday" answers a question about opening hours.
+                matches=lambda ctx, _: ctx.question_only,
+                decide=self._hear_answer,
+            ),
+            _Rule(
                 id="bot.offered_alternative",
                 describe="Bot could not do the exact request but offered a time: accept it.",
                 # Above `bot.refused` and narrow: a question that quotes a
@@ -320,16 +333,15 @@ class DeterministicCallerProvider:
                 decide=self._correct_fact,
             ),
             _Rule(
-                id="bot.wrong_day",
-                describe="Bot booked a day the caller did not want: correct it, then close.",
+                id="bot.wrong_booking",
+                describe="Bot booked another day or time: correct it, then close.",
                 # Above `caller.confirmed_close`, or "yes, Monday" would answer
                 # a read-back and pass.
                 matches=lambda ctx, sig: (
-                    sig.day_contradicted is not None
-                    and (sig.confirms or ctx.state is CallerState.CONFIRMING)
-                    and not self._agreed_to_another_day(ctx)
+                    (sig.confirms or ctx.state is CallerState.CONFIRMING)
+                    and bool(self._wrong_booking(ctx, sig))
                 ),
-                decide=self._correct_day,
+                decide=self._correct_booking,
             ),
             _Rule(
                 id="caller.confirmed_close",
@@ -488,6 +500,8 @@ class DeterministicCallerProvider:
     def _open(self, ctx: CallerContext, _: TranscriptSignals) -> CallerDecision:
         phrases = _phrases(ctx.persona.language)
         message = phrases.opening.format(identity=ctx.persona.identity, objective=ctx.objective)
+        if ctx.question_only:  # the owner's own words, sent as written
+            message = ctx.objective
         return CallerDecision(
             message=message,
             intent=CallerIntent.OPEN,
@@ -526,37 +540,82 @@ class DeterministicCallerProvider:
             facts_used=(key,),
         )
 
-    def _agreed_to_another_day(self, ctx: CallerContext) -> bool:
-        """Whether the caller said yes to a different day the bot offered."""
-        return any(
-            bot.speaker.value == "bot"
-            and offers_another_day(bot.text, ctx.today)
-            and caller.text == _AGREE.get(ctx.persona.language)
+    def _wrong_booking(self, ctx: CallerContext, sig: TranscriptSignals) -> tuple[str, ...]:
+        """What the bot booked wrongly, minus what the caller said yes to."""
+        agreed = [
+            bot.text
             for bot, caller in pairwise(ctx.history)
-        )
+            if bot.speaker.value == "bot" and caller.text == _AGREE.get(ctx.persona.language)
+        ]
 
-    def _correct_day(self, ctx: CallerContext, sig: TranscriptSignals) -> CallerDecision:
-        key = sig.day_contradicted
-        assert key is not None  # the rule's predicate
+        def excused(key: str) -> bool:
+            if key == "preferred_date":
+                return any(offers_another_day(text, ctx.today) for text in agreed)
+            # "Would 11 work?" is an offer, though a bare 11 is no clock time.
+            wanted = set(digit_sequences(ctx.known_facts[key]))
+            return any(set(digit_sequences(text)) - wanted for text in agreed)
+
+        return tuple(key for key in sig.booking_contradicted if not excused(key))
+
+    def _correct_booking(self, ctx: CallerContext, sig: TranscriptSignals) -> CallerDecision:
+        wrong = self._wrong_booking(ctx, sig)
         phrases = _phrases(ctx.persona.language)
-        message = phrases.correct.format(fact=ctx.known_facts[key])
-        if sum(turn.text == message for turn in ctx.history) >= self._max_clarifications:
+
+        def correction(keys: tuple[str, ...]) -> str:
+            return phrases.correct.format(fact=", ".join(ctx.known_facts[k] for k in keys))
+
+        rules = tuple(_BOOKING_RULES[key] for key in wrong)
+        # Counted per detail: a bot that fixes the day and then breaks the
+        # time is told about the time.
+        both = tuple(key for key in _BOOKING_RULES if key in ctx.known_facts)
+        told = dict.fromkeys(wrong, 0)
+        for turn in ctx.history:
+            for key in wrong:
+                told[key] += turn.text in {correction((key,)), correction(both)}
+        kept = tuple(key for key in wrong if told[key] >= self._max_clarifications)
+        if kept:
             return CallerDecision(
                 message=phrases.close_failure,
                 intent=CallerIntent.CLOSE,
                 next_state=CallerState.FAILED,
                 should_terminate=True,
                 termination_reason=TerminationReason.NO_PROGRESS,
-                explanation="Bot kept the wrong day after being corrected; closing.",
-                rule_ids=("bot.wrong_day", "wrong_day.kept"),
+                explanation="Bot kept a wrong booking after being corrected; closing.",
+                rule_ids=(*rules, *(f"{_BOOKING_RULES[k]}.kept" for k in kept)),
             )
         return CallerDecision(
-            message=message,
+            message=correction(wrong),
             intent=CallerIntent.CORRECT,
             next_state=CallerState.SEEKING_CLARIFICATION,
-            explanation=f"Bot booked a day other than '{key}'; corrected it from known facts.",
-            rule_ids=("bot.wrong_day",),
-            facts_used=(key,),
+            explanation=f"Bot booked a different {', '.join(wrong)}; corrected it.",
+            rule_ids=rules,
+            facts_used=wrong,
+        )
+
+    def _hear_answer(self, ctx: CallerContext, sig: TranscriptSignals) -> CallerDecision:
+        """Ask a second time when the bot asked back or gave nothing, then leave.
+
+        Whether the answer was right is the evaluator's business: the caller
+        does not know it.
+        """
+        unanswered = sig.is_empty or sig.refuses or sig.requests_repeat or sig.asks_question
+        if ctx.state is CallerState.INTRODUCING and unanswered:
+            return CallerDecision(
+                message=ctx.objective,
+                intent=CallerIntent.ASK,
+                next_state=CallerState.AWAITING_INFORMATION,
+                explanation="Bot asked back or gave no answer; asked the question once more.",
+                rule_ids=("question.asked_twice",),
+            )
+        return CallerDecision(
+            message=_phrases(ctx.persona.language).close_success,
+            intent=CallerIntent.CLOSE,
+            next_state=CallerState.GOAL_ACHIEVED,
+            goal_achieved=True,
+            should_terminate=True,
+            termination_reason=TerminationReason.GOAL_ACHIEVED,
+            explanation="Bot replied to the question; whether it was right is scored later.",
+            rule_ids=("question.heard",),
         )
 
     def _decline_unknown(self, ctx: CallerContext, _: TranscriptSignals) -> CallerDecision:

@@ -13,12 +13,15 @@ bot, test again, and see what changed.
   conversations for each: five situations (a simple request, everything said at
   once, mixed Hindi and English, an unclear request, a missing detail) in two
   languages.
+- **Wrong days, times and facts.** A booking made for another day or time
+  fails. Add questions your bot must get right, such as prices or opening
+  hours, and each test asks them and checks the answer.
 - **Your bot as it is.** Paste one example message and one example reply, and
   BhashaBench works out how to talk to it. The
   [connection guide](docs/CONNECT_YOUR_BOT.md) says what is supported.
 - **An AI's second opinion, free.** With [Ollama](https://ollama.com) on your
   computer, an open-source model reads a conversation and looks for what fixed
-  rules miss, such as a booking made for the wrong time. It is shown as an
+  rules miss. It is shown as an
   unproven opinion and never changes a result.
 
 **Not yet:** voice bots and phone calls through the website, bots that stream
@@ -26,7 +29,7 @@ their replies, other kinds of bot, and other languages. The order they come in
 is in the [plan](docs/ONE_CLICK_TEST_PLAN.md).
 
 **What a result means.** A pass means the bot told the caller the request
-was done. It does not prove that it really was, that every fact was true, or how the
+was done. It does not prove that it really was, that facts you did not list are true, or how the
 bot would sound. A conversation that broke through *our* fault is shown as
 "not judged", never as the bot's failure. The callers' Hindi has not been
 reviewed by a fluent speaker yet.
@@ -98,7 +101,7 @@ bot gets the same conversation every time. Design decisions are in
 | `backend/reference_bot/` | The practice bot, with scripted replies |
 | `backend/clinic_bot/` | A demo clinic website with an AI chatbot to test |
 | `backend/alembic/` | Database migrations |
-| `backend/tests/` | 3346 tests across 82 modules |
+| `backend/tests/` | 3396 tests across 83 modules |
 | `scenarios/` | The conversations; `packs/` is what "Test my bot" runs |
 | `benchmarks/` | The baseline that stops a change from making results worse |
 | `scripts/` | Backup, restore, load test and stack check |

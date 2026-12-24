@@ -137,7 +137,9 @@ which rule produced which utterance.
 | 4 | `bot.silent` | Nothing transcribable | Asks the bot to repeat, then closes `BOT_UNINTELLIGIBLE` |
 | 5 | `bot.misheard` | Bot asked the caller to repeat | Restates the same utterance verbatim |
 | 6 | `bot.wrong_fact` | Bot misquoted a known fact | Corrects it from `known_facts` |
-| - | `bot.wrong_day` | Bot booked a day other than the one wanted | Corrects it twice, then closes `NO_PROGRESS` with `wrong_day.kept` |
+| - | `bot.wrong_day` | Bot booked a day other than the one wanted | Corrects it twice, then closes `NO_PROGRESS` with `bot.wrong_day.kept` |
+| - | `bot.wrong_time` | Bot booked a time other than the one wanted | The same, with `bot.wrong_time.kept` |
+| - | `question.reply` | The scenario is tagged `fact-question` | Asks once more if the bot asked back or gave nothing (`question.asked_twice`), otherwise thanks it and leaves (`question.heard`). The caller never knows the right answer |
 | - | `bot.offered_alternative`, `bot.asked_to_proceed`, `bot.asked_topic` | See "Answering the question that was asked" | |
 | 7 | `caller.confirmed_close` | Caller was confirming, bot did not object | Closes `GOAL_ACHIEVED` |
 | 8 | `bot.asked_for_identifier` | Bot asked for a detail the caller holds | Supplies the next unused fact |
@@ -207,8 +209,13 @@ Two deliberate asymmetries:
 **The day.** When `preferred_date` is "tomorrow" or "कल", a booking that names
 only another day is wrong. Weekdays and dates are compared with tomorrow in
 India, so "Friday" is right on a Thursday. Opening hours, questions and a day the
-caller said yes to are not wrong. English and Hindi only. A wrong *time* is not
-checked, and a booking that names no day passes.
+caller said yes to are not wrong. English and Hindi only, and a booking that names no day passes.
+
+**The time.** When `preferred_time` is known, a booking that names one other
+time is wrong. "10:00", "10 AM", "सुबह 10 बजे" and "10 baje" are the same time;
+a time without morning or evening matches either. A reply with several times is
+read as a range or a choice and claims nothing, and a time written in words is
+not read. `app/caller/answers.py` holds the patterns.
 
 ---
 

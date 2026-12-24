@@ -74,12 +74,16 @@ apply to the run:
 | Criterion | Applies when | Fails when |
 |-----------|--------------|------------|
 | `task_completion` | always | the run finished with a bot outcome other than `goal_achieved` |
+| `expected_answer` | the scenario is tagged `fact-question` and the task completed | the bot's replies do not contain the answer in `expected_outcomes` |
 
 - **`pass`** — every applicable criterion passed.
 - **`fail`** — it failed. The criterion carries its reason.
 - `bb-eval-2` and earlier also failed a bot when a scenario's required or
   forbidden phrases did not match *its* words. The format defines those as the
   caller's, so correct bots failed; `bb-eval-3` reports them about the caller.
+- `bb-eval-4` added `expected_answer`. Each comma-separated part is matched by
+  its times and numbers, or by its words when it has neither. Numbers written
+  as words are not read, and a right answer beside a wrong one passes.
 - **`undetermined`** — the run is unfinished, or ended with `provider_error`,
   `audio_validation_failed`, `external_bot_unavailable`, `abandoned` or
   `cancelled`. Never counted as a failure.
