@@ -90,6 +90,8 @@ apply to the run:
   the caller agreed to is not held against the bot. The phone number is not
   compared, and someone else's booking with the same details in the same minute
   would pass.
+- `bb-eval-6`: when the task was not completed and we could not hear one of the
+  bot's replies, the result is `undetermined`, not `fail`.
 - **`undetermined`** — the run is unfinished, or ended with `provider_error`,
   `audio_validation_failed`, `external_bot_unavailable`, `abandoned` or
   `cancelled`. Never counted as a failure.

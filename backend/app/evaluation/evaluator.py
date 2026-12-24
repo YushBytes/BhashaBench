@@ -147,6 +147,12 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
         }
     elif outcome == RunOutcome.GOAL_ACHIEVED.value:
         task = {"value": 1, "status": PASS, "reason": "the caller achieved its objective"}
+    elif any(t["transcription_failed"] for t in evidence["bot_turns"]):
+        task = {
+            "value": None,
+            "status": UNDETERMINED,
+            "reason": "we could not hear one of the bot's replies, so it may have done the job",
+        }
     else:
         task = {
             "value": 0,

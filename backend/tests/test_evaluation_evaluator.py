@@ -89,6 +89,17 @@ class TestVerdict:
         assert result.verdict is Verdict.UNDETERMINED
         assert result.results["metrics"]["task_completion"]["value"] is None
 
+    @pytest.mark.parametrize(
+        ("outcome", "verdict"),
+        [("no_progress", Verdict.UNDETERMINED), ("goal_achieved", Verdict.PASS)],
+    )
+    def test_a_reply_we_could_not_hear_never_fails_the_bot(
+        self, outcome: str, verdict: Verdict
+    ) -> None:
+        evidence = _with(outcome=outcome)
+        evidence["bot_turns"][0].update(text=None, transcription_failed=True)
+        assert evaluate_evidence(evidence).verdict is verdict
+
     def test_an_unfinished_run_is_undetermined(self) -> None:
         result = evaluate_evidence(_with(status="running", outcome=None))
         assert result.verdict is Verdict.UNDETERMINED

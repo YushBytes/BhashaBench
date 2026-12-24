@@ -19,10 +19,12 @@ from dataclasses import asdict, dataclass
 
 from app.evaluation.text import NORMALISATION_VERSION
 
-EVALUATOR_VERSION = "bb-eval-5"
+EVALUATOR_VERSION = "bb-eval-6"
 """Bumped whenever a definition, a formula or a criterion changes, so two
 evaluations are comparable only when their versions match.
 
+bb-eval-5 -> bb-eval-6 stopped failing a bot when we could not hear one of its
+replies. A run that moves text scores as before.
 bb-eval-4 -> bb-eval-5 added the `booking_saved` criterion for runs whose bot's
 owner shows us the booking list. Every other run scores as before.
 bb-eval-3 -> bb-eval-4 added the `expected_answer` criterion for scenarios that

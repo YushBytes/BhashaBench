@@ -86,6 +86,10 @@ OUTCOMES: dict[str, tuple[str, str]] = {
         "Saved the booking without the caller's name",
         "A new booking appeared in your booking list, but not under the caller's name.",
     ),
+    "reply_unheard": (
+        "We could not hear a reply",
+        "Our listening tool failed on something the bot said. This is our fault, not the bot's.",
+    ),
     "bookings_unread": (
         "Your booking list could not be read",
         "The bot said it was booked, but your booking list did not answer, so we could not check.",
