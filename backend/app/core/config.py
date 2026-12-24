@@ -126,6 +126,25 @@ class Settings(BaseSettings):
         ),
     )
 
+    # -- Email ----------------------------------------------------------------
+    smtp_host: str = Field(
+        default="",
+        description=(
+            "Mail server for password resets and email confirmation. Empty: this site "
+            "sends no email, offers no reset and asks nobody to confirm an address."
+        ),
+    )
+    smtp_port: int = Field(default=587, ge=1, le=65535, description="465 means TLS from the start.")
+    smtp_username: str = Field(default="", description="Empty: no sign-in to the mail server.")
+    smtp_password: SecretStr = Field(default=SecretStr(""), description="Never logged.")
+    smtp_starttls: bool = Field(
+        default=True, description="Encrypt the connection. Required when deployed."
+    )
+    email_from: str = Field(default="", description="The sender's address.")
+    public_url: str = Field(
+        default="", description="The site's own address, for the links in emails."
+    )
+
     # -- Persistence ----------------------------------------------------------
     # Phase 1 does not open a connection; the URL is validated and surfaced so
     # that the Compose wiring can be verified before Phase 2 adds a session.
@@ -927,6 +946,22 @@ class Settings(BaseSettings):
                 f"while APP_ENV={self.app_env}; 17 is the minimum for a deployment."
             )
         return self
+
+    @model_validator(mode="after")
+    def _require_complete_email_settings(self) -> Settings:
+        """Half-configured email would lock out everyone who signs up."""
+        if not self.smtp_host:
+            return self
+        if not self.email_from or not self.public_url.startswith(("https://", "http://")):
+            raise ValueError("SMTP_HOST is set, so EMAIL_FROM and PUBLIC_URL are needed too")
+        deployed = self.app_env in (AppEnv.PRODUCTION, AppEnv.STAGING)
+        if deployed and not (self.smtp_starttls or self.smtp_port == 465):
+            raise ValueError("SMTP_STARTTLS=false would send sign-in links unencrypted")
+        return self
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.smtp_host)
 
     @property
     def auth_cookie_secure(self) -> bool:

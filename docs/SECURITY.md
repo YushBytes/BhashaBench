@@ -92,9 +92,10 @@ breaking upgrade). It is not shipped in any build.
 
 **Known gaps.** The rate-limit windows live in one process, so N processes
 allow N times the rate; `TRUST_FORWARDED_FOR` must only be set behind a
-proxy that overwrites the header. No multi-factor authentication. No email verification or password
-reset by email: the application sends no email, and an account is created
-by an operator (`bhashabench users create`) or by sign-up when enabled.
+proxy that overwrites the header. No multi-factor authentication. Email confirmation and password
+reset need a mail server (`SMTP_HOST`); without one, sign-up accepts any
+address. An account runs one bot test at a time, but runs started through the
+raw API share the same slots and are limited only by the request rate.
 
 ## Frontend Content-Security-Policy
 

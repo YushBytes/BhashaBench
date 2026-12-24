@@ -1,6 +1,6 @@
 # API reference
 
-The API exposes **75 paths and 96 HTTP operations**, plus one WebSocket route
+The API exposes **80 paths and 101 HTTP operations**, plus one WebSocket route
 that OpenAPI 3.1 cannot describe (`/api/v1/transcription/stream`), which is
 counted separately.
 
@@ -29,12 +29,17 @@ See [docs/AUTH.md](AUTH.md).
 
 | Method | Path | Returns |
 |--------|------|---------|
-| `GET` | `/api/v1/auth/options` | Public. `{"signup_enabled": bool}` |
+| `GET` | `/api/v1/auth/options` | Public. `{"signup_enabled": bool, "email_enabled": bool}` |
 | `POST` | `/api/v1/auth/signup` | 201 with the new user and their own workspace. 403 unless `AUTH_ALLOW_SIGNUP=true` |
 | `POST` | `/api/v1/auth/login` | Signs in. `session_type=cookie` (default) sets an HttpOnly, SameSite=Strict cookie and returns no token; `bearer` returns the token once. Every failure is the same 401 |
 | `POST` | `/api/v1/auth/logout` | 204; revokes the session and clears the cookie |
 | `GET` | `/api/v1/auth/me` | The signed-in user, their workspaces and roles, and the session's expiry |
 | `POST` | `/api/v1/auth/password` | Changes the password and revokes every other session |
+| `POST` | `/api/v1/auth/password/forgot` | Public. 202 whether or not the address has an account; emails a one-hour link. 409 where the site sends no email, 429 after three emails an hour to one address |
+| `POST` | `/api/v1/auth/password/reset` | Public. 204; `{token, password}` from the link. Works once, signs every session out; 422 for a spent or expired link |
+| `POST` | `/api/v1/auth/email/send` | 202; emails the confirmation link again |
+| `POST` | `/api/v1/auth/email/confirm` | Public. 204; `{token}` from the link |
+| `POST` | `/api/v1/auth/delete-account` | 204; `{password}`. Deletes the account and every workspace only it belongs to. 409 while a test runs, or as the only owner of a shared workspace |
 
 ## Workspaces, members and projects
 

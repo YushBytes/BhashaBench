@@ -65,6 +65,33 @@ Trade-off, stated: a lockout lets someone who knows an email address keep
 that account locked. Per-client rate limiting (Phase 14, part 2) is the
 complement.
 
+## Emailed links
+
+Off until `SMTP_HOST` is set (with `EMAIL_FROM` and `PUBLIC_URL`; startup
+refuses half a configuration). Any SMTP provider works; `app/core/mailer.py` is
+standard library only.
+
+- **Nothing is stored.** A link carries the account, an expiry and an HMAC over
+  the purpose, account, expiry and address (`app/auth/account_links.py`). A
+  reset link also signs the current password hash, so changing the password
+  spends it. The token sits after the `#`, so no server or log receives it.
+- **Reset** works for one hour, signs every session out and lifts a lockout.
+  The request answers before anything is sent, so neither the reply nor its
+  timing says whether an account exists.
+- **Confirmation** works for three days. Until then an account can look around
+  but this server contacts no bot for it (`account_service.require_confirmed`).
+  Accounts made with the CLI are confirmed.
+- One address receives at most three emails an hour.
+- **Without email**, the operator runs `bhashabench users reset-link --email X`
+  and gives the link to its owner.
+
+## Deleting an account
+
+Settings, with the password. The workspaces only that person belongs to go with
+it: bots, tests, conversations, scores and stored audio, rows first, then files.
+A shared workspace stays, and its only owner must hand it over first. Copies in
+old backups remain until those are pruned.
+
 ## Credential hygiene
 
 - Request models hold passwords as `SecretStr`, so they never appear in a
@@ -146,12 +173,17 @@ everything; it is a different trust boundary from the API, not a client of it.
 
 | Method | Path | |
 |--------|------|-|
-| `GET` | `/api/v1/auth/options` | `{"signup_enabled": bool}`, so a sign-in page offers sign-up only where it works |
+| `GET` | `/api/v1/auth/options` | `{"signup_enabled": bool, "email_enabled": bool}`, so a sign-in page offers only what works |
 | `POST` | `/api/v1/auth/signup` | 403 unless `AUTH_ALLOW_SIGNUP`; 201 with the new user |
 | `POST` | `/api/v1/auth/login` | 200 with user and expiry; cookie or token per `session_type`; 401 on any failure |
 | `POST` | `/api/v1/auth/logout` | 204; revokes this session |
 | `GET` | `/api/v1/auth/me` | The user, their workspaces and roles, the session's expiry |
 | `POST` | `/api/v1/auth/password` | Changes the password; returns how many other sessions were revoked |
+| `POST` | `/api/v1/auth/password/forgot` | 202, the same for every address; 409 where the site sends no email |
+| `POST` | `/api/v1/auth/password/reset` | 204; a new password with an emailed link |
+| `POST` | `/api/v1/auth/email/send` | 202; the confirmation link again |
+| `POST` | `/api/v1/auth/email/confirm` | 204; confirms the address |
+| `POST` | `/api/v1/auth/delete-account` | 204; deletes the account, with its password |
 | `GET` | `/api/v1/workspaces` | The caller's workspaces with their role in each |
 | `POST` | `/api/v1/workspaces` | 201; the caller becomes owner; a `Default` project is created; 409 only for an explicit `slug` that is taken |
 | `GET` | `/api/v1/workspaces/{id}` | One workspace; 404 to a non-member |

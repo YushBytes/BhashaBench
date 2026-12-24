@@ -28,6 +28,8 @@ export interface LoginResult {
 
 export interface Me {
   user: SessionUser;
+  /** No bot can be tested until the address is confirmed. */
+  email_confirmation_needed: boolean;
 }
 
 export interface WorkspaceRead {

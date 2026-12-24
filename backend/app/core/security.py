@@ -44,10 +44,17 @@ DOCS_PREFIXES = ("/docs", "/redoc", "/openapi.json")
 
 
 class SlidingWindowLimiter:
-    """At most `limit` events per key in any `WINDOW_SECONDS`."""
+    """At most `limit` events per key in any `window` seconds."""
 
-    def __init__(self, limit: int, *, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self,
+        limit: int,
+        *,
+        window: float = WINDOW_SECONDS,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._limit = limit
+        self._window = window
         self._clock = clock
         self._events: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
@@ -63,10 +70,10 @@ class SlidingWindowLimiter:
         now = self._clock()
         with self._lock:
             events = self._events.setdefault(key, deque())
-            while events and now - events[0] >= WINDOW_SECONDS:
+            while events and now - events[0] >= self._window:
                 events.popleft()
             if len(events) >= self._limit:
-                return max(WINDOW_SECONDS - (now - events[0]), 1.0)
+                return max(self._window - (now - events[0]), 1.0)
             events.append(now)
             if len(self._events) > 100_000:  # bound memory under a key flood
                 self._events = {k: v for k, v in self._events.items() if v}

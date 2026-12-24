@@ -47,6 +47,31 @@ class PasswordChangeRequest(BaseModel):
     new_password: SecretStr = Field(min_length=1, max_length=MAX_PASSWORD_CHARS)
 
 
+class ForgotPasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=320)
+
+
+class PasswordResetRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: SecretStr = Field(min_length=1, max_length=200)
+    password: SecretStr = Field(min_length=1, max_length=MAX_PASSWORD_CHARS)
+
+
+class ConfirmEmailRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: SecretStr = Field(min_length=1, max_length=200)
+
+
+class DeleteAccountRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    password: SecretStr = Field(min_length=1, max_length=MAX_PASSWORD_CHARS)
+
+
 class UserRead(BaseModel):
     id: uuid.UUID
     email: str
@@ -64,6 +89,9 @@ class MeResponse(BaseModel):
     user: UserRead
     workspaces: list[MembershipRead]
     session_expires_at: datetime | None
+    email_confirmation_needed: bool = Field(
+        description="No bot can be tested until the address is confirmed."
+    )
 
 
 class LoginResponse(BaseModel):

@@ -124,6 +124,13 @@ def _validate_new_password(password: str, email: str) -> None:
         raise InvalidRequestError(problem)
 
 
+def set_password(user: User, settings: Settings, password: str) -> None:
+    _validate_new_password(password, user.email)
+    user.password_hash = passwords.hash_password(
+        password, log2_n=settings.auth_password_hash_log2_n
+    )
+
+
 def create_user(
     session: Session,
     settings: Settings,
@@ -135,6 +142,7 @@ def create_user(
     workspace_slug: str | None = None,
     role: Role = Role.OWNER,
     new_workspace: bool = False,
+    email_verified: bool = False,
 ) -> tuple[User, Workspace]:
     """A user and their membership, creating the workspace if it does not exist.
 
@@ -158,6 +166,8 @@ def create_user(
         display_name=display_name.strip() or email,
         password_hash=passwords.hash_password(password, log2_n=settings.auth_password_hash_log2_n),
     )
+    if email_verified:
+        user.email_verified_at = utc_now()
     if new_workspace:
         workspace = add_new_workspace(
             session,
@@ -292,10 +302,7 @@ def change_password(
     user = repo.get_user(session, principal.user_id)
     if user is None or not passwords.verify_password(current_password, user.password_hash):
         raise UnauthenticatedError("current password is incorrect")
-    _validate_new_password(new_password, user.email)
-    user.password_hash = passwords.hash_password(
-        new_password, log2_n=settings.auth_password_hash_log2_n
-    )
+    set_password(user, settings, new_password)
     revoked = repo.revoke_sessions(session, user.id, now=utc_now(), keep=principal.session_id)
     session.commit()
     return revoked
@@ -313,6 +320,7 @@ __all__ = [
     "logout",
     "normalise_email",
     "resolve",
+    "set_password",
     "signup",
     "slugify",
 ]

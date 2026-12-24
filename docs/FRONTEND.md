@@ -1,6 +1,6 @@
 # The frontend
 
-Eight pages around one action: **Test my bot**. Rebuilt on 2026-12-24; the
+A few pages around one action: **Test my bot**. Rebuilt on 2026-12-24; the
 earlier 24-page workspace was removed because a user had to assemble a test by
 hand to learn anything. What those screens did is still in the API.
 
@@ -10,12 +10,14 @@ hand to learn anything. What those screens did is still in the API.
 |------|----------------|
 | `/` | Says what a user gets, with a real result from the practice bot, labelled as such |
 | `/login`, `/signup` | Sign-up asks for name, email and password, and lands on Connect |
+| `/forgot-password`, `/reset-password`, `/confirm-email` | The emailed links. The token sits after the `#`; confirming needs a click, because mail scanners open links |
+| `/privacy` | What is stored, what a bot receives, and how to delete it. Keep it true |
 | `/app` | My bots: each bot and its latest result |
 | `/demo`, `/demo/[runId]` | One recorded test of the demo clinic bot and its conversations, from `lib/demo-result.json`. Public, labelled as recorded, calls nothing |
 | `/app/bots/connect` | Link, bot API key, one example message and reply (`lib/bot-format.ts` suggests which part is which), languages, up to five questions the bot must get right, an optional link to the booking list, **Try it**, **Test my bot**. `?bot=<id>` edits one |
 | `/app/tests/[testId]` | Progress, then the findings and every conversation. Refreshes itself while the test runs |
 | `/app/tests/[testId]/[runId]` | One conversation, word for word, and what a local AI model thinks of it when asked (`components/tests/opinion.tsx`) |
-| `/app/settings` | Password and sign out |
+| `/app/settings` | Sign out, password, delete account; asks for an unconfirmed address to be confirmed |
 
 Old addresses redirect to `/app` (`next.config.ts`).
 

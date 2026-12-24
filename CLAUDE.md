@@ -428,7 +428,7 @@ reach PostgreSQL still starts and stops at once.
 
 ### The frontend (Phase 13)
 
-Eight pages, listed in `docs/FRONTEND.md`. Six rules that are easy to break:
+Its pages are listed in `docs/FRONTEND.md`. Six rules that are easy to break:
 
 **`lib/api/client.ts` is the only module that calls the API**, and the browser
 calls only its own origin (`/api/v1` is rewritten to `BACKEND_URL`), so the
@@ -517,7 +517,7 @@ The generated OpenAPI document is the authority, and `scripts/api_surface.py`
 is the single place the documented figures come from:
 
 ```bash
-python scripts/api_surface.py          # 75 paths, 96 operations
+python scripts/api_surface.py          # 80 paths, 101 operations
 python scripts/api_surface.py --json   # machine-readable
 ```
 

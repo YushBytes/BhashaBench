@@ -48,10 +48,14 @@ PUBLIC = {
     ("post", "/api/v1/auth/login"),
     ("post", "/api/v1/auth/signup"),
     ("get", "/api/v1/auth/options"),
+    ("post", "/api/v1/auth/password/forgot"),
+    ("post", "/api/v1/auth/password/reset"),
+    ("post", "/api/v1/auth/email/confirm"),
     ("post", "/api/v1/telephony/events/{provider}"),
 }
 """Public on purpose: liveness, the language and metric catalogues (static
-reference data), the two routes that exist to obtain a credential, and the
+reference data), the routes that exist to obtain a credential, the emailed
+links, whose credential is a signature (tested in test_accounts.py), and the
 telephony webhook, whose credential is the provider's signature over the
 body rather than a session (tested in test_telephony_calls.py)."""
 

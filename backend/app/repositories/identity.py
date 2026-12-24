@@ -3,17 +3,24 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import Select, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.models.bot_test import BotTest, BotTestStatus
+from app.models.call_session import CallSession
 from app.models.identity import AuthSession, Project, Role, User, Workspace, WorkspaceMembership
+from app.models.suite import TestSuite
+from app.models.test_run import RunStatus, TestRun
 
 # -- Users --------------------------------------------------------------------
 
 
-def get_user(session: Session, user_id: uuid.UUID) -> User | None:
+def get_user(session: Session, user_id: uuid.UUID, *, lock: bool = False) -> User | None:
+    if lock:
+        return session.get(User, user_id, with_for_update=True, populate_existing=True)
     return session.get(User, user_id)
 
 
@@ -155,6 +162,53 @@ def count_owners(session: Session, workspace_id: uuid.UUID) -> int:
     )
 
 
+def lock_workspace(session: Session, workspace_id: uuid.UUID) -> None:
+    session.execute(select(Workspace.id).where(Workspace.id == workspace_id).with_for_update())
+
+
+# -- Deleting whole workspaces -------------------------------------------------
+
+
+def _projects(workspace_ids: Sequence[uuid.UUID]) -> Select[tuple[uuid.UUID]]:
+    return select(Project.id).where(Project.workspace_id.in_(workspace_ids))
+
+
+def _suites(workspace_ids: Sequence[uuid.UUID]) -> Select[tuple[uuid.UUID]]:
+    return select(TestSuite.id).where(TestSuite.project_id.in_(_projects(workspace_ids)))
+
+
+def has_work_in_progress(session: Session, workspace_ids: Sequence[uuid.UUID]) -> bool:
+    runs = select(TestRun.id).where(
+        TestRun.suite_id.in_(_suites(workspace_ids)), TestRun.status == RunStatus.RUNNING
+    )
+    tests = select(BotTest.id).where(
+        BotTest.project_id.in_(_projects(workspace_ids)), BotTest.status == BotTestStatus.RUNNING
+    )
+    return bool(session.scalar(select(or_(runs.exists(), tests.exists()))))
+
+
+def conversation_ids(session: Session, workspace_ids: Sequence[uuid.UUID]) -> list[uuid.UUID]:
+    statement = (
+        select(CallSession.id)
+        .join(TestRun, TestRun.id == CallSession.test_run_id)
+        .where(TestRun.suite_id.in_(_suites(workspace_ids)))
+    )
+    return list(session.scalars(statement))
+
+
+def delete_workspaces(session: Session, workspace_ids: Sequence[uuid.UUID]) -> None:
+    """Everything in them, in the order the foreign keys allow. The database
+    cascades to conversations, scores, bots, tests and memberships."""
+    for statement in (
+        delete(TestRun).where(TestRun.suite_id.in_(_suites(workspace_ids))),
+        delete(TestSuite).where(TestSuite.project_id.in_(_projects(workspace_ids))),
+        delete(Project).where(Project.workspace_id.in_(workspace_ids)),
+        delete(Workspace).where(Workspace.id.in_(workspace_ids)),
+    ):
+        session.execute(statement, execution_options={"synchronize_session": False})
+    session.expire_all()
+
+
 # -- Projects -----------------------------------------------------------------
 
 
@@ -201,7 +255,9 @@ __all__ = [
     "add_session",
     "add_user",
     "add_workspace",
+    "conversation_ids",
     "count_owners",
+    "delete_workspaces",
     "get_project",
     "get_project_by_name",
     "get_session_and_user",
@@ -210,6 +266,8 @@ __all__ = [
     "get_user_by_email",
     "get_workspace",
     "get_workspace_by_slug",
+    "has_work_in_progress",
+    "lock_workspace",
     "members_of_workspace",
     "membership",
     "memberships_of_user",

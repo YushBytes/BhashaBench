@@ -357,6 +357,16 @@ deleted run the files removed and any that could not be. Not reversible.
 
 ## Users
 
+### `users reset-link`
+
+```bash
+bhashabench users reset-link --email you@example.com
+```
+
+Prints a link that sets a new password, for a site that sends no email. It works
+once, for one hour. Needs `PUBLIC_URL`; exit 1 without it or without such an
+account. Whoever opens the link can sign in as that person.
+
 ### `users create`
 
 ```bash

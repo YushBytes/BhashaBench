@@ -522,6 +522,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # the limits come from this app's own settings.
     app.state.request_limiter = SlidingWindowLimiter(settings.rate_limit_requests_per_minute)
     app.state.login_limiter = SlidingWindowLimiter(settings.rate_limit_logins_per_minute)
+    # Emails to one address, so nobody can flood a stranger's inbox.
+    app.state.email_limiter = SlidingWindowLimiter(3, window=3600)
     app.state.metrics = Metrics()
     deployed = settings.app_env in (AppEnv.STAGING, AppEnv.PRODUCTION)
 

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -73,6 +74,24 @@ def _refuse_if_not_deletable(run: TestRun) -> None:
         )
 
 
+def delete_files(
+    artefacts: AudioArtefactStore, conversations: Sequence[uuid.UUID]
+) -> tuple[int, list[str]]:
+    """Remove every stored file of these conversations: how many, and which
+    conversations still have some."""
+    removed, failed = 0, []
+    for conversation_id in conversations:
+        try:
+            removed += artefacts.delete_conversation(conversation_id)
+        except Exception as exc:  # reported to the caller, and logged
+            failed.append(str(conversation_id))
+            logger.warning(
+                "retention.artefacts_not_deleted",
+                extra={"conversation_id": str(conversation_id), "error": type(exc).__name__},
+            )
+    return removed, failed
+
+
 def delete_run(session: Session, artefacts: AudioArtefactStore, run_id: uuid.UUID) -> Deleted:
     """Delete one finished run and its stored artefacts. Commits."""
     run = session.get(TestRun, run_id)
@@ -85,17 +104,7 @@ def delete_run(session: Session, artefacts: AudioArtefactStore, run_id: uuid.UUI
     session.delete(run)
     session.commit()
 
-    removed, failed = 0, []
-    for conversation_id in conversations:
-        try:
-            removed += artefacts.delete_conversation(conversation_id)
-        except Exception as exc:  # reported to the caller, and logged
-            failed.append(str(conversation_id))
-            logger.warning(
-                "retention.artefacts_not_deleted",
-                extra={"run_id": str(run_id), "conversation_id": str(conversation_id),
-                       "error": type(exc).__name__},
-            )  # fmt: skip
+    removed, failed = delete_files(artefacts, conversations)
     logger.info(
         "retention.run_deleted",
         extra={"run_id": str(run_id), "files_deleted": removed, "files_failed": len(failed)},
@@ -139,4 +148,4 @@ def purge(
     return expired, [delete_run(session, artefacts, run.run_id) for run in expired]
 
 
-__all__ = ["Deleted", "Expired", "delete_run", "expired_runs", "purge"]
+__all__ = ["Deleted", "Expired", "delete_files", "delete_run", "expired_runs", "purge"]

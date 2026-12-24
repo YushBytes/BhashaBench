@@ -416,6 +416,7 @@ target whatever the application itself would connect to.
 | `c7d14e9a2b60` | Add the `custom` protocol and nullable `bot_integrations.message_format`; existing rows untouched. Downgrade refuses while a `custom` bot exists |
 | `d3a8f05b71c4` | Add `bot_integrations.facts`, `[]` for existing rows |
 | `e4b91c6d82f5` | Add nullable `bot_integrations.bookings_url`, `bookings_credential_sealed` and `bookings_credential_hint`; existing rows untouched |
+| `a7c25e90b314` | Add nullable `users.email_verified_at`; existing accounts start unconfirmed, which matters only where the site sends email |
 
 All are reversible. The initial migration's `downgrade()` drops everything in
 reverse dependency order and is exercised on every test run, so it is

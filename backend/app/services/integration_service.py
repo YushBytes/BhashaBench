@@ -44,7 +44,7 @@ from app.pipeline.bots.registry import build_integration_adapter, integration_po
 from app.repositories import bot_integrations as repo
 from app.repositories import bot_tests as bot_test_repo
 from app.schemas.integration import BotFact
-from app.services import access_service
+from app.services import access_service, account_service
 from app.services.auth_service import Principal
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
 from app.utils.timing import utc_now
@@ -430,6 +430,7 @@ def check(
     """
     integration = _get_for(session, principal, integration_id, Permission.EDIT)
     _require_enabled(settings)
+    account_service.require_confirmed(session, settings, principal)
     token = _token(integration, settings)
     result = asyncio.run(
         probe(
@@ -489,6 +490,7 @@ def for_new_run(
     """
     integration = _get_for(session, principal, integration_id, Permission.EDIT)
     _require_enabled(settings)
+    account_service.require_confirmed(session, settings, principal)
     suite = session.get(TestSuite, suite_id)
     if suite is None or suite.project_id != integration.project_id:
         raise InvalidRequestError(

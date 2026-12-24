@@ -55,6 +55,7 @@ export function LoginForm() {
     >
       {params.get("expired") ? <Notice tone="warn">Your session ended. Sign in again to continue.</Notice> : null}
       {params.get("signed_out") ? <Notice tone="ok">You are signed out.</Notice> : null}
+      {params.get("deleted") ? <Notice tone="ok">Your account and its data are deleted.</Notice> : null}
       {params.get("password_changed") ? (
         <Notice tone="ok">Password changed. Sign in with the new one.</Notice>
       ) : null}
@@ -62,14 +63,14 @@ export function LoginForm() {
       <Field id="email" label="Email" error={fieldErrors.email}>
         <Input name="email" type="email" autoComplete="email" inputMode="email" />
       </Field>
-      <Field
-        id="password"
-        label="Password"
-        error={fieldErrors.password}
-        hint="A forgotten password cannot be reset here yet."
-      >
+      <Field id="password" label="Password" error={fieldErrors.password}>
         <PasswordInput name="password" autoComplete="current-password" />
       </Field>
+      <p className="text-[15px]">
+        <Link href="/forgot-password" className={linkClass}>
+          Forgot your password?
+        </Link>
+      </p>
 
       {error ? <Notice tone="bad">{error}</Notice> : null}
 

@@ -85,6 +85,14 @@ export function SignupForm() {
         {stage === "creating" ? "Creating your account…" : stage === "signing-in" ? "Signing you in…" : "Create account"}
       </Button>
 
+      <p className="text-[14px] text-text-3">
+        Read{" "}
+        <Link href="/privacy" className={linkClass}>
+          what we store about you
+        </Link>
+        . You can delete it all at any time.
+      </p>
+
       <p className="text-[15px] text-text-2">
         Already have an account?{" "}
         <Link href="/login" className={linkClass}>

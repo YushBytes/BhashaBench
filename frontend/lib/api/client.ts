@@ -211,7 +211,7 @@ export const api = {
       body: { email, password, session_type: "cookie" },
     }),
 
-  authOptions: (o?: RequestOptions) => request<{ signup_enabled: boolean }>("/api/v1/auth/options", o),
+  authOptions: (o?: RequestOptions) => request<{ signup_enabled: boolean; email_enabled: boolean }>("/api/v1/auth/options", o),
 
   signup: (
     body: { email: string; display_name: string; password: string; workspace_name: string },
@@ -228,6 +228,21 @@ export const api = {
       method: "POST",
       body: { current_password: current, new_password: next },
     }),
+
+  /** Answers the same whether or not the address has an account. */
+  forgotPassword: (email: string, o?: RequestOptions) =>
+    request<null>("/api/v1/auth/password/forgot", { ...o, method: "POST", body: { email } }),
+
+  resetPassword: (token: string, password: string, o?: RequestOptions) =>
+    request<void>("/api/v1/auth/password/reset", { ...o, method: "POST", body: { token, password } }),
+
+  sendConfirmation: (o?: RequestOptions) => request<null>("/api/v1/auth/email/send", { ...o, method: "POST" }),
+
+  confirmEmail: (token: string, o?: RequestOptions) =>
+    request<void>("/api/v1/auth/email/confirm", { ...o, method: "POST", body: { token } }),
+
+  deleteAccount: (password: string, o?: RequestOptions) =>
+    request<void>("/api/v1/auth/delete-account", { ...o, method: "POST", body: { password } }),
 
   workspaces: (o?: RequestOptions) => request<WorkspaceRead[]>("/api/v1/workspaces", o),
 

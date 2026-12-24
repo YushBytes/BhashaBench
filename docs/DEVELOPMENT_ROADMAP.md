@@ -881,7 +881,7 @@ runtime dependencies, and a gitleaks scan of the full history.
 **Not delivered, and not claimed:** a scheduled nightly benchmark and
 published score artefacts (the gate runs on every push instead), secrets
 in GitHub Environments (CI needs none), multi-factor authentication,
-password reset by email (the application sends no email), and a
+and a
 Content-Security-Policy for the frontend pages.
 
 Phase 0 adds the foundation (lint, tests against a required PostgreSQL,

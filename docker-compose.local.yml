@@ -120,6 +120,8 @@ services:
       # FRONTEND_HOST_PORT or a moved frontend becomes read-only.
       CORS_ORIGINS: http://localhost:${FRONTEND_HOST_PORT:-3000},http://127.0.0.1:${FRONTEND_HOST_PORT:-3000}
       AUTH_ALLOW_SIGNUP: "true"
+      # For `users reset-link`; this stack sends no email.
+      PUBLIC_URL: http://localhost:${FRONTEND_HOST_PORT:-3000}
       # Offline, free, and labelled as such on every run.
       TRANSCRIPTION_PROVIDER: fake
       SPEECH_PROVIDER: fake

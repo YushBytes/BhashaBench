@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Logo } from "@/components/brand/logo";
 import { CaseTable } from "@/components/tests/case-table";
 import { ButtonLink, linkClass } from "@/components/ui/primitives";
@@ -109,7 +111,12 @@ export default function HomePage() {
           BhashaBench is a portfolio project.{" "}
           <a href="https://github.com/YushBytes/BhashaBench" target="_blank" rel="noreferrer" className={linkClass}>
             See the code
-          </a>
+          </a>{" "}
+          or read{" "}
+          <Link href="/privacy" className={linkClass}>
+            what we store
+          </Link>
+          .
         </p>
       </footer>
     </>

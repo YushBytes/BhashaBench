@@ -39,7 +39,13 @@ from app.db.session import session_scope
 from app.models.identity import Role
 from app.pipeline import recovery
 from app.schemas.scenario_spec import SPEC_VERSION, ScenarioSpec
-from app.services import auth_service, retention_service, scenario_service, suite_service
+from app.services import (
+    account_service,
+    auth_service,
+    retention_service,
+    scenario_service,
+    suite_service,
+)
 from app.services.bundle import BUNDLE_FORMAT, parse_bundle
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
 from app.services.scenario_loader import ScenarioLoadError, spec_from_yaml, spec_to_yaml
@@ -881,6 +887,7 @@ def users_create(
             workspace_name=workspace,
             workspace_slug=auth_service.slugify(workspace),
             role=role,
+            email_verified=True,  # whoever runs the server vouches for it
         )
         row = {
             "id": str(user.id),
@@ -895,6 +902,27 @@ def users_create(
         typer.echo(
             f"created user {row['id']}  {row['email']}  {row['role']} of {row['workspace_slug']}"
         )
+
+
+@users_app.command("reset-link")
+def users_reset_link(
+    email: Annotated[str, typer.Option(help="The account's sign-in email.")],
+) -> None:
+    """Print a link that sets a new password, for a site that sends no email.
+
+    Works once, for one hour. Give it only to the account's owner: whoever
+    opens it can sign in as them.
+    """
+    settings = get_settings()
+    if not settings.public_url:
+        typer.echo("error: set PUBLIC_URL to the site's address first", err=True)
+        raise typer.Exit(1)
+    with _session() as session:
+        link = account_service.reset_link(session, settings, email)
+    if link is None:
+        typer.echo(f"error: no active account for {email}", err=True)
+        raise typer.Exit(1)
+    typer.echo(link)
 
 
 def main() -> None:
