@@ -207,6 +207,7 @@ _CONFIRMATION = {
         "i have updated",
         "your request has been",
         "appointment is booked",
+        "appointment booked for",
         "been booked",
         "have booked",
         "appointment is scheduled",
@@ -337,6 +338,9 @@ _ASKS_TO_PROCEED = {
     "hi": ("कर दूँ", "कर दूं", "करूँ", "करूं", "सही है?", "ठीक है?", "ठीक रहेगा"),
 }
 """A yes-or-no question a cooperative caller answers with yes."""
+
+_OFFERS_TO_BOOK = re.compile(r"\bi can (?:book|schedule|arrange)\b.*\bfor you\b", re.IGNORECASE)
+"""An offer without a question mark. Counts only when the bot asks nothing else."""
 
 _TOPICS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     # topic: (words in the bot's question, words in a known-fact key)
@@ -731,8 +735,9 @@ def analyse(
         confirms=confirms,
         refuses=refuses,
         requests_repeat=bool(repeat_hits),
-        asks_to_proceed=asks_question
-        and any(p in raw.casefold() for p in _lexicon(_ASKS_TO_PROCEED, language)),
+        asks_to_proceed=any(p in raw.casefold() for p in _lexicon(_ASKS_TO_PROCEED, language))
+        if asks_question
+        else not topics and bool(_OFFERS_TO_BOOK.search(raw)),
         topics=topics,
         facts_echoed=tuple(echoed),
         facts_contradicted=tuple(contradicted),

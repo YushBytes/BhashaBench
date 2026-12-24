@@ -105,7 +105,7 @@ bot gets the same conversation every time. Design decisions are in
 | `backend/reference_bot/` | The practice bot, with scripted replies |
 | `backend/clinic_bot/` | A demo clinic website with an AI chatbot to test |
 | `backend/alembic/` | Database migrations |
-| `backend/tests/` | 3422 tests across 84 modules |
+| `backend/tests/` | 3425 tests across 84 modules |
 | `scenarios/` | The conversations; `packs/` is what "Test my bot" runs |
 | `benchmarks/` | The baseline that stops a change from making results worse |
 | `scripts/` | Backup, restore, load test and stack check |

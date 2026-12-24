@@ -737,6 +737,18 @@ class TestAppointmentQuestions:
         for state in (CallerState.INTRODUCING, CallerState.PROVIDING_DETAILS):
             assert self._reply(provider, bot, language, state=state).facts_used == keys
 
+    def test_an_offer_with_a_question_is_answered_not_agreed_to(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        decision = self._reply(provider, "I can book that for you. What is your name?")
+        assert decision.facts_used == ("patient_name",)
+
+    def test_a_booking_announced_without_a_verb_is_heard(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        decision = self._reply(provider, "Appointment booked for tomorrow at 10:00 AM.")
+        assert decision.rule_ids == ("bot.confirmed",)
+
     def test_a_detail_the_bot_does_not_need_is_not_given(
         self, provider: DeterministicCallerProvider
     ) -> None:
@@ -754,6 +766,7 @@ class TestAppointmentQuestions:
         [
             ("en-IN", "Shall I book it for tomorrow at 10 AM?"),
             ("en-IN", "10 AM is not available. Would 11 AM work?"),
+            ("en-IN", "I can book an appointment with Dr. Meera Joshi for you."),
             ("hi-IN", "क्या मैं कल 10 बजे का अपॉइंटमेंट बुक कर दूँ?"),
         ],
     )
