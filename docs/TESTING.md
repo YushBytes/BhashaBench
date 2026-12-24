@@ -1,11 +1,11 @@
 # Testing
 
-The backend suite **collects 3323 tests** across eighty-one modules.
-**3282 run by default and pass**; the 41 live provider tests are *collected
+The backend suite **collects 3326 tests** across eighty-two modules.
+**3285 run by default and pass**; the 41 live provider tests are *collected
 and skipped* unless you opt in. They are skipped, not deselected — which is
-why the collected total (3323) exceeds the number that run (3282). On
+why the collected total (3326) exceeds the number that run (3285). On
 Windows one more is skipped (a symlink test the OS refuses without
-developer mode), so a local run there reports 3281 passed, 42 skipped:
+developer mode), so a local run there reports 3284 passed, 42 skipped:
 
 | Module | Tests | Covers |
 |--------|-------|--------|
@@ -85,6 +85,7 @@ developer mode), so a local run there reports 3281 passed, 42 skipped:
 | `test_pinned_transport.py` | 14 | DNS rebinding: requests to a hostname unknown to real DNS succeed only through the pinned address; a request-time rebinding answer is refused; environment proxies ignored; the pinned backend refuses unchecked hosts, ports and unix sockets; the WebSocket path pinned too |
 | `test_bot_integrations.py` | 32 | Bring your own bot against the reference bot on real sockets: saving is unverified and never returns the token; sealed and row-bound storage; URL and token rules; the connection check's outcomes (connected, wrong token, unreachable, forbidden addresses, voice handshake in the run's format); demotion on change; the whole journey to a completed run that records its bot; mode, project and deletion refusals; tenancy |
 | `test_opinions.py` | 24 | AI opinions, with no model running: every address and model that could leave this machine refused, the documented Ollama request and reply, each failure normalised; and over a real conversation the opinion stored without touching any evaluation, retried after a failure, one at a time, and switched off |
+| `test_clinic_bot.py` | 3 | The demo clinic website: one chat is remembered and two are never mixed, a failed reply is not remembered, and the page says it is a demo |
 | `test_custom_format_bot.py` | 63 | Connecting a bot in its own message format: the body built from the example, conversation ids made by either side, whole-conversation bots, replies in parts, formats and keys that are refused without being echoed; and two practice bots with different formats, unchanged, passing the check and the full ten conversations |
 | `test_bot_tests.py` | 20 | "Test my bot" against the practice bot on a real socket: ten conversations, eight passes and two honest failures; findings, reply times and what changed; an unreachable bot or refused key starts nothing; one test at a time; stopping, resuming after a restart, and an interrupted conversation left unjudged; packs and tenancy |
 | `test_scope_cache.py` | 7 | The per-request project-role cache: roles read once per request, never shared between callers, and never stale after a promotion, removal, new project or rollback; identity and scope in two statements |
@@ -117,7 +118,7 @@ they were skipped and not passed. They never silently pass.
 Point them elsewhere with `BHASHABENCH_TEST_DATABASE_URL`.
 
 ```
-================ 3282 passed, 41 skipped ================
+================ 3285 passed, 41 skipped ================
 ```
 
 pytest is configured in `pyproject.toml` with `filterwarnings = ["error"]`,

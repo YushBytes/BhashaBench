@@ -28,7 +28,7 @@ package-dir = { "" = "backend" }
 
 [tool.setuptools.packages.find]
 where = ["backend"]
-include = ["app*", "reference_bot*"]
+include = ["app*", "reference_bot*", "clinic_bot*"]
 
 # =============================================================================
 # Ruff - linting and formatting

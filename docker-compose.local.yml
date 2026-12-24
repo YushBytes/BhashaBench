@@ -90,6 +90,26 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # A demo clinic website with an AI chatbot to test, answering in its own
+  # message format. A free model in Ollama on this computer writes its replies.
+  clinic-bot:
+    <<: *backend-image
+    command: ["python", "-m", "clinic_bot"]
+    environment:
+      CLINIC_BOT_HOST: 0.0.0.0
+      CLINIC_BOT_OLLAMA_URL: http://host.docker.internal:11434
+      CLINIC_BOT_MODEL: ${CLINIC_BOT_MODEL:-qwen3.5:4b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${CLINIC_BOT_HOST_PORT:-8095}:8095"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8095/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   backend:
     <<: *backend-image
     restart: unless-stopped
@@ -116,13 +136,15 @@ services:
       PIPELINE_FIXTURE_AUDIO_PATH: /app/tests/fixtures/audio/tone_8k_mono.wav
       PIPELINE_FIXTURE_BOT_TEXT_PATH: /app/tests/fixtures/bot_text/cooperative_en.txt
       # The reference bot, for text_bot_test (http) and external_bot_test
-      # (ws_voice). Only this host may be contacted; it sits on the private
-      # Compose network, hence ALLOW_PRIVATE, and is spoken to in plain
+      # (ws_voice), and the clinic bot. Only these may be contacted; they sit on the private
+      # Compose network, hence ALLOW_PRIVATE, and are spoken to in plain
       # http/ws, hence ALLOW_PLAIN_PRIVATE (refused outside development).
       BOT_HTTP_BASE_URL: http://reference-bot:8090
       BOT_WS_URL: ws://reference-bot:8090/v1/voice
       BOT_HTTP_TOKEN: ${LOCAL_BOT_TOKEN:-bhashabench-local-reference-bot}
-      BOT_HTTP_ALLOWED_HOSTS: reference-bot
+      BOT_HTTP_ALLOWED_HOSTS: reference-bot,clinic-bot
+      # A model on a laptop can take most of a minute to answer.
+      BOT_HTTP_TIMEOUT_SECONDS: "90"
       BOT_HTTP_ALLOW_PRIVATE: "true"
       BOT_HTTP_ALLOW_PLAIN_PRIVATE: "true"
     extra_hosts:

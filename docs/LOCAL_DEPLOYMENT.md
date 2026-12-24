@@ -12,6 +12,7 @@ network:
 | `db` | PostgreSQL 16 | not published; only the containers reach it |
 | `migrate` | applies database migrations, then exits | — |
 | `reference-bot` | the repository's test bot (text and voice protocols) | not published |
+| `clinic-bot` | a demo clinic website with an AI chatbot | <http://localhost:8095> |
 
 Everything is bound to `127.0.0.1`, so other machines on your network
 cannot reach it.
@@ -112,6 +113,20 @@ are reported as the offline fakes, and that is expected here.
    bot fails two on purpose: for appointments it does not understand an unclear
    request, and for complaints it turns away a caller with no order number.
 4. Open a failed conversation to read exactly what was said.
+
+**A real AI chatbot to test (optional, free).** <http://localhost:8095> is a demo
+clinic website. A model in Ollama writes every reply, so unlike the practice bot
+nobody decided in advance what it gets wrong. Chat with it, then connect it:
+
+| Field | Value |
+|-------|-------|
+| How does your bot take messages? | In its own format |
+| Link | `http://clinic-bot:8095/chat` |
+| Bot API key | It has no key |
+| One message it accepts | `{"message": "Hello", "chat_id": "abc"}` |
+| The reply it sends | `{"chat_id": "abc", "answer": "Hello! How can I help?"}` |
+
+A test takes several minutes, because the model runs on your computer.
 
 **AI opinions (optional, free).** With [Ollama](https://ollama.com) running on
 the same computer and a model installed (`ollama pull qwen3.5:4b`, about 3.3 GB),

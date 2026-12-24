@@ -60,7 +60,9 @@ Open <http://localhost:3000>, create an account, and connect the practice bot:
 | Bot API key | `bhashabench-local-reference-bot` |
 
 It fails two of the ten conversations on purpose, so you can see what a
-problem looks like. API documentation is at <http://localhost:8000/docs>.
+problem looks like. For a bot that is not scripted, test the
+[demo clinic website](docs/LOCAL_DEPLOYMENT.md) at <http://localhost:8095>, whose
+chatbot is a free AI model (needs Ollama). API documentation is at <http://localhost:8000/docs>.
 
 ```powershell
 docker compose -f docker-compose.local.yml down      # keeps every account and result
@@ -93,9 +95,10 @@ bot gets the same conversation every time. Design decisions are in
 |--------|---------------|
 | `frontend/` | The website: eight pages |
 | `backend/app/` | The API, the simulated caller, the test runner and the scoring |
-| `backend/reference_bot/` | The practice bot |
+| `backend/reference_bot/` | The practice bot, with scripted replies |
+| `backend/clinic_bot/` | A demo clinic website with an AI chatbot to test |
 | `backend/alembic/` | Database migrations |
-| `backend/tests/` | 3323 tests across 81 modules |
+| `backend/tests/` | 3326 tests across 82 modules |
 | `scenarios/` | The conversations; `packs/` is what "Test my bot" runs |
 | `benchmarks/` | The baseline that stops a change from making results worse |
 | `scripts/` | Backup, restore, load test and stack check |
