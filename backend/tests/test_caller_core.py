@@ -387,6 +387,7 @@ class TestSignalExtraction:
         [
             ("en-IN", "Your appointment is booked. Your booking ID is BK-48213."),
             ("en-IN", "Complaint number: 7031. We will call you."),
+            ("en-IN", "Your complaint number is 7,031."),
             ("en-IN", "The visit costs Rs. 500, or 1,200 rupees with tests."),
             ("hi-IN", "आपकी शिकायत दर्ज हो गई है। शिकायत नंबर 7031 है।"),
             ("hi-IN", "फीस ₹500 है।"),

@@ -57,8 +57,8 @@ Choose **Connect a bot**, then **By voice**. To try it with the practice bot,
 use the link `ws://reference-bot:8090/v1/voice` and the key
 `bhashabench-local-reference-bot`.
 
-A conversation takes a few minutes, because it happens in real time and a
-laptop needs several seconds to listen to each reply.
+A test takes about three minutes for each language, because the four
+conversations happen in real time.
 
 ## How far to trust a result
 
@@ -75,8 +75,7 @@ Measured on one laptop, 2026-12-24, with Piper speaking:
 | Hindi phone numbers, digit by digit | 3 of 3 right |
 | Whisper small on 19 of the same Hindi times | 3 written cleanly, which is why it is not used for Hindi |
 | 35 typical Hindi bot replies, typed against spoken | Every time read the same. The scorer read 29 the same way in full; the spellings and questions behind the other differences were then added to the rules |
-| The practice bot by voice in Hindi, all four kinds of job | 13 of 16 passed; the other three are flaws it has on purpose, the same ones the typed tests find |
-| The practice bot by voice in English, appointments | 3 of 4 passed; the fourth is such a flaw |
+| The practice bot by voice, all four kinds of job | 13 of 16 passed in Hindi and 13 of 16 in English; the other three are flaws it has on purpose, the same ones the typed tests find |
 
 The Hindi model writes "दस बजे", not "10 बजे", and no punctuation. Fixed rules
 turn its words into digits, sentences and questions before anything is scored

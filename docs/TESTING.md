@@ -1,9 +1,9 @@
 # Testing
 
-The backend suite **collects 3497 tests** across eighty-six modules.
-**3456 run by default and pass**; the 41 live provider tests are *collected
+The backend suite **collects 3498 tests** across eighty-six modules.
+**3457 run by default and pass**; the 41 live provider tests are *collected
 and skipped* unless you opt in. They are skipped, not deselected — which is
-why the collected total (3497) exceeds the number that run (3456). On
+why the collected total (3498) exceeds the number that run (3457). On
 Windows one more is skipped (a symlink test the OS refuses without
 developer mode), so a local run there reports 3436 passed, 42 skipped:
 
@@ -63,7 +63,7 @@ developer mode), so a local run there reports 3436 passed, 42 skipped:
 | `test_speech_timbre.py` | 132 | The Gnani Timbre adapter against its published contract: JSON body, every documented status and both error shapes, binary-response handling, the streaming WAV header, serialisation, client ownership |
 | `test_speech_core.py` | 121 | The Timbre contract constants, voice catalogue, domain models, registry and service rules - including that a tag the model ignores is refused rather than spoken aloud |
 | `test_speech_api.py` | 77 | The real FastAPI speech routes: binary response and its media types, `X-Speech-*` headers, error mapping, provider capabilities, cleanup on every exit path, security |
-| `test_caller_core.py` | 87 | The caller state machine, the transcript analyser (Indic digits, code-switched keywords), the decision schema and the provider registry |
+| `test_caller_core.py` | 88 | The caller state machine, the transcript analyser (Indic digits, code-switched keywords), the decision schema and the provider registry |
 | `test_caller_answers.py` | 35 | Reading clock times in English and Hindi, and whether a reply contains the expected answer: prices, hours, names, and near misses |
 | `test_caller_rules.py` | 236 | Every rule of the deterministic caller; that five different bot replies produce five different turns; a legality sweep of every state against every shape of reply; a booking for the wrong day or time, and what is not one; a caller with one question |
 | `test_caller_service.py` | 34 | Decision validation, instruction-leak and invented-identifier rejection, synthesis, credential redaction in an error |
@@ -122,7 +122,7 @@ they were skipped and not passed. They never silently pass.
 Point them elsewhere with `BHASHABENCH_TEST_DATABASE_URL`.
 
 ```
-================ 3456 passed, 41 skipped ================
+================ 3457 passed, 41 skipped ================
 ```
 
 pytest is configured in `pyproject.toml` with `filterwarnings = ["error"]`,

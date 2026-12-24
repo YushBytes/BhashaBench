@@ -579,7 +579,7 @@ below Python's recursion limit.
 ## Testing
 
 ```bash
-pytest                                  # 3497 collected; 3456 pass, 41 live ones skipped (Windows also skips 1 symlink test)
+pytest                                  # 3498 collected; 3457 pass, 41 live ones skipped (Windows also skips 1 symlink test)
 pytest backend/tests/test_database.py   # one module
 ruff check . && ruff format --check .   # from the repository root
 npm --prefix frontend test              # frontend unit tests (node --test)

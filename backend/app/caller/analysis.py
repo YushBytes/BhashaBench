@@ -519,7 +519,7 @@ _MONEY = re.compile(
 
 _ISSUED_NUMBER = re.compile(
     r"(booking|appointment|complaint|ticket|token|बुकिंग|अपॉइंटमेंट|शिकायत|टिकट|टोकन)"
-    r"\s+(?:id|no|number|reference|नंबर|आईडी|संख्या)(?!\w)\D{0,12}\d[\d\s/-]*",
+    r"\s+(?:id|no|number|reference|नंबर|आईडी|संख्या)(?!\w)\D{0,12}\d(?:[\d\s/-]|,(?=\d))*",
     re.IGNORECASE,
 )
 """A number the bot hands out, "your booking ID is 48213", is news to the caller.
