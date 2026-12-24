@@ -122,6 +122,7 @@ nobody decided in advance what it gets wrong. Chat with it, then connect it:
 |-------|-------|
 | How does your bot take messages? | In its own format |
 | Link | `http://clinic-bot:8095/chat` |
+| Link to your booking list | `http://clinic-bot:8095/bookings` |
 | Bot API key | It has no key |
 | One message it accepts | `{"message": "Hello", "chat_id": "abc"}` |
 | The reply it sends | `{"chat_id": "abc", "answer": "Hello! How can I help?"}` |

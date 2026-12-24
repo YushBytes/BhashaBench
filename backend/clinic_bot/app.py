@@ -13,11 +13,12 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from app.caller.llm.errors import LlmError
 from app.caller.llm.models import LlmMessage, LlmRequest, LlmRole
 from app.caller.llm.protocol import LlmClient
+from app.utils.timing import today_in_india
 
 PAGE = Path(__file__).with_name("index.html")
 
@@ -34,8 +35,34 @@ To book you need three things: the visitor's name, the day and time, and a phone
 - If the visitor is ill or unsure who to see, offer an appointment with the general doctor.
 - Once you have what you need, say that the appointment is booked and repeat the day and time.
 - Never give medical advice. In an emergency tell them to call 112.
-Reply in the visitor's language, in one or two short sentences. Plain text only.
+In "answer", reply in the visitor's language, in one or two short sentences. Plain text only.
+In "booking", put the appointment when you are booking it now, and null in every other reply. \
+Write its date as YYYY-MM-DD and its time as HH:MM on a 24-hour clock.
 """
+
+TEXT = {"type": "string"}
+REPLY = {
+    "type": "object",
+    "properties": {
+        "answer": TEXT,
+        "booking": {
+            "anyOf": [
+                {"type": "null"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "name": TEXT,
+                        "date": TEXT,
+                        "time": TEXT,
+                        "phone": {"type": ["string", "null"]},
+                    },
+                    "required": ["name", "date", "time", "phone"],
+                },
+            ]
+        },
+    },
+    "required": ["answer", "booking"],
+}
 
 MAX_CHATS = 500
 MAX_MESSAGES = 30
@@ -48,6 +75,18 @@ class ChatIn(BaseModel):
     chat_id: str | None = Field(default=None, max_length=64)
 
 
+class Booking(BaseModel):
+    name: str
+    date: str
+    time: str
+    phone: str | None
+
+
+class ModelReply(BaseModel):
+    answer: str = Field(min_length=1)
+    booking: Booking | None
+
+
 class ChatOut(BaseModel):
     chat_id: str
     answer: str
@@ -56,6 +95,7 @@ class ChatOut(BaseModel):
 def create_app(model: LlmClient) -> FastAPI:
     app = FastAPI(title="Neem Tree Clinic (demo)")
     chats: OrderedDict[str, list[LlmMessage]] = OrderedDict()
+    saved: OrderedDict[str, Booking] = OrderedDict()  # one per chat: a correction replaces it
 
     @app.get("/", response_class=HTMLResponse)
     def page() -> str:
@@ -65,6 +105,11 @@ def create_app(model: LlmClient) -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.get("/bookings")
+    def bookings() -> list[dict[str, str | None]]:
+        """What the clinic's staff would see. Open, because every patient here is invented."""
+        return [{"id": chat_id, **b.model_dump()} for chat_id, b in saved.items()]
+
     @app.post("/chat")
     async def chat(body: ChatIn) -> ChatOut:
         known = body.chat_id in chats
@@ -73,14 +118,26 @@ def create_app(model: LlmClient) -> FastAPI:
         try:
             response = await model.complete(
                 LlmRequest(
-                    messages=(LlmMessage(LlmRole.SYSTEM, INSTRUCTIONS), *history[-MAX_MESSAGES:]),
-                    max_output_tokens=150,
+                    messages=(
+                        LlmMessage(
+                            LlmRole.SYSTEM,
+                            f"{INSTRUCTIONS}Today is {today_in_india():%A, %Y-%m-%d}.",
+                        ),
+                        *history[-MAX_MESSAGES:],
+                    ),
+                    max_output_tokens=300,
                     temperature=0.0,
+                    response_schema=REPLY,
                 )
             )
-        except LlmError as exc:
+            reply = ModelReply.model_validate_json(response.text)
+        except (LlmError, ValidationError) as exc:
             raise HTTPException(503, "The assistant is not available right now.") from exc
-        answer = response.text.strip()
+        answer = reply.answer.strip()
+        if reply.booking is not None:
+            saved[chat_id] = reply.booking
+            if len(saved) > MAX_CHATS:
+                saved.popitem(last=False)
         chats[chat_id] = [*history, LlmMessage(LlmRole.ASSISTANT, answer)][-MAX_MESSAGES:]
         chats.move_to_end(chat_id)
         if len(chats) > MAX_CHATS:
