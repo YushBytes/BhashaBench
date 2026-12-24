@@ -96,15 +96,14 @@ def get_pack(key: str) -> Pack:
     return pack
 
 
-SPOKEN_LANGUAGE = "en-IN"
 TYPED_NAME, SPOKEN_NAME = "Rahul Sharma", "David Thomas"
 
 
 def spoken(pack: Pack) -> Pack:
-    """The pack as our English voice can say it.
+    """The pack as our voices can say it.
 
-    That voice says "Rahul Sharma" as "ruffle sharmer", and mixed Hindi no
-    better, so a bot that misheard either would be blamed for our accent. The
+    The English one says "Rahul Sharma" as "ruffle sharmer", and neither can say
+    Hindi and English mixed, so a bot would be blamed for our accent. The
     suite has its own name, so typed scenarios are never reused.
     """
 
@@ -116,10 +115,9 @@ def spoken(pack: Pack) -> Pack:
     return replace(
         pack,
         name=f"{pack.name} (spoken)",
-        languages=(SPOKEN_LANGUAGE,),
         cases=cases,
-        specs={(c.key, SPOKEN_LANGUAGE): said(pack.specs[c.key, SPOKEN_LANGUAGE]) for c in cases},
+        specs={(c.key, tag): said(pack.specs[c.key, tag]) for c in cases for tag in pack.languages},
     )
 
 
-__all__ = ["SPOKEN_LANGUAGE", "Pack", "PackCase", "get_pack", "packs", "spoken"]
+__all__ = ["Pack", "PackCase", "get_pack", "packs", "spoken"]

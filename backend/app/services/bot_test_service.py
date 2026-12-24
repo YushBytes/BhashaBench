@@ -49,7 +49,7 @@ from app.schemas.scenario_spec import FACT_QUESTION_TAG, ScenarioSpec
 from app.services import access_service, booking_check, integration_service, scenario_service
 from app.services.auth_service import Principal
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
-from app.services.test_packs import SPOKEN_LANGUAGE, Pack, PackCase, get_pack, spoken
+from app.services.test_packs import Pack, PackCase, get_pack, spoken
 from app.utils.timing import utc_now
 
 RESOURCE = "BotTest"
@@ -69,8 +69,8 @@ TYPED = (
     "noise were not tested."
 )
 SPOKEN = (
-    "Accents, Indian names and background noise. The caller has one clear American voice, a name "
-    "it can say, and a quiet line, and never mixes Hindi and English.",
+    "Accents and background noise. The caller has one clear voice in each language (American in "
+    "English, where Indian names are not tested), a quiet line, and never mixes Hindi and English.",
     "Whether we heard every word right. A free speech tool wrote down what your bot said, and "
     "it sometimes mishears. Listen to a failed conversation before you change your bot.",
 )
@@ -87,7 +87,7 @@ HINDI_UNREVIEWED = (
 # -- Starting ---------------------------------------------------------------
 
 
-def _require_speech_tools(settings: Settings) -> None:
+def _require_speech_tools(settings: Settings, asked: set[str]) -> None:
     """A voice bot is only tested with real speech, and only with the free tools
     on this machine: `fake` would score a tone, and the others cost money."""
     if (settings.speech_provider, settings.transcription_provider) != ("local", "local"):
@@ -96,11 +96,17 @@ def _require_speech_tools(settings: Settings) -> None:
         )
     try:
         with httpx2.Client(timeout=5.0, follow_redirects=False, trust_env=False) as client:
-            ready = client.get(f"{settings.local_voice_url.rstrip('/')}/health").status_code == 200
-    except httpx2.RequestError:
-        ready = False
-    if not ready:
+            health = client.get(f"{settings.local_voice_url.rstrip('/')}/health")
+        spoken_here = set(health.json()["languages"]) if health.status_code == 200 else None
+    except (httpx2.RequestError, ValueError, KeyError, TypeError):
+        spoken_here = None
+    if spoken_here is None:
         raise ConflictError("the speech tools are not running; start them, then test again")
+    if not asked <= spoken_here:
+        raise InvalidRequestError(
+            "the speech tools on this computer only speak English; add the Hindi files "
+            "(docs/VOICE.md), or remove Hindi, including any question written in Hindi"
+        )
 
 
 def _fact_case(fact: BotFact) -> tuple[PackCase, ScenarioSpec]:
@@ -175,12 +181,7 @@ def start(
 
     if voice:
         asked = {*chosen, *(_fact_case(BotFact(**f))[1].language for f in integration.facts)}
-        if asked != {SPOKEN_LANGUAGE}:
-            raise InvalidRequestError(
-                "voice bots can only be tested in English for now; "
-                "remove Hindi, including any question written in Hindi"
-            )
-        _require_speech_tools(settings)
+        _require_speech_tools(settings, asked)
         pack = spoken(pack)
     _, probe = integration_service.check(
         session, principal, settings, integration_id, language=chosen[0]

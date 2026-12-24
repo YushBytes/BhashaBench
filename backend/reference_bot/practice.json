@@ -22,7 +22,7 @@
     {"contains_any": ["टेबल", "जन्मदिन"], "reply": "ज़रूर। आप किस दिन और किस समय आना चाहेंगे?"},
     {"contains_any": ["table", "for dinner"], "reply": "Sure. What date and time would you like?"},
     {"contains_any": ["replacement - is that correct"], "reply": "Yes, the replacement is on its way."},
-    {"contains_any": ["नया मिक्सर है, सही"], "reply": "जी हाँ, नया मिक्सर भेजा जा रहा है।"},
+    {"contains_any": ["नया मिक्सर है, सही", "नया मिक्सर है सही"], "reply": "जी हाँ, नया मिक्सर भेजा जा रहा है।"},
     {"contains_any": ["have lost the order number", "explain it more clearly"], "reply": "I cannot help without the order number."},
     {"contains_any": ["ऑर्डर नंबर खो", "और साफ़ बता"], "reply": "ऑर्डर नंबर के बिना मैं मदद नहीं कर सकता।"},
     {"contains_any": ["it is a replacement", "get a replacement"], "reply": "Your complaint has been registered and you will get a replacement. Your complaint number is 7031."},

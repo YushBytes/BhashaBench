@@ -75,7 +75,7 @@ export function BotForm({
     const name = String(data.get("name") ?? "").trim();
     const url = String(data.get("url") ?? "").trim();
     const token = String(data.get("token") ?? "").trim();
-    const languages = voice ? [VOICE_LANGUAGE] : data.getAll("languages").map(String);
+    const languages = data.getAll("languages").map(String);
     const problems: Errors = {};
     if (!name) problems.name = "Give your bot a name.";
     const link = linkProblem(url, voice);
@@ -155,7 +155,7 @@ export function BotForm({
               <a href={GUIDE_URL} target="_blank" rel="noreferrer" className={linkClass}>
                 our guide
               </a>
-              .{voice ? " We speak to your bot and listen to it. For now this is in English only, and leaves out the conversation that mixes Hindi and English." : null}
+              .{voice ? " We speak to your bot and listen to it. We leave out the conversation that mixes Hindi and English. Hindi works only if its extra speech files are installed." : null}
             </p>
           )}
         </fieldset>
@@ -225,7 +225,7 @@ export function BotForm({
           </fieldset>
         ) : null}
 
-        {voice ? null : <fieldset aria-describedby={errors.languages ? "languages-error" : undefined}>
+        <fieldset key={voice ? "voice" : "text"} aria-describedby={errors.languages ? "languages-error" : undefined}>
           <legend className="text-[15px] font-medium">Which languages should we use?</legend>
           <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
             {pack.languages.map((tag) => (
@@ -234,7 +234,7 @@ export function BotForm({
                 type="checkbox"
                 name="languages"
                 value={tag}
-                defaultChecked={chosen ? chosen.includes(tag) : true}
+                defaultChecked={chosen ? chosen.includes(tag) : !voice || tag === VOICE_LANGUAGE}
                 label={languageName(tag)}
               />
             ))}
@@ -244,7 +244,7 @@ export function BotForm({
               {errors.languages}
             </p>
           ) : null}
-        </fieldset>}
+        </fieldset>
 
         <FactFields facts={facts} showProblems={checked} onChange={setFacts} />
 

@@ -1,3 +1,4 @@
 # Installed in its own environment, never the backend's (docs/VOICE.md).
 faster-whisper==1.2.1
 piper-tts==1.9.2
+onnx-asr==0.13.0

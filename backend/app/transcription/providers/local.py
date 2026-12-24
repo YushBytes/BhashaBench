@@ -1,4 +1,4 @@
-"""Whisper on this computer, through `voice_service`. Free, and sends nothing away."""
+"""Whisper, and a Hindi model, through `voice_service`. Free, and sends nothing away."""
 
 from __future__ import annotations
 
@@ -28,14 +28,15 @@ PROVIDER_NAME = "local"
 
 CAPABILITIES = ProviderCapabilities(
     name=PROVIDER_NAME,
-    display_name="Whisper on this computer",
-    languages=frozenset({"en-IN"}),
+    display_name="Speech recognition on this computer",
+    languages=frozenset({"en-IN", "hi-IN"}),
     batch_encodings=frozenset({AudioEncoding.WAV}),
     requires_credentials=False,
     notes=(
         "Runs on this computer and costs nothing.",
         "Takes several seconds a reply on an ordinary laptop.",
-        "English only: it misheard clock times in Hindi. Check a recording before trusting it.",
+        "Hindi only when its optional files are installed (docs/VOICE.md).",
+        "Hindi numbers and punctuation are put back by rules, not heard.",
     ),
 )
 

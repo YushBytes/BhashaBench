@@ -101,7 +101,7 @@ export default function HomePage() {
             >
               the connection guide
             </a>
-            . Voice bots can be tested in English if they use our voice format. We cannot test phone calls yet.
+            . Voice bots can be tested if they use our voice format. We cannot test phone calls yet.
           </p>
         </section>
       </main>

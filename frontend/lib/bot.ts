@@ -13,7 +13,8 @@ export const MIN_KEY_CHARS = 16;
 export const MAX_KEY_CHARS = 4096;
 export const MAX_URL_CHARS = 2048;
 
-/** Voice bots are only spoken to in this language so far; the server decides. */
+/** The language every computer with the speech tools has. Hindi is an optional
+ * extra there, and the server refuses it plainly when it is missing. */
 export const VOICE_LANGUAGE = "en-IN";
 
 export function linkProblem(raw: string, voice = false): string | null {

@@ -17,15 +17,18 @@ from app.transcription.redaction import redact
 from app.utils.timing import monotonic_seconds
 
 PROVIDER_NAME = "local"
-LANGUAGES = frozenset({"en-IN"})
+LANGUAGES = frozenset({"en-IN", "hi-IN"})
 MODEL = "piper"
-VOICE = "ljspeech"
+VOICES = {"en-IN": "ljspeech", "hi-IN": "rohan"}
 
 CAPABILITIES = SynthesisCapabilities(
     name=PROVIDER_NAME,
     display_name="Piper on this computer",
     languages=LANGUAGES,
-    voices=(VoiceDescriptor(name=VOICE, gender="female", character="English (US accent)"),),
+    voices=(
+        VoiceDescriptor(name="ljspeech", gender="female", character="English (US accent)"),
+        VoiceDescriptor(name="rohan", gender="male", character="Hindi"),
+    ),
     models=frozenset({MODEL}),
     default_model=MODEL,
     containers=frozenset({AudioContainer.WAV}),
@@ -35,7 +38,8 @@ CAPABILITIES = SynthesisCapabilities(
     serialises_requests=True,
     notes=(
         "Runs on this computer and costs nothing.",
-        "English only, in one voice with a US accent, not an Indian one.",
+        "English in one voice with a US accent, not an Indian one.",
+        "Hindi only when its optional files are installed (docs/VOICE.md).",
     ),
 )
 
@@ -101,7 +105,7 @@ class LocalSynthesisProvider:
             content_type="audio/wav",
             provider=PROVIDER_NAME,
             model=MODEL,
-            voice=VOICE,
+            voice=VOICES[request.language],
             language=request.language,
             requested_language=request.language,
             latency_ms=round((monotonic_seconds() - started) * 1000, 3),

@@ -1,9 +1,9 @@
 # Testing
 
-The backend suite **collects 3478 tests** across eighty-six modules.
-**3437 run by default and pass**; the 41 live provider tests are *collected
+The backend suite **collects 3497 tests** across eighty-six modules.
+**3456 run by default and pass**; the 41 live provider tests are *collected
 and skipped* unless you opt in. They are skipped, not deselected — which is
-why the collected total (3478) exceeds the number that run (3437). On
+why the collected total (3497) exceeds the number that run (3456). On
 Windows one more is skipped (a symlink test the OS refuses without
 developer mode), so a local run there reports 3436 passed, 42 skipped:
 
@@ -90,7 +90,7 @@ developer mode), so a local run there reports 3436 passed, 42 skipped:
 | `test_opinions.py` | 24 | AI opinions, with no model running: every address and model that could leave this machine refused, the documented Ollama request and reply, each failure normalised; and over a real conversation the opinion stored without touching any evaluation, retried after a failure, one at a time, and switched off |
 | `test_clinic_bot.py` | 5 | The demo clinic website: a booking is listed once and a correction replaces it, a reply out of format is refused, one chat is remembered and two are never mixed, a failed reply is not remembered, and the page says it is a demo |
 | `test_custom_format_bot.py` | 63 | Connecting a bot in its own message format: the body built from the example, conversation ids made by either side, whole-conversation bots, replies in parts, formats and keys that are refused without being echoed; and two practice bots with different formats, unchanged, passing the check and the full ten conversations |
-| `test_voice_tests.py` | 9 | Voice bots through the free local tools: the real `voice_service`, adapters, WebSocket bot and run engine, with a tone standing in for each sentence - the practice bot's flaw found, a wrong time caught, the recording playable; Hindi, missing tools and stopped tools refused plainly; tools off this machine refused at startup |
+| `test_voice_tests.py` | 28 | Voice bots through the free local tools: the real `voice_service`, adapters, WebSocket bot and run engine, with a tone standing in for each sentence - the practice bot's flaw found, a wrong time caught, the recording playable; Hindi spoken when installed, and its heard words turned into digits, sentences and questions; missing Hindi, missing tools and stopped tools refused plainly; tools off this machine refused at startup |
 | `test_bot_tests.py` | 34 | "Test my bot" against the practice bot on a real socket: ten conversations, eight passes and two honest failures; a bot that books the wrong day or time; the owner's facts, asked and scored; the owner's booking list deciding, and one that cannot be read left unjudged; findings, reply times and what changed; an unreachable bot or refused key starts nothing; one test at a time; stopping, resuming after a restart, and an interrupted conversation left unjudged; packs and tenancy |
 | `test_scope_cache.py` | 7 | The per-request project-role cache: roles read once per request, never shared between callers, and never stale after a promotion, removal, new project or rollback; identity and scope in two statements |
 | `test_caller_phrases.py` | 33 | Phrase tables: every slot filled with only its placeholders, each table in its own script, the unreviewed status declared and reported by the provider listing and on every run, and docs/PHRASE_REVIEW.md identical to the code |
@@ -122,7 +122,7 @@ they were skipped and not passed. They never silently pass.
 Point them elsewhere with `BHASHABENCH_TEST_DATABASE_URL`.
 
 ```
-================ 3437 passed, 41 skipped ================
+================ 3456 passed, 41 skipped ================
 ```
 
 pytest is configured in `pyproject.toml` with `filterwarnings = ["error"]`,

@@ -23,7 +23,7 @@ bot, test again, and see what changed.
 - **Your bot as it is.** Paste one example message and one example reply, and
   BhashaBench works out how to talk to it. The
   [connection guide](docs/CONNECT_YOUR_BOT.md) says what is supported.
-- **Voice bots, in English.** Free tools on your computer speak to the bot and
+- **Voice bots, in English and Hindi.** Free tools on your computer speak to the bot and
   listen to it, and you can play each conversation back. See
   [testing a voice bot](docs/VOICE.md).
 - **An AI's second opinion, free.** With [Ollama](https://ollama.com) on your
@@ -108,7 +108,7 @@ bot gets the same conversation every time. Design decisions are in
 | `backend/voice_service/` | The free speech tools for voice bots |
 | `backend/clinic_bot/` | A demo clinic website with an AI chatbot to test |
 | `backend/alembic/` | Database migrations |
-| `backend/tests/` | 3478 tests across 86 modules |
+| `backend/tests/` | 3497 tests across 86 modules |
 | `scenarios/` | The conversations; `packs/` is what "Test my bot" runs |
 | `benchmarks/` | The baseline that stops a change from making results worse |
 | `scripts/` | Backup, restore, load test and stack check |

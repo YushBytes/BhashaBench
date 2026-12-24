@@ -25,7 +25,7 @@ Connect bot -> Test my bot -> Progress -> Findings -> Fix bot -> Test again
 
 | Field | Example | Today |
 |-------|---------|-------|
-| Text or voice | Text | Exists; voice is English only |
+| Text or voice | Text | Exists; Hindi voice needs two optional files |
 | Bot link | `https://bot.example.com` | Exists |
 | Bot API key | `...a1b2` | Exists, labelled "Bearer token" |
 | What the bot does | Appointment booking | **New** |
@@ -124,7 +124,7 @@ Scoring (exists, now automatic) --> Findings (NEW: combines the scores)
 | 4 | Connect form, progress and findings pages | The whole flow works in a browser with the reference bot |
 | 5 | Flexible connector for custom text APIs | A test bot with a different message format passes the connection check and a full test |
 | 6 | First platform adapter | Its offline tests pass; a real check needs an account on that platform |
-| 7 | Voice bots | Built for English, with free tools on this computer ([VOICE.md](VOICE.md)). Hindi waits for a listening model that hears clock times correctly |
+| 7 | Voice bots | Built for English and Hindi, with free tools on this computer ([VOICE.md](VOICE.md)). The Hindi voice's licence covers your own use only |
 | 8 | More packs, languages and platforms | Chosen from what real users bring |
 
 Steps 1 to 5 use text bots only and cost nothing.

@@ -153,7 +153,7 @@ caller/llm/clients/
                is local, free and used for AI opinions
 evaluation/    the evaluation engine (Phase 11): normalisation, error
                rates, the metric registry. Deterministic; calls nothing
-voice_service/ (beside app/) Piper and Whisper as a separate local program;
+voice_service/ (beside app/) speaking and listening as a separate local program;
                the `local` providers are its only clients in app/
 telephony/     telephony (Phase 8): E.164 numbers, guardrails, the
                provider contract, status rules, our own webhook signature
@@ -408,10 +408,11 @@ our idempotency key.
 **Our failure is "not judged", never "failed".** A crash, a restart or a full
 server costs a conversation its verdict, not the bot its score.
 
-**A voice bot is tested with the `local` tools or not at all**, in English only:
-Whisper small misheard Hindi clock times, so a wrong booking could have passed.
-Do not add Hindi without repeating the measurement in `docs/VOICE.md`. Keep
-Piper (GPL) out of the backend's requirements and images.
+**A voice bot is tested with the `local` tools or not at all**.
+Hindi is an optional extra with its own listener: Whisper small misheard Hindi
+clock times, so a wrong booking could have passed. Do not change a listener or
+add a language without repeating the measurement in `docs/VOICE.md`. Keep Piper
+(GPL) and the `rohan` voice (no redistribution) out of the repository and images.
 
 **An AI opinion is never a result.** `opinion_service` stores it beside the
 run, not in its evaluations, and nothing may count it, colour it as pass or
@@ -578,7 +579,7 @@ below Python's recursion limit.
 ## Testing
 
 ```bash
-pytest                                  # 3478 collected; 3437 pass, 41 live ones skipped (Windows also skips 1 symlink test)
+pytest                                  # 3497 collected; 3456 pass, 41 live ones skipped (Windows also skips 1 symlink test)
 pytest backend/tests/test_database.py   # one module
 ruff check . && ruff format --check .   # from the repository root
 npm --prefix frontend test              # frontend unit tests (node --test)

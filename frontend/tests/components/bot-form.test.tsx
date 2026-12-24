@@ -62,13 +62,13 @@ describe("BotForm", () => {
     expect(api.createBot).not.toHaveBeenCalled();
   });
 
-  it("tests a voice bot in English only, at its wss:// link", async () => {
+  it("tests a voice bot in English unless Hindi is chosen, at its wss:// link", async () => {
     const user = userEvent.setup();
     api.createBot.mockResolvedValue({ ...bot, protocol: "ws_voice" });
     api.startTest.mockResolvedValue({ id: "t1" });
     render(<BotForm projectId="p1" packs={packs} />);
     await user.click(screen.getByLabelText(/^By voice/));
-    expect(screen.queryByLabelText("Hindi")).toBeNull();
+    expect((screen.getByLabelText("Hindi") as HTMLInputElement).checked).toBe(false);
     await fill(user);
     await user.click(go());
     expect(screen.getByText("A voice bot's link starts with wss://")).toBeTruthy();

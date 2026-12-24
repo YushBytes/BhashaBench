@@ -20,6 +20,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
+from app.caller.analysis import names_another_time
 from app.core.config import Settings
 from app.models import Project
 from app.speech.errors import SpeechProviderUnavailableError
@@ -43,7 +44,8 @@ from tests.test_bot_tests import (  # noqa: F401 - `executor` and `project` are 
     executor,
     project,
 )
-from voice_service.server import as_said, build_server
+from voice_service.hindi import as_written
+from voice_service.server import as_said, broken_at, build_server
 
 FRAME = 0.02
 
@@ -73,10 +75,16 @@ class _Tones:
         return self.said[round(seconds / FRAME) - 5]
 
 
+ENGLISH = {"en-IN": "whisper-small"}
+BOTH = {**ENGLISH, "hi-IN": "indicconformer-hi"}
+
+
 @pytest.fixture
-def tools() -> Iterator[str]:
+def tools(request: pytest.FixtureRequest) -> Iterator[str]:
+    """Hindi is optional, so a computer has it only when a test asks for it."""
     tones = _Tones()
-    server = build_server(("127.0.0.1", 0), tones.speak, tones.listen)
+    languages = getattr(request, "param", ENGLISH)
+    server = build_server(("127.0.0.1", 0), tones.speak, tones.listen, languages)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     yield f"http://127.0.0.1:{server.server_address[1]}"
@@ -131,6 +139,24 @@ class TestAVoiceBot:
         recording = api_client.get(f"{API}/test-runs/{run}/recording/audio")
         assert recording.content[:4] == b"RIFF"
 
+    @pytest.mark.parametrize("tools", [BOTH], indirect=True)
+    def test_is_spoken_with_in_hindi_when_the_files_are_there(
+        self,
+        api_client: TestClient,
+        executor: _Executor,  # noqa: F811
+        project: Project,  # noqa: F811
+        tools: str,
+    ) -> None:
+        config = BotConfig(token=TOKEN, script=load_path(str(SCRIPT)), voice_service_url=tools)
+        with serve(create_app(config)) as url:
+            started = _start(api_client, _voice(api_client, project, url), "hi-IN")
+            assert started.status_code == 202, started.text
+            done = _finish(api_client, started.json()["id"])
+        assert done["languages"] == ["hi-IN"]
+        assert len(done["cases"]) == 4 and done["unjudged"] == 0, done["cases"]
+        turns = api_client.get(f"{API}/test-runs/{done['cases'][0]['run_id']}/turns").text
+        assert "राहुल शर्मा" in turns and "David" not in turns
+
     def test_that_books_the_wrong_time_is_caught(
         self,
         api_client: TestClient,
@@ -165,7 +191,7 @@ class TestAVoiceBot:
         )
         for refused in (_start(api_client, bot, "en-IN", "hi-IN"), _start(api_client, hindi)):
             assert refused.status_code == 422
-            assert "in English for now" in refused.json()["error"]["message"]
+            assert "only speak English" in refused.json()["error"]["message"]
         settings.local_voice_url = f"http://127.0.0.1:{unused_port()}"
         assert "not running" in _start(api_client, bot).json()["error"]["message"]
         settings.speech_provider = "fake"
@@ -216,6 +242,39 @@ class TestTheAdapters:
 
     def test_a_long_number_is_said_digit_by_digit(self) -> None:
         assert as_said("On 9876501234 at 10 AM.") == "On 9 8 7 6 5 0 1 2 3 4 at 10 AM."
+
+    @pytest.mark.parametrize(
+        ("heard", "written"),
+        [
+            ("कल सुबह दस बजे का अपॉंटमेंट बुक हो गया है", "कल सुबह 10 बजे का अपॉइंटमेंट बुक हो गया है।"),
+            ("कल शाम पाच बजे", "कल शाम 5 बजे।"),
+            ("सुबह साढ़े नौ से शाम छह बजे तक", "सुबह 9:30 से शाम 6 बजे तक।"),
+            ("पौने ग्यारह बजे", "10:45 बजे।"),
+            ("डेढ़ बजे", "1:30 बजे।"),
+            ("सुबह दस बजकर तीस मिनट पर", "सुबह 10:30 बजे पर।"),
+            ("वह नौ आठ सात छ पांच शून्य एक दो तीन चार है", "वह 9876501234 है।"),
+            ("फ़ीस एक हजार पांच सौ रूपये है", "फ़ीस 1500 रुपये है।"),
+            ("साढ़े तीन सौ रुपए और दो दिन", "350 रुपये और 2 दिन।"),
+            ("पाच लोगों के लिए", "पाँच लोगों के लिए।"),
+            ("एक मिनट, नंबर बता दो", "एक मिनट, नंबर बता दो।"),
+            ("आपका नाम क्या है", "आपका नाम क्या है?"),
+            ("आप कह रहे हैं कल सुबह दस बजे सही है", "आप कह रहे हैं कल सुबह 10 बजे सही है?"),
+            ("जी हां यह सही है", "जी हां यह सही है।"),
+            ("", ""),
+        ],
+    )
+    def test_spoken_hindi_is_read_as_if_typed(self, heard: str, written: str) -> None:
+        assert as_written(heard) == written
+
+    @pytest.mark.parametrize("pause", [" ", "\n"])
+    def test_a_wrong_time_does_not_hide_in_the_question_after_it(self, pause: str) -> None:
+        heard = f"कल सुबह नौ बजे का अपॉंटमेंट बुक हो गया है{pause}क्या मैं और कुछ मदद कर सकता हूं"
+        assert names_another_time(as_written(heard), "सुबह 10 बजे")
+
+    def test_a_pause_ends_a_sentence_between_words(self) -> None:
+        tokens = [" जी", " हां", " क", "ल", " आइए"]
+        assert broken_at(tokens, [0.1, 0.4, 1.4, 1.6, 1.9], [0.6]) == " जी हां\nकल आइए"
+        assert broken_at(tokens, [0.1, 0.4, 0.7, 0.9, 1.2], []) == " जी हां कल आइए"
 
     def test_the_speech_server_refuses_what_it_cannot_use(self, tools: str) -> None:
         with httpx2.Client(base_url=tools, trust_env=False) as client:

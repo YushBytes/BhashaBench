@@ -9,7 +9,7 @@ connection check proves (and what it does not), and how to run your first
 test. The API is described in [API.md](API.md).
 
 **The website tests bots that book appointments or tables, take order
-complaints, or collect enquiries for a call back.** Voice bots are tested in English, on a computer with the free speech tools ([VOICE.md](VOICE.md)). The "token" below is what the website calls the *bot API key*.
+complaints, or collect enquiries for a call back.** Voice bots are tested on a computer with the free speech tools ([VOICE.md](VOICE.md)). The "token" below is what the website calls the *bot API key*.
 
 ## 1. Choose how your bot is reached
 

@@ -1,6 +1,6 @@
 """A small speech server for this computer: `python -m voice_service --models DIR`.
 
-    GET  /health                       {"status": "ok", "languages": [...], "model": ...}
+    GET  /health                       {"status": "ok", "languages": [...], "models": {...}}
     POST /speak   {"text", "language", "sample_rate_hz"}      -> audio/wav
     POST /listen?language=en-IN        a 16-bit WAV           -> {"text", "model"}
 
@@ -17,16 +17,20 @@ import json
 import re
 import threading
 import wave
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-VOICES = {"en-IN": "en_US-ljspeech-medium"}
-"""No Hindi: Whisper small heard "ग्यारह बजे" as "यारा बजे", so a bot that booked
-the wrong time could pass. The measurements are in docs/VOICE.md."""
-MODEL = "whisper-small"
+from voice_service.hindi import as_written
+
+VOICES = {"en-IN": "en_US-ljspeech-medium", "hi-IN": "hi_IN-rohan-medium"}
+MODELS = {"en-IN": "whisper-small", "hi-IN": "indicconformer-hi"}
+"""Hindi has its own listener: Whisper small heard "ग्यारह बजे" as "यारा बजे", so a
+bot that booked the wrong time could pass. The measurements are in docs/VOICE.md."""
+SENTENCE_PAUSE_SECONDS = 0.4
+"""Quiet this long ends a sentence. Within one, the longest measured was 0.32 s."""
 MAX_BODY_BYTES = 10 * 1024 * 1024
 MAX_TEXT_CHARS = 2000
 
@@ -39,19 +43,65 @@ def as_said(text: str) -> str:
     return re.sub(r"\d{5,}", lambda number: " ".join(number[0]), text)
 
 
+def broken_at(tokens: Sequence[str], times: Sequence[float], pauses: Iterable[float]) -> str:
+    """The heard text with a new line where the speaker paused.
+
+    The model may place a sound slightly off, so a pause breaks the text at the
+    widest gap around it, and only between words.
+    """
+    starts = [i for i in range(1, len(tokens)) if tokens[i].startswith(" ")]
+    breaks = set()
+    for pause in pauses:
+        near = [i for i in starts if times[i - 1] - 0.3 <= pause <= times[i]]
+        if near:
+            breaks.add(max(near, key=lambda i: times[i] - times[i - 1]))
+    return "".join("\n" + t.lstrip() if i in breaks else t for i, t in enumerate(tokens))
+
+
+def installed(models: Path) -> dict[str, str]:
+    """The languages whose files are all here. Hindi is optional (docs/VOICE.md)."""
+    return {
+        tag: model
+        for tag, model in MODELS.items()
+        if tag == "en-IN"
+        or (
+            (models / model / "model.int8.onnx").is_file()
+            and (models / "piper" / f"{VOICES[tag]}.onnx").is_file()
+        )
+    }
+
+
 def load(models: Path) -> tuple[Speak, Listen]:
     import numpy as np
     from faster_whisper import WhisperModel
     from piper import PiperVoice, SynthesisConfig
 
     voices = {
-        tag: PiperVoice.load(models / "piper" / f"{name}.onnx") for tag, name in VOICES.items()
+        tag: PiperVoice.load(models / "piper" / f"{VOICES[tag]}.onnx") for tag in installed(models)
     }
     # No sampling noise, so the same words always give the same audio.
     steady = SynthesisConfig(noise_scale=0.0, noise_w_scale=0.0)
     whisper = WhisperModel(
-        str(models / MODEL), device="cpu", compute_type="int8", local_files_only=True
+        str(models / MODELS["en-IN"]), device="cpu", compute_type="int8", local_files_only=True
     )
+
+    if "hi-IN" in voices:
+        import onnx_asr
+
+        hindi = onnx_asr.load_model(
+            "nemo-conformer-ctc",
+            models / MODELS["hi-IN"],
+            quantization="int8",
+            providers=["CPUExecutionProvider"],
+        ).with_timestamps()
+
+    def hear_hindi(samples: Any) -> str:
+        heard = hindi.recognize(samples, sample_rate=16_000)
+        frames = np.abs(samples[: len(samples) // 320 * 320]).reshape(-1, 320).max(axis=1)
+        loud = np.flatnonzero(frames > max(0.01, 0.02 * frames.max(initial=0)))
+        # Where each long quiet stretch starts, in seconds: 320 samples are 20 ms.
+        quiet = np.diff(loud) * 0.02 > SENTENCE_PAUSE_SECONDS
+        return as_written(broken_at(heard.tokens, heard.timestamps, loud[:-1][quiet] * 0.02))
 
     def resample(samples: Any, source: int, target: int) -> Any:
         size = round(len(samples) * target / source)
@@ -83,8 +133,11 @@ def load(models: Path) -> tuple[Speak, Listen]:
         if len(frames) == 0:
             return ""
         samples = frames.reshape(-1, channels).mean(axis=1) / 32768
+        samples = resample(samples, rate, 16_000).astype(np.float32)
+        if language == "hi-IN":
+            return hear_hindi(samples)
         segments, _ = whisper.transcribe(
-            resample(samples, rate, 16_000).astype(np.float32),
+            samples,
             language=language.split("-")[0],
             beam_size=5,
             condition_on_previous_text=False,
@@ -95,7 +148,10 @@ def load(models: Path) -> tuple[Speak, Listen]:
     return speak, listen
 
 
-def build_server(address: tuple[str, int], speak: Speak, listen: Listen) -> ThreadingHTTPServer:
+def build_server(
+    address: tuple[str, int], speak: Speak, listen: Listen, languages: Mapping[str, str]
+) -> ThreadingHTTPServer:
+    """`languages` maps each one this computer can test to its listening model."""
     one_at_a_time = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
@@ -112,7 +168,9 @@ def build_server(address: tuple[str, int], speak: Speak, listen: Listen) -> Thre
         def do_GET(self) -> None:
             if self.path != "/health":
                 return self._json(404, {"error": "not found"})
-            self._json(200, {"status": "ok", "languages": sorted(VOICES), "model": MODEL})
+            self._json(
+                200, {"status": "ok", "languages": sorted(languages), "models": dict(languages)}
+            )
 
         def do_POST(self) -> None:
             length = self.headers.get("Content-Length", "")
@@ -137,15 +195,15 @@ def build_server(address: tuple[str, int], speak: Speak, listen: Listen) -> Thre
                     self._known(language)
                     with one_at_a_time:
                         heard = listen(body, language)
-                    return self._json(200, {"text": heard, "model": MODEL})
+                    return self._json(200, {"text": heard, "model": languages[language]})
             except (ValueError, KeyError, TypeError, EOFError, wave.Error) as exc:
                 return self._json(422, {"error": f"{type(exc).__name__}: {exc}"[:200]})
             self._json(404, {"error": "not found"})
 
         @staticmethod
         def _known(language: str) -> None:
-            if language not in VOICES:
-                raise ValueError(f"only {', '.join(sorted(VOICES))} are available")
+            if language not in languages:
+                raise ValueError(f"only {', '.join(sorted(languages))} are available")
 
         def log_message(self, format: str, *args: Any) -> None:
             """Quiet: a request line says nothing, and its body is a conversation."""
@@ -160,8 +218,9 @@ def main() -> int:
     args = parser.parse_args()
     print("Loading the voices and the listening model...", flush=True)
     # Loopback only. Docker Desktop still reaches it as host.docker.internal.
-    server = build_server(("127.0.0.1", args.port), *load(args.models))
-    print(f"Ready on http://127.0.0.1:{args.port}", flush=True)
+    languages = installed(args.models)
+    server = build_server(("127.0.0.1", args.port), *load(args.models), languages)
+    print(f"Ready on http://127.0.0.1:{args.port} for {', '.join(languages)}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
