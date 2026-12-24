@@ -137,6 +137,7 @@ which rule produced which utterance.
 | 4 | `bot.silent` | Nothing transcribable | Asks the bot to repeat, then closes `BOT_UNINTELLIGIBLE` |
 | 5 | `bot.misheard` | Bot asked the caller to repeat | Restates the same utterance verbatim |
 | 6 | `bot.wrong_fact` | Bot misquoted a known fact | Corrects it from `known_facts` |
+| - | `bot.wrong_day` | Bot booked a day other than the one wanted | Corrects it twice, then closes `NO_PROGRESS` with `wrong_day.kept` |
 | - | `bot.offered_alternative`, `bot.asked_to_proceed`, `bot.asked_topic` | See "Answering the question that was asked" | |
 | 7 | `caller.confirmed_close` | Caller was confirming, bot did not object | Closes `GOAL_ACHIEVED` |
 | 8 | `bot.asked_for_identifier` | Bot asked for a detail the caller holds | Supplies the next unused fact |
@@ -198,10 +199,16 @@ Two deliberate asymmetries:
 - **A refusal beats a confirmation** when both appear. "I can confirm we have
   no record of your claim" is a refusal, and scoring it as a success would pass
   a failed call.
-- **Only digit-shaped facts can be contradicted.** A bot wording something
+- **Only digit-shaped facts, and a wanted day of tomorrow, can be contradicted.** A bot wording something
   differently is not a bot stating it wrongly, so nothing is claimed. A price,
   a date and a number the bot hands out ("your booking ID is 48213") are not
   misquotes either, unless the caller already holds a number of that kind.
+
+**The day.** When `preferred_date` is "tomorrow" or "कल", a booking that names
+only another day is wrong. Weekdays and dates are compared with tomorrow in
+India, so "Friday" is right on a Thursday. Opening hours, questions and a day the
+caller said yes to are not wrong. English and Hindi only. A wrong *time* is not
+checked, and a booking that names no day passes.
 
 ---
 

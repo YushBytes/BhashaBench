@@ -224,6 +224,13 @@ def _result(
 ) -> CaseResult:
     place = repo.place_of(run)
     bot = [t for t in turns if t.speaker is Speaker.BOT]
+    rule_ids = frozenset(
+        rule
+        for t in turns
+        if t.speaker is Speaker.CALLER
+        for rule in t.turn_metadata.get("rule_ids", [])
+    )
+    outcome = run_repo.pipeline_metadata_of(run).get("outcome")
     return CaseResult(
         run_id=run.id,
         case=place["case"],
@@ -231,7 +238,8 @@ def _result(
         question=place["question"],
         language=place["language"],
         status=_status(test, run, evaluation),
-        outcome=run_repo.pipeline_metadata_of(run).get("outcome"),
+        # The run says "no progress"; the caller's last rule says why.
+        outcome="wrong_day" if "wrong_day.kept" in rule_ids else outcome,
         latencies_ms=tuple(
             float(t.turn_metadata["latency_ms"])
             for t in bot
@@ -239,12 +247,7 @@ def _result(
         ),
         # `None` is our failure to read a reply; only "" is the bot's silence.
         empty_replies=sum(1 for t in bot if t.content is not None and not t.content.strip()),
-        caller_rules=frozenset(
-            rule
-            for t in turns
-            if t.speaker is Speaker.CALLER
-            for rule in t.turn_metadata.get("rule_ids", [])
-        ),
+        caller_rules=rule_ids,
     )
 
 

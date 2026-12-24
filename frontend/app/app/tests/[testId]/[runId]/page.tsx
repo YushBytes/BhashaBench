@@ -22,6 +22,7 @@ const NOTES: Record<string, string> = {
   "bot.silent": "The bot's reply was empty, so the caller asked again.",
   "bot.refused": "The bot turned the caller away.",
   "bot.wrong_fact": "The bot got a number wrong, so the caller corrected it.",
+  "bot.wrong_day": "The bot booked a day the caller did not ask for, so the caller corrected it.",
   "bot.asked_again": "The caller had already given this.",
 };
 

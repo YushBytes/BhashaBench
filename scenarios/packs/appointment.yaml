@@ -1,11 +1,11 @@
 # The appointment-booking test pack: what "Test my bot" runs.
 # Read by backend/app/services/test_packs.py. Every case exists in every
 # language, so results can be compared side by side. Bump `version` when a
-# scenario changes: a bot's results are only compared within one version.
+# scenario or what a pass means changes: a bot's results are only compared within one version.
 #
 # The Hindi lines have not been checked by a fluent reviewer.
 key: appointment
-version: 1
+version: 2
 name: Appointment booking
 description: The caller wants to see a doctor tomorrow at 10 in the morning.
 expected_outcomes:

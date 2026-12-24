@@ -33,7 +33,7 @@ from app.repositories import bot_tests as repo
 from app.repositories import pipeline_runs
 from app.services.test_packs import packs
 from reference_bot.app import BotConfig, create_app
-from reference_bot.responder import load_path
+from reference_bot.responder import Rule, Script, load_path
 from tests.conftest import default_tenant
 from tests.socket_server import serve, unused_port
 from tests.test_background_runs import _Borrowed
@@ -179,6 +179,43 @@ class TestTestMyBot:
         ] * 2
         # The complaint number it hands out is not a misquoted phone number.
         assert [f["kind"] for f in done["findings"]] == ["bot_refused"]
+
+    @pytest.mark.parametrize(
+        ("rules", "passed", "kind", "title"),
+        [
+            ((), 0, "wrong_day", "Booked the wrong day"),
+            (
+                (
+                    Rule("Yes, that is right.", contains_any=("is that correct",)),
+                    Rule("Sorry. It is booked for tomorrow. That is confirmed.",
+                         contains_any=("that is not right",)),
+                ),
+                5, "wrong_day_corrected", "Booked the wrong day at first",
+            ),
+        ],
+        ids=["keeps it", "fixes it when told"],
+    )  # fmt: skip
+    def test_a_bot_that_books_the_wrong_day_is_caught(
+        self,
+        api_client: TestClient,
+        executor: _Executor,
+        project: Project,
+        rules: tuple[Rule, ...],
+        passed: int,
+        kind: str,
+        title: str,
+    ) -> None:
+        # Not a weekday: Monday is the right answer on a Sunday.
+        wrong = Rule("Your appointment is booked for the day after tomorrow.")
+        script = Script(rules=(*rules, wrong), greeting=None)
+        with serve(create_app(BotConfig(token=TOKEN, script=script))) as url:
+            started = _start(api_client, _connect(api_client, project, url))
+            done = _finish(api_client, started.json()["id"])
+        assert (done["passed"], done["failed"]) == (passed, 5 - passed)
+        (finding,) = done["findings"]
+        assert (finding["kind"], finding["title"]) == (kind, title)
+        assert len(finding["run_ids"]) == 5
+        assert {c["reason"] for c in done["cases"]} == {None if passed else title}
 
     def test_testing_again_reports_what_changed(
         self,

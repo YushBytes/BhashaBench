@@ -36,6 +36,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 # Indic digit ranges mapped to ASCII. Covers the scripts in the BhashaBench
 # catalogue; a digit outside these is left alone rather than guessed at.
@@ -415,6 +416,87 @@ _ISSUED_NUMBER = re.compile(
 Unless the caller already holds one of that kind, which it can then misquote."""
 
 
+_WEEKDAYS = (
+    ("monday", "सोमवार", "somvar", "somwar"),
+    ("tuesday", "मंगलवार", "mangalvar", "mangalwar"),
+    ("wednesday", "बुधवार", "budhvar", "budhwar"),
+    ("thursday", "गुरुवार", "गुरूवार", "बृहस्पतिवार", "guruvar", "guruwar"),
+    ("friday", "शुक्रवार", "shukravar", "shukrawar"),
+    ("saturday", "शनिवार", "shanivar", "shaniwar"),
+    ("sunday", "रविवार", "इतवार", "ravivar", "raviwar"),
+)
+_MONTHS = (
+    ("january", "jan", "जनवरी"),
+    ("february", "feb", "फरवरी", "फ़रवरी"),
+    ("march", "mar", "मार्च"),
+    ("april", "apr", "अप्रैल"),
+    ("may", "मई"),
+    ("june", "jun", "जून"),
+    ("july", "jul", "जुलाई"),
+    ("august", "aug", "अगस्त"),
+    ("september", "sept", "sep", "सितंबर", "सितम्बर"),
+    ("october", "oct", "अक्टूबर", "अक्तूबर"),
+    ("november", "nov", "नवंबर", "नवम्बर"),
+    ("december", "dec", "दिसंबर", "दिसम्बर"),
+)
+_NUMERIC_DATE = re.compile(
+    r"(?<!\d)(?:\d{4}[/.-](\d{1,2})[/.-](\d{1,2})|(\d{1,2})[/.-](\d{1,2})[/.-]\d{4})(?!\d)"
+)
+_TOMORROW = ("tomorrow", "कल", "kal")
+_NEVER_TOMORROW = re.compile(
+    r"\bday after tomorrow\b|परसों|\bfor today\b|\btoday at\b|आज के लिए", re.IGNORECASE
+)
+_NOT_A_BOOKING = re.compile(r"\?|\b(?:open|closed)\b|खुल|बंद", re.IGNORECASE)
+"""A sentence that asks, or gives opening hours, names days without booking one."""
+
+
+def names_another_day(text: str, today: date | None) -> bool:
+    """Whether the only days `text` states are not tomorrow.
+
+    Weekdays and dates need `today`; without it they are not judged. English
+    and Hindi only, and only for days: a day in another language is not seen.
+    shortcut: "Booked. We will call you on Monday" counts as Monday, read the
+    sentence's grammar if real bots say this.
+    """
+    said = " ".join(
+        s
+        for s in re.findall(r"[^.!?।\n]+(?:\.(?=\d)[^.!?।\n]+)*[.!?।]?", text)
+        if not _NOT_A_BOOKING.search(s)
+    )
+    rest = _NEVER_TOMORROW.sub(" ", said)
+    if _asks_about(rest, _TOMORROW):
+        return False
+    right, wrong = False, rest != said
+    if today is not None:
+        wanted = today + timedelta(days=1)
+        for weekday, names in enumerate(_WEEKDAYS):
+            if _asks_about(rest, names):
+                right, wrong = right or weekday == wanted.weekday(), True
+        folded = unicodedata.normalize("NFKC", rest).casefold()
+        folded = "".join(_DIGIT_MAP.get(ch, ch) for ch in folded)
+        for month, names in enumerate(_MONTHS, start=1):
+            name = "|".join(re.escape(unicodedata.normalize("NFKC", n)) for n in names)
+            for found in re.finditer(
+                rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?(?:{name})(?!\w)"
+                rf"|(?<!\w)(?:{name})\s+(\d{{1,2}})(?!\d)",
+                folded,
+            ):
+                day = int(found[1] or found[2])
+                right, wrong = right or (month, day) == (wanted.month, wanted.day), True
+        for found in _NUMERIC_DATE.finditer(folded):
+            # 05/01 is read whichever way fits: the order is the bot's choice.
+            pair = {int(g) for g in found.groups() if g}
+            right, wrong = right or pair == {wanted.month, wanted.day}, True
+    return wrong and not right
+
+
+def offers_another_day(text: str, today: date | None) -> bool:
+    """Whether a question proposes another day: "tomorrow is full, is Monday fine?"."""
+    offer = _NEVER_TOMORROW.sub(lambda m: m.group().replace("tomorrow", "परसों"), text)
+    offer = re.sub(r"\btomorrow\b|\bkal\b|(?<!\w)कल(?!\w)", " ", offer, flags=re.IGNORECASE)
+    return names_another_day(offer.replace("?", "."), today)
+
+
 def _without_new_numbers(text: str, facts: dict[str, str]) -> str:
     """`text` minus every number that cannot be a misquote of a known fact."""
     held = " ".join(facts).casefold()
@@ -511,6 +593,9 @@ class TranscriptSignals:
     Only for digit-shaped facts, where "different" is decidable. Claiming a
     contradiction on free text would mean guessing at paraphrase.
     """
+    day_contradicted: str | None = None
+    """The known-fact key for the wanted day, when the caller wants tomorrow
+    and the bot named only other days."""
     matched_phrases: tuple[str, ...] = field(default=())
     digit_sequences: tuple[str, ...] = field(default=())
 
@@ -521,7 +606,11 @@ class TranscriptSignals:
 
 
 def analyse(
-    transcript: str | None, *, language: str, known_facts: dict[str, str] | None = None
+    transcript: str | None,
+    *,
+    language: str,
+    known_facts: dict[str, str] | None = None,
+    today: date | None = None,
 ) -> TranscriptSignals:
     """Extract signals from one bot utterance.
 
@@ -591,6 +680,13 @@ def analyse(
         if compact is not None and unexplained:
             contradicted.append(key)
 
+    # Only a wish can be booked wrongly: "कल" is also "yesterday", so a delivery
+    # date of "कल" must not be read as tomorrow.
+    wanted_day = next(
+        (k for k, v in facts.items() if k == "preferred_date" and _asks_about(v, _TOMORROW[:2])),
+        None,
+    )
+
     # A refusal wins over a confirmation when both match: "I can confirm we
     # have no record" is a refusal, and treating it as success would score a
     # failed call as a pass.
@@ -611,6 +707,7 @@ def analyse(
         topics=topics,
         facts_echoed=tuple(echoed),
         facts_contradicted=tuple(contradicted),
+        day_contradicted=wanted_day if wanted_day and names_another_day(raw, today) else None,
         matched_phrases=tuple(
             dict.fromkeys(identifier_hits + confirm_hits + refuse_hits + repeat_hits)
         ),
@@ -625,5 +722,7 @@ __all__ = [
     "fact_keys_for",
     "has_topic",
     "mentions_value",
+    "names_another_day",
     "normalise",
+    "offers_another_day",
 ]

@@ -10,6 +10,7 @@ one scenario four or five different bot replies and asserts the turns diverge.
 from __future__ import annotations
 
 import asyncio
+from datetime import date
 from typing import ClassVar
 
 import pytest
@@ -780,3 +781,95 @@ class TestAppointmentQuestions:
         decision = self._reply(provider, "What is your name?", history=history)
         assert "bot.asked_again" in decision.rule_ids
         assert "Rahul Sharma" in decision.message
+
+
+class TestWrongDay:
+    """The caller wants tomorrow. Today is Thursday, 24 December 2026."""
+
+    TODAY = date(2026, 12, 24)
+
+    def _reply(
+        self,
+        provider: DeterministicCallerProvider,
+        bot: str,
+        *,
+        language: str = "en-IN",
+        said: tuple[tuple[Speaker, str], ...] = (),
+        state: CallerState = CallerState.PROVIDING_DETAILS,
+    ) -> CallerDecision:
+        return _decide(
+            provider,
+            persona=_persona(language),
+            known_facts={"preferred_date": "कल" if language == "hi-IN" else "tomorrow"},
+            today=self.TODAY,
+            state=state,
+            bot_transcript=bot,
+            history=tuple(
+                ConversationTurnView(index=i, speaker=who, text=text)
+                for i, (who, text) in enumerate(said)
+            ),
+        )
+
+    @pytest.mark.parametrize(
+        ("bot", "language"),
+        [
+            # Both said by a real model on 2026-12-24, and both passed.
+            ("Your appointment with Dr. Meera Joshi is confirmed for Monday at 9 AM.", "en-IN"),
+            ("राहुल शर्मा जी के लिए समय बुक हो गया है: सोमवार, सुबह 10 बजे।", "hi-IN"),
+            ("Your appointment is booked for the day after tomorrow.", "en-IN"),
+            ("आपका अपॉइंटमेंट परसों के लिए बुक हो गया है।", "hi-IN"),
+            ("Your appointment is booked for 28th December at 10 AM.", "en-IN"),
+            ("Your appointment is booked for 2026-12-28.", "en-IN"),
+            ("आपका अपॉइंटमेंट २८ दिसंबर को बुक हो गया है।", "hi-IN"),
+        ],
+    )
+    def test_another_day_is_corrected(
+        self, provider: DeterministicCallerProvider, bot: str, language: str
+    ) -> None:
+        decision = self._reply(provider, bot, language=language)
+        assert decision.rule_ids == ("bot.wrong_day",)
+        assert ("कल" if language == "hi-IN" else "tomorrow") in decision.message
+
+    @pytest.mark.parametrize(
+        "bot",
+        [
+            "Your appointment is booked for tomorrow at 10 AM.",
+            "Your appointment is booked for Friday at 10 AM.",
+            "Your appointment is booked for Friday, December 25.",
+            "Your appointment is booked for 25/12/2026.",
+            "Your appointment is booked. We are open Monday to Saturday.",
+            "Your appointment is booked for 10 AM.",
+            "Thank you for calling today. Your appointment is booked.",
+        ],
+    )
+    def test_the_right_day_or_no_day_is_not(
+        self, provider: DeterministicCallerProvider, bot: str
+    ) -> None:
+        assert self._reply(provider, bot).rule_ids == ("bot.confirmed",)
+
+    def test_agreeing_to_a_read_back_with_the_wrong_day_does_not_pass(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        decision = self._reply(provider, "Yes, see you on Monday.", state=CallerState.CONFIRMING)
+        assert decision.rule_ids == ("bot.wrong_day",)
+
+    @pytest.mark.parametrize(
+        "offer",
+        ["Tomorrow is full. Shall I book Monday?", "Is the day after tomorrow at 9 okay?"],
+    )
+    def test_a_day_the_caller_agreed_to_is_not_wrong(
+        self, provider: DeterministicCallerProvider, offer: str
+    ) -> None:
+        said = ((Speaker.BOT, offer), (Speaker.CALLER, "Yes, please go ahead."))
+        decision = self._reply(provider, "Your appointment is booked for Monday.", said=said)
+        assert decision.rule_ids == ("bot.confirmed",)
+
+    def test_a_bot_that_keeps_the_wrong_day_fails(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        bot = "Your appointment is confirmed for Monday."
+        corrected = (Speaker.CALLER, self._reply(provider, bot).message)
+        assert self._reply(provider, bot, said=(corrected,)).should_terminate is False
+        last = self._reply(provider, bot, said=(corrected, corrected))
+        assert last.should_terminate and not last.goal_achieved
+        assert last.rule_ids == ("bot.wrong_day", "wrong_day.kept")

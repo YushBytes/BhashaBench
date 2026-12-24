@@ -10,6 +10,7 @@ caller would plausibly know and nothing else.
 
 from __future__ import annotations
 
+from datetime import date
 from enum import StrEnum
 from typing import Any
 
@@ -153,6 +154,11 @@ class CallerContext(BaseModel):
     state: CallerState = Field(description="Caller state before this turn.")
     turn_index: int = Field(ge=0, description="Index this turn will occupy.")
     turns_remaining: int = Field(ge=0, description="Turns left in the budget, this one included.")
+    today: date | None = Field(
+        default=None,
+        description="The caller's date, so 'Friday' can be told from 'tomorrow'. "
+        "`None` leaves weekdays and dates unjudged.",
+    )
     resources: CallerResourceUse = Field(
         default_factory=CallerResourceUse,
         description="What the caller has already spent in this conversation.",

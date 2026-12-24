@@ -29,8 +29,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import pairwise
 
-from app.caller.analysis import TranscriptSignals, analyse, fact_keys_for, has_topic
+from app.caller.analysis import (
+    TranscriptSignals,
+    analyse,
+    fact_keys_for,
+    has_topic,
+    offers_another_day,
+)
 from app.caller.protocol import CallerCapabilities
 from app.caller.schemas import (
     CallerContext,
@@ -313,6 +320,18 @@ class DeterministicCallerProvider:
                 decide=self._correct_fact,
             ),
             _Rule(
+                id="bot.wrong_day",
+                describe="Bot booked a day the caller did not want: correct it, then close.",
+                # Above `caller.confirmed_close`, or "yes, Monday" would answer
+                # a read-back and pass.
+                matches=lambda ctx, sig: (
+                    sig.day_contradicted is not None
+                    and (sig.confirms or ctx.state is CallerState.CONFIRMING)
+                    and not self._agreed_to_another_day(ctx)
+                ),
+                decide=self._correct_day,
+            ),
+            _Rule(
                 id="caller.confirmed_close",
                 describe="Caller was confirming and the bot did not object: close successfully.",
                 # Position matters, and this is the subtle one. CONFIRMING is a
@@ -507,6 +526,39 @@ class DeterministicCallerProvider:
             facts_used=(key,),
         )
 
+    def _agreed_to_another_day(self, ctx: CallerContext) -> bool:
+        """Whether the caller said yes to a different day the bot offered."""
+        return any(
+            bot.speaker.value == "bot"
+            and offers_another_day(bot.text, ctx.today)
+            and caller.text == _AGREE.get(ctx.persona.language)
+            for bot, caller in pairwise(ctx.history)
+        )
+
+    def _correct_day(self, ctx: CallerContext, sig: TranscriptSignals) -> CallerDecision:
+        key = sig.day_contradicted
+        assert key is not None  # the rule's predicate
+        phrases = _phrases(ctx.persona.language)
+        message = phrases.correct.format(fact=ctx.known_facts[key])
+        if sum(turn.text == message for turn in ctx.history) >= self._max_clarifications:
+            return CallerDecision(
+                message=phrases.close_failure,
+                intent=CallerIntent.CLOSE,
+                next_state=CallerState.FAILED,
+                should_terminate=True,
+                termination_reason=TerminationReason.NO_PROGRESS,
+                explanation="Bot kept the wrong day after being corrected; closing.",
+                rule_ids=("bot.wrong_day", "wrong_day.kept"),
+            )
+        return CallerDecision(
+            message=message,
+            intent=CallerIntent.CORRECT,
+            next_state=CallerState.SEEKING_CLARIFICATION,
+            explanation=f"Bot booked a day other than '{key}'; corrected it from known facts.",
+            rule_ids=("bot.wrong_day",),
+            facts_used=(key,),
+        )
+
     def _decline_unknown(self, ctx: CallerContext, _: TranscriptSignals) -> CallerDecision:
         """Say truthfully that the caller does not know.
 
@@ -685,6 +737,7 @@ class DeterministicCallerProvider:
             context.bot_transcript,
             language=context.persona.language,
             known_facts=context.known_facts,
+            today=context.today,
         )
         for rule in self._rules:
             if rule.matches(context, signals):

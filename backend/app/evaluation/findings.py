@@ -56,6 +56,10 @@ OUTCOMES: dict[str, tuple[str, str]] = {
         "Did not understand the caller",
         "The caller repeated or rephrased the request and still got no usable answer.",
     ),
+    "wrong_day": (
+        "Booked the wrong day",
+        "The bot kept a day the caller did not ask for, even after being corrected twice.",
+    ),
     "bot_refused": (
         "Turned the caller away",
         "The bot said it could not help, and said so again when the caller asked once more.",
@@ -127,6 +131,13 @@ def findings(cases: Sequence[CaseResult]) -> list[Finding]:
             "Got a number wrong",
             "The bot repeated a number differently from how the caller gave it.",
             [c for c in finished if "bot.wrong_fact" in c.caller_rules],
+        ),
+        (
+            "wrong_day_corrected",
+            "Booked the wrong day at first",
+            "The bot said the appointment was booked for a day the caller did not ask for. "
+            "The caller had to correct it.",
+            [c for c in finished if "bot.wrong_day" in c.caller_rules and c.outcome != "wrong_day"],
         ),
         (
             "empty_reply",
