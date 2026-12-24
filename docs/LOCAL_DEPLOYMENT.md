@@ -285,6 +285,7 @@ py scripts\local_e2e.py --frontend http://127.0.0.1:3100 --backend http://127.0.
 | `port is already allocated` | Another program uses 3000 or 8000. Use section 11, or stop the other program. |
 | `backend` stays `starting`/`unhealthy` | `docker compose -f docker-compose.local.yml logs backend migrate`. A failed migration is shown there. |
 | Sign-in says the session expired | Sessions end after the idle timeout. Sign in again. |
+| Forgot a password | This stack sends no email. Print a reset link: `docker compose -f docker-compose.local.yml exec backend python -m app.cli users reset-link --email you@example.com`. |
 | A run fails with `no reply for turn 0` | The `scripted` adapter has no fixtures. That happens only outside this stack, which sets them. |
 | `text_bot_test` or `ws_voice` shows *Not configured* | The backend did not get the reference-bot settings. Make sure you started `docker-compose.local.yml`, not `docker-compose.yml`. |
 | Slow first build | Normal: the base images and dependencies are downloaded once. |
