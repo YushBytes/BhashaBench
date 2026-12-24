@@ -240,6 +240,55 @@ _COMPLAINT_DONE = tuple(
 _CONFIRMATION["en"] += _COMPLAINT_DONE
 _CONFIRMATION["hi"] += ("दर्ज हो ग", "दर्ज कर ली", "दर्ज कर दी", "दर्ज कर लि")
 
+_CONFIRMATION["en"] += (
+    "table is booked",
+    "table is reserved",
+    "been reserved",
+    "have reserved",
+    "table booked for",
+    "table reserved for",
+    "noted your booking",
+    # Hindi in Latin letters, which English-speaking callers get from many bots.
+    "book ho gaya",
+    "book ho gayi",
+    "book ho gai",
+    "book kar di",
+    "book kar diya",
+    "confirm ho gaya",
+    "confirm ho gayi",
+)
+_CONFIRMATION["hi"] += (
+    "रिज़र्व हो ग",
+    "रिज़र्व कर दी",
+    "रिज़र्व कर दिया",
+    "बुक की गई",
+    "बुकिंग की गई",
+    "रिजर्व हो ग",
+    "रिजर्व कर दी",
+)
+
+_THING_BOOKED = re.compile(
+    r"\byour (?:table|appointment|booking|reservation)\b[^.!?]{0,60}"
+    r"\b(?:is|has been) (?:booked|reserved|scheduled|confirmed)\b",
+    re.IGNORECASE,
+)
+"""With words in between: "Your table for four is booked"."""
+
+_ANYTHING_ELSE = re.compile(
+    r"[^.!?।]*(?:anything else|something else|और कुछ|कुछ और)[^.!?।]*", re.IGNORECASE
+)
+"""A polite ending, not a question about what the caller came for."""
+
+_WILL_CALL = re.compile(
+    r"\bwill (?:call|contact|phone|ring|reach out to|get in touch with|get back to) you\b"
+    r"|\bwill (?:give you a call|be in touch|be calling you)\b"
+    r"|(?:कॉल|फ़ोन|फोन|संपर्क|call|contact)\s+(?:करेंगे|करेगी|करेगा|करूँगा|करूँगी|karenge|karegi|karega)"
+    r"|\bकॉल (?:आएगा|आएगी)|\bकॉलबैक (?:तय|बुक|दर्ज)",
+    re.IGNORECASE,
+)
+"""Done, but only for a caller who asked to be called: a clinic that says "we
+will call you" has booked nothing."""
+
 _REFUSAL = {
     "en": (
         "i cannot",
@@ -325,6 +374,12 @@ _ASKS_TO_PROCEED = {
     "en": (
         "shall i",
         "should i",
+        "shall we",
+        "should we",
+        "would you like us to",
+        "do you want us to",
+        "chahte hain ki",
+        "chahti hain ki",
         "can i confirm",
         "would you like me to",
         "do you want me to",
@@ -335,9 +390,13 @@ _ASKS_TO_PROCEED = {
         "is that ok",
         "does that work",
     ),
-    "hi": ("कर दूँ", "कर दूं", "करूँ", "करूं", "सही है?", "ठीक है?", "ठीक रहेगा"),
+    "hi": ("कर दूँ", "कर दूं", "करूँ", "करूं", "सही है?", "ठीक है?", "ठीक रहेगा", "चाहते हैं कि", "चाहेंगे कि"),
 }
 """A yes-or-no question a cooperative caller answers with yes."""
+
+_OPEN_QUESTION = re.compile(
+    r"\b(?:what|when|which|where|who|how|kab|kis|kitne)\b|कब|किस|कौन|कितने", re.IGNORECASE
+)
 
 _OFFERS_TO_BOOK = re.compile(r"\bi can (?:book|schedule|arrange)\b.*\bfor you\b", re.IGNORECASE)
 """An offer without a question mark. Counts only when the bot asks nothing else."""
@@ -368,7 +427,7 @@ _TOPICS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
         ("reason",),
     ),
     "phone": (
-        ("phone", "mobile", "contact number", "your number", "फ़ोन", "मोबाइल", "आपका नंबर"),
+        ("phone", "mobile", "contact number", "your number", "फ़ोन", "फोन", "मोबाइल", "आपका नंबर"),
         ("phone", "mobile"),
     ),
     "order": (
@@ -378,6 +437,50 @@ _TOPICS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "item": (
         ("item", "product", "what did you buy", "what did you order", "सामान", "प्रोडक्ट"),
         ("item",),
+    ),
+    "guests": (
+        (
+            "how many people",
+            "how many guests",
+            "how many persons",
+            "how many of you",
+            "party size",
+            "number of people",
+            "number of guests",
+            "kitne log",
+            "कितने लोग",
+            "कितने लोगों",
+            "कितने मेहमान",
+            "कितने व्यक्ति",
+        ),
+        ("party",),
+    ),
+    "interest": (
+        (
+            "interested in",
+            "looking for",
+            "enquiry about",
+            "like to know",
+            "talk about",
+            "which service",
+            "what service",
+            "requirement",
+            "what kind of",
+            "help with",
+            "like to discuss",
+            "service chahiye",
+            "madad chahiye",
+            "किस तरह",
+            "किस प्रकार",
+            "मदद चाहिए",
+            "सेवा चाहते",
+            "सेवा चाहिए",
+            "किस बारे में",
+            "किस सेवा",
+            "कौन सी सेवा",
+            "क्या जानना",
+        ),
+        ("interest",),
     ),
     "solution": (
         ("refund", "replacement", "exchange", "रिफंड", "रिफ़ंड", "बदलना", "बदलकर", "बदले में"),
@@ -590,6 +693,16 @@ def _contains_any(text: str, phrases: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(hits)
 
 
+def _asks_to_proceed(raw: str, language: str) -> bool:
+    """Whether the bot wants a yes: "Shall we call you?", not "When shall we ...?"."""
+    text = raw.casefold()
+    return any(
+        not _OPEN_QUESTION.search(re.split(r"[.!?।]", text[: found.start()])[-1])
+        for phrase in _lexicon(_ASKS_TO_PROCEED, language)
+        for found in re.finditer(re.escape(phrase), text)
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class TranscriptSignals:
     """What could be established about one bot utterance.
@@ -672,7 +785,7 @@ def analyse(
 
     sequences = digit_sequences(raw)
     asks_question = bool(question_hits) or raw.strip().endswith("?")
-    about = _BOT_NAMES_ITSELF.sub(" ", raw)
+    about = _ANYTHING_ELSE.sub(" ", _BOT_NAMES_ITSELF.sub(" ", raw))
     topics = (
         tuple(t for t, (asked, _) in _TOPICS.items() if _asks_about(about, asked))
         if asks_question or identifier_hits or _ASKS_FOR_YOURS.search(raw)
@@ -724,7 +837,17 @@ def analyse(
     # have no record" is a refusal, and treating it as success would score a
     # failed call as a pass.
     refuses = bool(refuse_hits)
-    confirms = bool(confirm_hits) and not refuses
+    confirms = not refuses and bool(
+        confirm_hits
+        or _THING_BOOKED.search(raw)
+        # "Share your number and we will call you" is still a question.
+        or (
+            "interest" in facts
+            and not topics
+            and not _ASKS_FOR_YOURS.search(raw)
+            and _WILL_CALL.search(unicodedata.normalize("NFKC", raw))
+        )
+    )
 
     return TranscriptSignals(
         raw=raw,
@@ -735,7 +858,7 @@ def analyse(
         confirms=confirms,
         refuses=refuses,
         requests_repeat=bool(repeat_hits),
-        asks_to_proceed=any(p in raw.casefold() for p in _lexicon(_ASKS_TO_PROCEED, language))
+        asks_to_proceed=_asks_to_proceed(raw, language)
         if asks_question
         else not topics and bool(_OFFERS_TO_BOOK.search(raw)),
         topics=topics,

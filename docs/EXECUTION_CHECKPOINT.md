@@ -215,8 +215,7 @@ API does not back, so each is built honestly or not at all:
 - Bot integrations: no CRUD. Adapters are a fixed, server-configured
   catalogue chosen per run (`GET /test-runs/bot-adapters/available`). The
   page is a read-only catalogue with each adapter's real availability.
-- No password recovery, invitations or notifications endpoints. Sign-in says
-  reset is unavailable; members are added by the email of an existing account.
+- No invitations or notifications endpoints; members are added by the email of an existing account.
 - Comparison is pairwise; groups go through the regression check.
 - Reports are run reports (JSON, CSV, print-to-PDF), the runs CSV and the
   comparison page; there is no stored report entity.
@@ -312,6 +311,10 @@ Later the same day:
   pasted example, with "Try it with one message".
 - **A second test pack**, order complaints.
 - **AI opinions** from a free local model, on request, unproven.
+- **Four test packs**: table booking and enquiries were added.
+- **Accounts**: password reset, email confirmation, account deletion, a privacy
+  page and one running test per account.
+- **A public example** at `/demo`, with no sign-up.
 - **Not open source**: the owner wants a portfolio project, so the MIT claim
   was removed.
 

@@ -128,7 +128,12 @@ async def finish(session: Session, watch: Watch) -> None:
             found = compare(
                 watch.before,
                 after,
-                names={spec.known_facts["patient_name"] for spec in specs.values()},
+                names={
+                    value
+                    for spec in specs.values()
+                    for key, value in spec.known_facts.items()
+                    if key.endswith("_name")
+                },
                 time=facts["preferred_time"],
                 today=watch.today,
                 accepted=[{"preferred_date": "day", "preferred_time": "time"}[k] for k in accepted],

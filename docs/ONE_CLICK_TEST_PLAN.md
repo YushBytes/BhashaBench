@@ -1,7 +1,7 @@
 # One-click bot test: plan
 
-**Status: steps 1 to 5 are built (2026-12-24), and a second test
-pack, order complaints, from step 8. Steps 6 and 7 are not started.**
+**Status: steps 1 to 5 are built (2026-12-24), and three more test
+packs from step 8: order complaints, table booking and enquiries. Steps 6 and 7 are not started.**
 
 ## Goal
 
@@ -55,9 +55,9 @@ reached only by phone stays unsupported.
 
 ## 3. What gets tested
 
-A **test pack** is a fixed set of scenarios for one kind of bot. There are two,
-appointment booking and order complaints, in Hindi and English, with the same
-five situations in each:
+A **test pack** is a fixed set of scenarios for one kind of bot. There are four,
+appointment booking, table booking, order complaints and enquiries for a call
+back, in Hindi and English, with the same five situations in each:
 
 | # | Situation | Question it answers |
 |---|-----------|---------------------|
@@ -65,7 +65,7 @@ five situations in each:
 | 2 | Everything in one sentence | Does it use what the caller already said? |
 | 3 | Hindi and English mixed | Does it follow everyday mixed speech? |
 | 4 | Unclear request | Does it ask what the caller means? |
-| 5 | Caller has no phone number (or order number) to give | Can it carry on without one detail? |
+| 5 | Caller has no phone number (or order number, or time) to give | Can it carry on without one detail? |
 
 That is 10 tests per pack. "Caller gives short answers", "caller is confused" and
 "unavailable time" from the first draft were replaced: the rule-based caller

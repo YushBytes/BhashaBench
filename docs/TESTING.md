@@ -1,11 +1,11 @@
 # Testing
 
-The backend suite **collects 3425 tests** across eighty-four modules.
-**3384 run by default and pass**; the 41 live provider tests are *collected
+The backend suite **collects 3467 tests** across eighty-five modules.
+**3426 run by default and pass**; the 41 live provider tests are *collected
 and skipped* unless you opt in. They are skipped, not deselected — which is
-why the collected total (3425) exceeds the number that run (3384). On
+why the collected total (3467) exceeds the number that run (3426). On
 Windows one more is skipped (a symlink test the OS refuses without
-developer mode), so a local run there reports 3383 passed, 42 skipped:
+developer mode), so a local run there reports 3425 passed, 42 skipped:
 
 | Module | Tests | Covers |
 |--------|-------|--------|
@@ -34,6 +34,7 @@ developer mode), so a local run there reports 3383 passed, 42 skipped:
 | `test_access_control.py` | 26 | Phase 14 authorisation swept across the generated OpenAPI document: every operation outside the public allowlist 401 without a credential; on real suites, scenarios, runs, conversations and evaluations, every resource route 404 to an outsider (identical to a missing id), a viewer's reads matching the owner's and every write 403, members unable to delete; listings, aggregates and CSV export empty for an outsider and a foreign `suite_id` filter 404; runs and conversations unable to borrow another tenant's scenario; project inference for new suites; per-project suite names; project deletion refused while non-empty; the WebSocket handshake refused with 1008 without a credential or from a foreign origin; and the migration moving pre-tenancy suites into a member-less `legacy` workspace and rolling back without losing them
 | `test_workspaces_api.py` | 31 | Phase 14 workspaces, members and projects through the real routes: authentication on every route, the creator owning a new workspace and its `Default` project, a name another tenant used getting a fresh slug while an explicit taken slug is a 409, a slug lost to a concurrent insert retried rather than failed, sign-up never joining a same-named workspace, only the caller's workspaces listed, a foreign workspace or project 404 rather than 403, the full add-member matrix by role, admins unable to touch owners or other admins or promote to admin, the last owner kept, leaving, project creation by role, unique names, and rename/describe
 | `test_auth_api.py` | 44 | Phase 14 authentication through the real routes and PostgreSQL: bearer and cookie login (HttpOnly, SameSite=Strict, no token in the body, Secure when deployed), every login failure the same 401, lockout refusing even the right password, hash upgrade on login, digest-only storage, logout, absolute/idle/revoked expiry, deactivation, throttled activity writes, cross-origin cookie writes refused, password change revoking other sessions, sign-up off by default, no password echoed in a 422 or written to a log, and the `users create` CLI with its exit codes and no password argument
+| `test_accounts.py` | 11 | Password reset by a signed link that works once and expires; no hint whether an email has an account; confirming an address before a bot can be contacted; deleting an account with its workspaces and stored audio |
 | `test_auth_primitives.py` | 41 | Phase 14 identity primitives: scrypt hashing round-trip, salting, an independent recomputation against `hashlib.scrypt`, malformed and oversized input verifying false, rehash detection and the length-based password policy; token shape and uniqueness; the role matrix monotone by rank and assignment never above the actor; and against PostgreSQL the lower-case unique email, digest-only session tokens, the role CHECK, slug format, per-workspace project names, cascades from a user and RESTRICT from a workspace |
 | `test_outbound.py` | 39 | The outbound-request guard: scheme and userinfo rules, the host allowlist and its wildcards, metadata/link-local/private/loopback address rules including IPv4-mapped IPv6 and decimal literals, and plain http only to loopback, or to a private address with the plain-private opt-in, which never makes a private address reachable nor covers a public host |
 | `test_reference_bot.py` | 28 | The reference text bot over a real localhost socket: the full session lifecycle, bearer authentication, the error envelope, idempotent retries, correlation echo, session capacity and expiry, and reply-script validation |
@@ -64,7 +65,7 @@ developer mode), so a local run there reports 3383 passed, 42 skipped:
 | `test_speech_api.py` | 77 | The real FastAPI speech routes: binary response and its media types, `X-Speech-*` headers, error mapping, provider capabilities, cleanup on every exit path, security |
 | `test_caller_core.py` | 87 | The caller state machine, the transcript analyser (Indic digits, code-switched keywords), the decision schema and the provider registry |
 | `test_caller_answers.py` | 35 | Reading clock times in English and Hindi, and whether a reply contains the expected answer: prices, hours, names, and near misses |
-| `test_caller_rules.py` | 210 | Every rule of the deterministic caller; that five different bot replies produce five different turns; a legality sweep of every state against every shape of reply; a booking for the wrong day or time, and what is not one; a caller with one question |
+| `test_caller_rules.py` | 236 | Every rule of the deterministic caller; that five different bot replies produce five different turns; a legality sweep of every state against every shape of reply; a booking for the wrong day or time, and what is not one; a caller with one question |
 | `test_caller_service.py` | 34 | Decision validation, instruction-leak and invented-identifier rejection, synthesis, credential redaction in an error |
 | `test_caller_orchestrator.py` | 39 | Multi-turn conversations against real PostgreSQL: success, every failure reason, determinism, persistence, transcription failure, audio artefacts |
 | `test_caller_api.py` | 44 | The caller routes through `TestClient`: creation, turns, text and audio submission, termination, limits, prompt injection, OpenAPI |
@@ -89,7 +90,7 @@ developer mode), so a local run there reports 3383 passed, 42 skipped:
 | `test_opinions.py` | 24 | AI opinions, with no model running: every address and model that could leave this machine refused, the documented Ollama request and reply, each failure normalised; and over a real conversation the opinion stored without touching any evaluation, retried after a failure, one at a time, and switched off |
 | `test_clinic_bot.py` | 5 | The demo clinic website: a booking is listed once and a correction replaces it, a reply out of format is refused, one chat is remembered and two are never mixed, a failed reply is not remembered, and the page says it is a demo |
 | `test_custom_format_bot.py` | 63 | Connecting a bot in its own message format: the body built from the example, conversation ids made by either side, whole-conversation bots, replies in parts, formats and keys that are refused without being echoed; and two practice bots with different formats, unchanged, passing the check and the full ten conversations |
-| `test_bot_tests.py` | 29 | "Test my bot" against the practice bot on a real socket: ten conversations, eight passes and two honest failures; a bot that books the wrong day or time; the owner's facts, asked and scored; the owner's booking list deciding, and one that cannot be read left unjudged; findings, reply times and what changed; an unreachable bot or refused key starts nothing; one test at a time; stopping, resuming after a restart, and an interrupted conversation left unjudged; packs and tenancy |
+| `test_bot_tests.py` | 34 | "Test my bot" against the practice bot on a real socket: ten conversations, eight passes and two honest failures; a bot that books the wrong day or time; the owner's facts, asked and scored; the owner's booking list deciding, and one that cannot be read left unjudged; findings, reply times and what changed; an unreachable bot or refused key starts nothing; one test at a time; stopping, resuming after a restart, and an interrupted conversation left unjudged; packs and tenancy |
 | `test_scope_cache.py` | 7 | The per-request project-role cache: roles read once per request, never shared between callers, and never stale after a promotion, removal, new project or rollback; identity and scope in two statements |
 | `test_caller_phrases.py` | 33 | Phrase tables: every slot filled with only its placeholders, each table in its own script, the unreviewed status declared and reported by the provider listing and on every run, and docs/PHRASE_REVIEW.md identical to the code |
 | `test_judge_validation.py` | 12 | LLM-judge validation arithmetic: Cohen's kappa against hand-worked values, undefined as null, false pass and false fail rates, abstention, consistency, and the acceptance rule refusing too few items, one weak criterion and unmeasured rates |
@@ -120,7 +121,7 @@ they were skipped and not passed. They never silently pass.
 Point them elsewhere with `BHASHABENCH_TEST_DATABASE_URL`.
 
 ```
-================ 3384 passed, 41 skipped ================
+================ 3426 passed, 41 skipped ================
 ```
 
 pytest is configured in `pyproject.toml` with `filterwarnings = ["error"]`,

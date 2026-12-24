@@ -21,7 +21,7 @@ against a real database.
 
 ## `packs/` — what "Test my bot" runs
 
-One file per kind of bot: `packs/appointment.yaml` and `packs/complaint.yaml`.
+One file per kind of bot: `appointment`, `table`, `complaint` and `callback`.
 Each holds five situations written in English and Hindi, expanded into ten
 ordinary scenarios by `backend/app/services/test_packs.py`. A new file appears
 on the website by itself, with two conditions: a pass needs the bot to

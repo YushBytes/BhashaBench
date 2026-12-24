@@ -9,7 +9,8 @@ bot, test again, and see what changed.
 
 ## What works today
 
-- **Text chatbots that book appointments or take order complaints.** Ten
+- **Text chatbots that book appointments or tables, take order complaints, or
+  collect enquiries for a call back.** Ten
   conversations for each: five situations (a simple request, everything said at
   once, mixed Hindi and English, an unclear request, a missing detail) in two
   languages.
@@ -100,12 +101,12 @@ bot gets the same conversation every time. Design decisions are in
 
 | Folder | What it holds |
 |--------|---------------|
-| `frontend/` | The website: eight pages |
+| `frontend/` | The website |
 | `backend/app/` | The API, the simulated caller, the test runner and the scoring |
 | `backend/reference_bot/` | The practice bot, with scripted replies |
 | `backend/clinic_bot/` | A demo clinic website with an AI chatbot to test |
 | `backend/alembic/` | Database migrations |
-| `backend/tests/` | 3425 tests across 84 modules |
+| `backend/tests/` | 3467 tests across 85 modules |
 | `scenarios/` | The conversations; `packs/` is what "Test my bot" runs |
 | `benchmarks/` | The baseline that stops a change from making results worse |
 | `scripts/` | Backup, restore, load test and stack check |

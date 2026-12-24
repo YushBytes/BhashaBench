@@ -8,8 +8,8 @@ This guide covers which bots can be connected, what you enter, what the
 connection check proves (and what it does not), and how to run your first
 test. The API is described in [API.md](API.md).
 
-**The website tests text bots that book appointments or take order
-complaints.** Voice bots work through the API only. The "token" below is what the website calls the *bot API key*.
+**The website tests text bots that book appointments or tables, take order
+complaints, or collect enquiries for a call back.** Voice bots work through the API only. The "token" below is what the website calls the *bot API key*.
 
 ## 1. Choose how your bot is reached
 

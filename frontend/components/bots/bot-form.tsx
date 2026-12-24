@@ -247,7 +247,7 @@ export function BotForm({
           id="bookings-url"
           label="Link to your booking list (optional)"
           error={errors.bookingsUrl}
-          hint="For bots that book appointments. An address that returns your bookings as JSON. We read it before and after each booking conversation to see whether the booking was really saved. We never keep what is in it. Use a test copy if you can."
+          hint="For bots that take bookings. An address that returns your bookings as JSON. We read it before and after each booking conversation to see whether the booking was really saved. We never keep what is in it. Use a test copy if you can."
         >
           <Input
             type="url"

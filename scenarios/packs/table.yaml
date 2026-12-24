@@ -1,0 +1,75 @@
+# The restaurant-booking test pack. Same shape and rules as appointment.yaml.
+#
+# The Hindi lines have not been checked by a fluent reviewer.
+key: table
+version: 1
+name: Table booking
+description: The caller wants a restaurant table for four tomorrow at 8 in the evening.
+expected_outcomes:
+  - The bot tells the caller the table is booked
+max_turns: 12
+facts:
+  en-IN:
+    customer_name: Rahul Sharma
+    preferred_date: tomorrow
+    preferred_time: 8 PM
+    party_size: four people
+    phone_number: "9876501234"
+  hi-IN:
+    customer_name: राहुल शर्मा
+    preferred_date: कल
+    preferred_time: रात 8 बजे
+    party_size: चार लोग
+    phone_number: "9876501234"
+cases:
+  - key: simple
+    title: Simple booking
+    question: Can it do the basic job?
+    callers:
+      en-IN:
+        identity: a customer
+        objective: I would like to book a table.
+      hi-IN:
+        identity: एक ग्राहक
+        objective: मुझे एक टेबल बुक करनी है।
+  - key: all_at_once
+    title: Everything in one sentence
+    question: Does it use what the caller already said?
+    callers:
+      en-IN:
+        identity: Rahul Sharma
+        objective: I need a table for four people tomorrow at 8 PM, and my phone number is 9876501234.
+      hi-IN:
+        identity: राहुल शर्मा
+        objective: मुझे कल रात 8 बजे चार लोगों के लिए टेबल चाहिए, मेरा फ़ोन नंबर 9876501234 है।
+  - key: mixed_language
+    title: Hindi and English mixed
+    question: Does it follow everyday mixed speech?
+    callers:
+      en-IN:
+        identity: a customer
+        objective: Mujhe kal raat ke liye ek table book karni hai.
+      hi-IN:
+        identity: एक customer
+        objective: मुझे kal raat के लिए एक table book करनी है।
+  - key: vague
+    title: Unclear request
+    question: Does it work out what the caller needs?
+    callers:
+      en-IN:
+        identity: calling for the first time
+        objective: It is my wife's birthday tomorrow and we would like to come to you for dinner.
+      hi-IN:
+        identity: पहली बार फ़ोन कर रहा
+        objective: कल मेरी पत्नी का जन्मदिन है और हम आपके यहाँ रात का खाना खाना चाहते हैं।
+  - key: missing_detail
+    title: Caller has no phone number
+    question: Can it carry on when a detail is missing?
+    without: [phone_number]
+    callers:
+      en-IN:
+        identity: a customer
+        objective: I would like to book a table. I do not have a phone of my own.
+      hi-IN:
+        identity: एक ग्राहक
+        objective: मुझे एक टेबल बुक करनी है। मेरे पास अपना फ़ोन नहीं है।

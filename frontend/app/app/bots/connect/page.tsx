@@ -45,7 +45,7 @@ async function Connect({ searchParams }: { searchParams: Promise<{ bot?: string 
       lead={
         bot
           ? "Saving your changes also runs the test."
-          : `We hold ${packs[0].cases.length} short conversations with your bot in each language and report what went wrong. For now we test text bots that book appointments or take order complaints.`
+          : `We hold ${packs[0].cases.length} short conversations with your bot in each language and report what went wrong. We test text bots that book appointments or tables, take order complaints, or collect enquiries for a call back.`
       }
     >
       {!canEdit(project) || !project ? (

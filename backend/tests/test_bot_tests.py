@@ -134,7 +134,7 @@ class TestThePack:
         self, api_client: TestClient
     ) -> None:
         listed = api_client.get(f"{API}/test-packs").json()
-        assert [p["key"] for p in listed] == ["appointment", "complaint"]
+        assert [p["key"] for p in listed] == ["appointment", "callback", "complaint", "table"]
         for pack in listed:
             assert pack["languages"] == ["en-IN", "hi-IN"]
             assert len(pack["cases"]) == 5
@@ -186,6 +186,27 @@ class TestTestMyBot:
         ] * 2
         # The complaint number it hands out is not a misquoted phone number.
         assert [f["kind"] for f in done["findings"]] == ["bot_refused"]
+
+    @pytest.mark.parametrize(("pack", "flaw"), [("table", "mixed_language"), ("callback", "vague")])
+    def test_the_booking_and_enquiry_packs_find_their_own_flaw(
+        self,
+        api_client: TestClient,
+        executor: _Executor,
+        project: Project,
+        bot_url: str,
+        pack: str,
+        flaw: str,
+    ) -> None:
+        bot = _connect(api_client, project, bot_url)
+        started = api_client.post(
+            f"{API}/bot-integrations/{bot}/tests",
+            json={"pack": pack, "languages": ["en-IN", "hi-IN"]},
+        )
+        done = _finish(api_client, started.json()["id"])
+        failed = [(c["case"], c["reason"]) for c in done["cases"] if c["status"] == "failed"]
+        assert failed == [(flaw, "Did not understand the caller")] * 2, done["cases"]
+        assert (done["passed"], done["unjudged"]) == (8, 0)
+        assert [f["kind"] for f in done["findings"]] == ["no_progress"]
 
     @pytest.mark.parametrize(
         ("rules", "passed", "kind", "title"),

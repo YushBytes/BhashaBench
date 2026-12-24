@@ -70,8 +70,7 @@ OUTCOMES: dict[str, tuple[str, str]] = {
     ),
     "booking_not_saved": (
         "Said it was booked, but it was not",
-        "The bot told the caller the appointment was booked, and no such booking appeared in "
-        "your booking list.",
+        "The bot told the caller it was booked, and no such booking appeared in your booking list.",
     ),
     "saved_wrong_day": (
         "Saved the booking for the wrong day",
@@ -166,14 +165,14 @@ def findings(cases: Sequence[CaseResult]) -> list[Finding]:
         (
             "wrong_day_corrected",
             "Booked the wrong day at first",
-            "The bot said the appointment was booked for a day the caller did not ask for. "
+            "The bot said it was booked for a day the caller did not ask for. "
             "The caller had to correct it.",
             [c for c in finished if "bot.wrong_day" in c.caller_rules and c.outcome != "wrong_day"],
         ),
         (
             "wrong_time_corrected",
             "Booked the wrong time at first",
-            "The bot said the appointment was booked for a time the caller did not ask for. "
+            "The bot said it was booked for a time the caller did not ask for. "
             "The caller had to correct it.",
             [
                 c

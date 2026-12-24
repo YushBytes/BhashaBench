@@ -15,6 +15,7 @@ from typing import ClassVar
 
 import pytest
 
+from app.caller.analysis import analyse
 from app.caller.providers.deterministic import DeterministicCallerProvider
 from app.caller.schemas import (
     CallerContext,
@@ -748,6 +749,80 @@ class TestAppointmentQuestions:
     ) -> None:
         decision = self._reply(provider, "Appointment booked for tomorrow at 10:00 AM.")
         assert decision.rule_ids == ("bot.confirmed",)
+
+    @pytest.mark.parametrize(
+        "bot",
+        [
+            "Your table for four is booked for tomorrow at 8 PM.",
+            "Done, a table has been reserved for you.",
+            "Your reservation for tomorrow has been confirmed.",
+            "Table booked for tomorrow night at 8 PM.",
+            "Great! I have noted your booking for tomorrow at 8 PM for four people.",
+            "Rahul ji, table book ho gayi hai kal raat 8 baje ke liye.",
+        ],
+    )
+    def test_a_booked_table_is_heard(self, bot: str) -> None:
+        assert analyse(bot, language="en-IN").confirms
+
+    @pytest.mark.parametrize(
+        ("bot", "language", "done"),
+        [
+            ("Thank you. Our team will call you tomorrow at 5 PM.", "en-IN", True),
+            ("Great, someone will get back to you soon.", "en-IN", True),
+            ("धन्यवाद। हमारी टीम आपको कल कॉल करेगी।", "hi-IN", True),
+            ("हम आपसे जल्द ही संपर्क करेंगे।", "hi-IN", True),
+            ("हमारी टीम आपको फ़ोन करेगी।", "hi-IN", True),
+            # Still collecting details.
+            ("Share your phone number and our team will call you.", "en-IN", False),
+            ("When should we call you?", "en-IN", False),
+            ("Our team will call you soon. Anything else I can help with?", "en-IN", True),
+            ("अपना नंबर बताइए, हमारी टीम कॉल करेगी।", "hi-IN", False),
+        ],
+    )
+    def test_a_promised_call_ends_an_enquiry_and_never_a_booking(
+        self, bot: str, language: str, done: bool
+    ) -> None:
+        wants_a_call = {"interest": "your prices", "phone_number": "9876501234"}
+        assert analyse(bot, language=language, known_facts=wants_a_call).confirms is done
+        assert not analyse(bot, language=language, known_facts=self.FACTS).confirms
+
+    @pytest.mark.parametrize(
+        ("language", "bot", "topic"),
+        [
+            ("en-IN", "For how many people?", "guests"),
+            ("hi-IN", "कितने लोगों के लिए?", "guests"),
+            ("en-IN", "What are you interested in?", "interest"),
+            ("hi-IN", "आप किस बारे में बात करना चाहते हैं?", "interest"),
+            # Said by a real model in a trial of the enquiry pack, and once missed.
+            ("en-IN", "Could you tell me what kind of service you need?", "interest"),
+            ("en-IN", "What would you like help with?", "interest"),
+            ("en-IN", "What would you like to discuss?", "interest"),
+            ("en-IN", "Bataiye, kya service chahiye - home ya office?", "interest"),
+            ("hi-IN", "आप क्या डिजाइन या सेवा चाहते हैं?", "interest"),
+            ("hi-IN", "क्या आपका फोन नंबर बता सकते हैं?", "phone"),
+        ],
+    )
+    def test_the_new_questions_are_understood(self, language: str, bot: str, topic: str) -> None:
+        assert topic in analyse(bot, language=language).topics
+
+    def test_an_offered_call_is_accepted_and_a_question_about_it_answered(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        facts = {"interest": "your prices", "callback_time": "5 PM"}
+        for bot, rule in (
+            ("Kya aap chahte hain ki hum aapko call karein?", "bot.asked_to_proceed"),
+            ("Would you like us to call you?", "bot.asked_to_proceed"),
+            ("When should we call you?", "bot.asked_topic"),
+            ("What time would you like us to call you?", "bot.asked_topic"),
+        ):
+            decision = _decide(
+                provider,
+                known_facts=facts,
+                state=CallerState.PROVIDING_DETAILS,
+                bot_transcript=bot,
+                persona=_persona("en-IN"),
+            )
+            assert decision.rule_ids == (rule,), bot
 
     def test_a_detail_the_bot_does_not_need_is_not_given(
         self, provider: DeterministicCallerProvider

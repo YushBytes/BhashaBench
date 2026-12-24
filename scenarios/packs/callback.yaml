@@ -1,0 +1,77 @@
+# The enquiry test pack, for a bot that collects details so a person can call
+# back. Same shape and rules as appointment.yaml. `interest` is what makes
+# "we will call you" count as done (app/caller/analysis.py).
+#
+# The Hindi lines have not been checked by a fluent reviewer.
+key: callback
+version: 1
+name: Enquiry and call back
+description: The caller is interested in what the business sells and wants someone to call them tomorrow at 5 in the evening.
+expected_outcomes:
+  - The bot tells the caller that someone will call them back
+max_turns: 12
+facts:
+  en-IN:
+    customer_name: Rahul Sharma
+    phone_number: "9876501234"
+    interest: your services and prices
+    callback_date: tomorrow
+    callback_time: 5 PM
+  hi-IN:
+    customer_name: राहुल शर्मा
+    phone_number: "9876501234"
+    interest: आपकी सेवाएँ और उनकी कीमत
+    callback_date: कल
+    callback_time: शाम 5 बजे
+cases:
+  - key: simple
+    title: Simple enquiry
+    question: Can it do the basic job?
+    callers:
+      en-IN:
+        identity: a new customer
+        objective: I am interested in your services and I would like someone to call me back.
+      hi-IN:
+        identity: एक नया ग्राहक
+        objective: मुझे आपकी सेवाओं के बारे में जानना है, कृपया किसी से मुझे कॉल करवा दीजिए।
+  - key: all_at_once
+    title: Everything in one sentence
+    question: Does it use what the caller already said?
+    callers:
+      en-IN:
+        identity: Rahul Sharma
+        objective: Please have someone call me tomorrow at 5 PM on 9876501234 about your services and prices.
+      hi-IN:
+        identity: राहुल शर्मा
+        objective: कृपया कल शाम 5 बजे 9876501234 पर मुझे कॉल करवा दीजिए, मुझे आपकी सेवाओं और कीमत के बारे में जानना है।
+  - key: mixed_language
+    title: Hindi and English mixed
+    question: Does it follow everyday mixed speech?
+    callers:
+      en-IN:
+        identity: a new customer
+        objective: Mujhe aapki services ke baare mein jaanna hai, please mujhe callback karwa dijiye.
+      hi-IN:
+        identity: एक new customer
+        objective: मुझे आपकी services के बारे में जानना है, please मुझे callback करवा दीजिए।
+  - key: vague
+    title: Unclear request
+    question: Does it work out what the caller needs?
+    callers:
+      en-IN:
+        identity: calling for the first time
+        objective: I saw your advertisement, but I have a few doubts and I would rather talk to a person.
+      hi-IN:
+        identity: पहली बार फ़ोन कर रहा
+        objective: मैंने आपका विज्ञापन देखा था, कुछ बातें समझ नहीं आईं और मैं किसी इंसान से बात करना चाहता हूँ।
+  - key: missing_detail
+    title: Caller cannot give a time
+    question: Can it carry on when a detail is missing?
+    without: [callback_date, callback_time]
+    callers:
+      en-IN:
+        identity: a new customer
+        objective: I would like someone to call me back about your services. I cannot say yet when I will be free.
+      hi-IN:
+        identity: एक नया ग्राहक
+        objective: मुझे आपकी सेवाओं के बारे में किसी से कॉल चाहिए। अभी नहीं कह सकता कि कब खाली रहूँगा।
