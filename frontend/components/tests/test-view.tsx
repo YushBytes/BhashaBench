@@ -92,7 +92,9 @@ export function TestView({
         {running ? (
           <>
             <p className="text-[22px] font-semibold tracking-[-0.01em]">
-              Talking to your bot, {done} of {test.total} conversations done
+              {test.cases.length > 0 && test.cases.every((c) => c.status === "waiting")
+                ? "Waiting for our turn. This starts by itself."
+                : `Talking to your bot, ${done} of ${test.total} conversations done`}
             </p>
             <progress className="bb-progress mt-3" value={done} max={test.total || 1} aria-label="Conversations done" />
             <p className="mt-3 text-[15px] text-text-3">You can leave this page. The test carries on by itself.</p>

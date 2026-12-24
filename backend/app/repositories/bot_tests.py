@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.models.bot_test import BotTest, BotTestStatus
 from app.models.call_session import CallSession
 from app.models.conversation_turn import ConversationTurn
+from app.models.identity import User
 from app.models.test_run import TestRun
 
 NAMESPACE = "bot_test"
@@ -82,6 +83,16 @@ def is_running(session: Session, integration_id: uuid.UUID) -> bool:
     return session.scalars(statement).first() is not None
 
 
+def running_for(session: Session, user_id: uuid.UUID) -> BotTest | None:
+    """This account's test in progress. Locks the account, so two starts at
+    the same moment cannot both find none."""
+    session.execute(select(User.id).where(User.id == user_id).with_for_update())
+    statement = select(BotTest).where(
+        BotTest.created_by == user_id, BotTest.status == BotTestStatus.RUNNING
+    )
+    return session.scalars(statement).first()
+
+
 def unfinished_ids(session: Session) -> list[uuid.UUID]:
     statement = (
         select(BotTest.id)
@@ -146,6 +157,7 @@ __all__ = [
     "list_for_project",
     "place_of",
     "previous_completed",
+    "running_for",
     "runs_of",
     "try_lock",
     "turns_of",

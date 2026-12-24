@@ -162,6 +162,13 @@ def start(
     if integration.bookings_url and pack.is_booking:
         booking_check.require_readable(integration, settings)
 
+    # The server talks to only a few bots at once, so one account gets one turn.
+    if (other := repo.running_for(session, principal.user_id)) is not None:
+        raise ConflictError(
+            f"your test of '{other.bot_name}' is still running; "
+            "start this one when it has finished, or stop that one"
+        )
+
     facts = [_fact_case(BotFact(**fact)) for fact in integration.facts]
     planned = [(case, pack.specs[case.key, tag]) for case in pack.cases for tag in chosen] + facts
     try:

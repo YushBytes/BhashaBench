@@ -40,6 +40,7 @@ from app.services.test_packs import packs
 from app.utils.timing import today_in_india
 from reference_bot.app import BotConfig, create_app
 from reference_bot.responder import Rule, Script, load_path
+from tests.auth_helpers import make_user
 from tests.conftest import default_tenant
 from tests.socket_server import serve, unused_port
 from tests.test_background_runs import _Borrowed
@@ -392,6 +393,40 @@ class TestTestMyBot:
         assert [t["id"] for t in api_client.get(path, params={"latest": True}).json()] == [
             second["id"]
         ]
+
+    def test_one_account_runs_one_test_at_a_time(
+        self,
+        api_client: TestClient,
+        executor: _Executor,
+        project: Project,
+        bot_url: str,
+        db_session: Session,
+        settings: Settings,
+    ) -> None:
+        first = _connect(api_client, project, bot_url)
+        second = _connect(api_client, project, bot_url, name="Second bot")
+        running = BotTest(
+            project_id=project.id,
+            integration_id=uuid.UUID(first),
+            bot_name="Clinic bot",
+            pack_key="appointment",
+            pack_version=1,
+            languages=["en-IN"],
+            status=BotTestStatus.RUNNING,
+            created_by=default_tenant(db_session)[0].id,
+        )
+        db_session.add(running)
+        db_session.flush()
+        refused = _start(api_client, second)
+        assert refused.status_code == 409
+        assert "'Clinic bot' is still running" in refused.json()["error"]["message"]
+
+        colleague, _ = make_user(
+            db_session, settings, api_client, workspace=default_tenant(db_session)[1]
+        )
+        running.created_by = colleague.user.id
+        db_session.flush()
+        assert _start(api_client, second).status_code == 202
 
     @pytest.mark.parametrize(
         ("change", "words"),
