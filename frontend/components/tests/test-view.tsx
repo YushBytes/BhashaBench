@@ -19,7 +19,16 @@ const POLL_MS = 2000;
  * itself rather than re-rendering the page, so following a test costs one
  * small request at a time.
  */
-export function TestView({ initial, mayEdit }: { initial: BotTest; mayEdit: boolean }) {
+export function TestView({
+  initial,
+  mayEdit,
+  demo = false,
+}: {
+  initial: BotTest;
+  mayEdit: boolean;
+  /** The recorded result at `/demo`: finished, so it calls nothing. */
+  demo?: boolean;
+}) {
   const router = useRouter();
   const [test, setTest] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
@@ -48,13 +57,13 @@ export function TestView({ initial, mayEdit }: { initial: BotTest; mayEdit: bool
   }, [running, test.id, router]);
 
   const done = test.passed + test.failed + test.unjudged;
-  const href = (runId: string) => `/app/tests/${test.id}/${runId}`;
+  const href = (runId: string) => (demo ? `/demo/${runId}` : `/app/tests/${test.id}/${runId}`);
   const problems = test.findings.filter((f) => f.severity === "problem");
   const others = test.findings.filter((f) => f.severity !== "problem");
 
   return (
     <Page
-      back={{ href: "/app", label: "My bots" }}
+      back={demo ? { href: "/", label: "Home" } : { href: "/app", label: "My bots" }}
       title={test.bot_name}
       lead={`${test.pack_name} test in ${test.languages.map(languageName).join(" and ")}, ${formatDate(test.created_at)}`}
       actions={

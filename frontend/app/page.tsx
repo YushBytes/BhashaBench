@@ -45,9 +45,14 @@ export default function HomePage() {
             BhashaBench talks to your bot in Hindi and English, the way your customers do, and shows you every conversation that
             went wrong.
           </p>
-          <ButtonLink tone="primary" href="/signup" className="mt-8 h-12 px-6 text-[16px]">
-            Test your bot
-          </ButtonLink>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink tone="primary" href="/signup" className="h-12 px-6 text-[16px]">
+              Test your bot
+            </ButtonLink>
+            <ButtonLink href="/demo" className="h-12 px-6 text-[16px]">
+              See an example result
+            </ButtonLink>
+          </div>
         </div>
 
         <section aria-labelledby="example" className="rounded-xl border border-line px-5 py-6 sm:px-8 sm:py-8">
