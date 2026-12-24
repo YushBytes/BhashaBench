@@ -341,7 +341,7 @@ _ASKS_TO_PROCEED = {
 _TOPICS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     # topic: (words in the bot's question, words in a known-fact key)
     "birth": (("birth", "dob", "जन्म"), ("birth", "dob")),
-    "name": (("name", "नाम"), ("name",)),
+    "name": (("name", "naam", "नाम"), ("name",)),
     "date": (("date", "day", "when", "तारीख", "दिन", "कब"), ("date", "day")),
     "time": (("time", "when", "समय", "कितने बजे", "कब"), ("time",)),
     "reason": (
@@ -384,9 +384,10 @@ _TOPICS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
 Hindi only: a question in another language falls back to the next unused fact."""
 
 _ASKS_FOR_YOURS = re.compile(
-    r"\b(?:tell|give|send) (?:me|us)\b.*\byour\b"
+    r"\b(?:tell|give|send) (?:me|us)\b.*\b(?:your|the)\b"
+    r"|(?<!not )(?<!n't )\bneed\b.*\byour\b"
     r"|\b(?:share|provide|enter|type|state|say) your\b"
-    r"|बताइए|बताइये|बताएं|बताएँ|बता दीजिए|बता दें",
+    r"|\bbata(?:ye|yein|iye)\b|बताइए|बताइये|बताएं|बताएँ|बता दीजिए|बता दें",
     re.IGNORECASE,
 )
 """A question without a question mark: "Please tell me your phone number."."""

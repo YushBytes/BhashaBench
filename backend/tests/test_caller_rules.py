@@ -714,6 +714,17 @@ class TestAppointmentQuestions:
             ("en-IN", "Hello, my name is Asha. Your phone number, please?", ("phone_number",)),
             ("en-IN", "Please tell me your phone number.", ("phone_number",)),
             ("en-IN", "Please provide your name.", ("patient_name",)),
+            ("en-IN", "To book an appointment, I just need your name.", ("patient_name",)),
+            (
+                "en-IN",
+                "Please tell me the day and time you would like to visit.",
+                ("preferred_date", "preferred_time"),
+            ),
+            (
+                "en-IN",
+                "Namaste! Aapka naam aur phone number batayein.",
+                ("patient_name", "phone_number"),
+            ),
             ("hi-IN", "आपका नाम क्या है?", ("patient_name",)),
             ("hi-IN", "कृपया अपना नाम बताएं।", ("patient_name",)),
             ("hi-IN", "आप किस दिन आना चाहेंगे?", ("preferred_date",)),
@@ -725,6 +736,12 @@ class TestAppointmentQuestions:
     ) -> None:
         for state in (CallerState.INTRODUCING, CallerState.PROVIDING_DETAILS):
             assert self._reply(provider, bot, language, state=state).facts_used == keys
+
+    def test_a_detail_the_bot_does_not_need_is_not_given(
+        self, provider: DeterministicCallerProvider
+    ) -> None:
+        for bot in ("We do not need your phone number.", "We don't need your phone number."):
+            assert self._reply(provider, bot).facts_used == (), bot
 
     def test_a_detail_the_caller_lacks_is_declined_not_swapped(
         self, provider: DeterministicCallerProvider
