@@ -75,13 +75,13 @@ OUTCOMES: dict[str, tuple[str, str]] = {
     ),
     "saved_wrong_day": (
         "Saved the booking for the wrong day",
-        "The bot told the caller one thing and saved another: the day in your booking list is "
-        "not the one the caller asked for.",
+        "The day in your booking list is not the one the caller wanted. Either the bot saved "
+        "something else, or it chose a day without asking.",
     ),
     "saved_wrong_time": (
         "Saved the booking for the wrong time",
-        "The bot told the caller one thing and saved another: the time in your booking list is "
-        "not the one the caller asked for.",
+        "The time in your booking list is not the one the caller wanted. Either the bot saved "
+        "something else, or it chose a time without asking.",
     ),
     "saved_wrong_name": (
         "Saved the booking without the caller's name",
