@@ -137,6 +137,8 @@ def _snippet(text: str) -> str:
 class HttpTextBotAdapter:
     """A `TextBotAdapter` over HTTP. One instance serves one run."""
 
+    max_body_bytes = MAX_BODY_BYTES
+
     def __init__(
         self,
         config: HttpBotConfig,
@@ -278,9 +280,9 @@ class HttpTextBotAdapter:
             size = 0
             async for chunk in response.aiter_bytes():
                 size += len(chunk)
-                if size > MAX_BODY_BYTES:
+                if size > self.max_body_bytes:
                     raise BotProtocolError(
-                        f"the bot's response exceeded {MAX_BODY_BYTES} bytes",
+                        f"the bot's response exceeded {self.max_body_bytes} bytes",
                         adapter=PROVIDER_NAME,
                     )
                 chunks.append(chunk)

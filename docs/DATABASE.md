@@ -188,6 +188,10 @@ name)` is unique. `protocol` is CHECK-constrained to `http`, `ws_voice` or
 a second CHECK makes it present for `custom` and absent for the others.
 `facts` (JSONB, `[]` by default) holds up to five questions with the answers the
 owner expects; each becomes a conversation in every bot test.
+`bookings_url` is the owner's own booking list, with an optional key in
+`bookings_credential_sealed` and `bookings_credential_hint`, sealed like the
+bot's under a separate binding. What the list holds is never stored: a run's
+metadata keeps only `booking_check`, the result.
 `credential_sealed` is the AES-256-GCM ciphertext of the bearer token
 (`app/core/secretbox.py`), with the row's id as associated data so a
 ciphertext copied to another row does not decrypt; `credential_hint` holds the
@@ -411,6 +415,7 @@ target whatever the application itself would connect to.
 | `f9e0f1d56bd1` | Add `bot_tests` and nullable `test_runs.bot_test_id` ("Test my bot"); existing rows untouched |
 | `c7d14e9a2b60` | Add the `custom` protocol and nullable `bot_integrations.message_format`; existing rows untouched. Downgrade refuses while a `custom` bot exists |
 | `d3a8f05b71c4` | Add `bot_integrations.facts`, `[]` for existing rows |
+| `e4b91c6d82f5` | Add nullable `bot_integrations.bookings_url`, `bookings_credential_sealed` and `bookings_credential_hint`; existing rows untouched |
 
 All are reversible. The initial migration's `downgrade()` drops everything in
 reverse dependency order and is exercised on every test run, so it is

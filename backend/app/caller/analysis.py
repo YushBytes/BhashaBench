@@ -470,7 +470,17 @@ def names_another_time(text: str, wanted: str) -> bool:
 
 
 def names_another_day(text: str, today: date | None) -> bool:
-    """Whether the only days `text` states are not tomorrow.
+    """Whether the only days `text` states are not tomorrow."""
+    right, wrong = _days_named(text, today)
+    return wrong and not right
+
+
+def names_tomorrow(text: str, today: date | None) -> bool:
+    return _days_named(text, today)[0]
+
+
+def _days_named(text: str, today: date | None) -> tuple[bool, bool]:
+    """Whether `text` names tomorrow, and whether it names a day at all.
 
     Weekdays and dates need `today`; without it they are not judged. English
     and Hindi only, and only for days: a day in another language is not seen.
@@ -480,7 +490,7 @@ def names_another_day(text: str, today: date | None) -> bool:
     said = " ".join(_booking_sentences(text))
     rest = _NEVER_TOMORROW.sub(" ", said)
     if _asks_about(rest, _TOMORROW):
-        return False
+        return True, True
     right, wrong = False, rest != said
     if today is not None:
         wanted = today + timedelta(days=1)
@@ -502,7 +512,7 @@ def names_another_day(text: str, today: date | None) -> bool:
             # 05/01 is read whichever way fits: the order is the bot's choice.
             pair = {int(g) for g in found.groups() if g}
             right, wrong = right or pair == {wanted.month, wanted.day}, True
-    return wrong and not right
+    return right, wrong
 
 
 def offers_another_day(text: str, today: date | None) -> bool:
@@ -741,6 +751,7 @@ __all__ = [
     "has_topic",
     "mentions_value",
     "names_another_day",
+    "names_tomorrow",
     "normalise",
     "offers_another_day",
 ]

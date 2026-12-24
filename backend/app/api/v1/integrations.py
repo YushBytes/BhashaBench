@@ -59,6 +59,8 @@ def _read(integration: BotIntegration) -> IntegrationRead:
         credential_hint=integration.credential_hint,
         default_language=integration.default_language,
         facts=[BotFact(**fact) for fact in integration.facts],
+        bookings_url=integration.bookings_url,
+        bookings_credential_hint=integration.bookings_credential_hint,
         check_status=integration.check_status,
         last_checked_at=integration.last_checked_at,
         last_check=LastCheckRead(**integration.last_check) if integration.last_check else None,
@@ -116,6 +118,8 @@ def create_integration(
         default_language=payload.default_language,
         message_format=payload.message_format,
         facts=payload.facts,
+        bookings_url=payload.bookings_url,
+        bookings_token=payload.bookings_token,
     )
     session.commit()
     return _read(integration)
@@ -155,6 +159,8 @@ def update_integration(
         default_language=payload.default_language,
         message_format=payload.message_format,
         facts=payload.facts,
+        bookings_url=payload.bookings_url,
+        bookings_token=payload.bookings_token,
     )
     session.commit()
     return _read(integration)

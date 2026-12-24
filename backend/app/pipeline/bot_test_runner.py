@@ -20,13 +20,14 @@ import uuid
 from functools import lru_cache
 from typing import Protocol
 
+from app.core.config import Settings
 from app.models.bot_test import BotTestStatus
 from app.models.test_run import RunStatus, TestRun
 from app.pipeline.errors import RunCapacityExhaustedError
 from app.pipeline.worker import SessionFactory, finish_crashed
 from app.repositories import bot_tests as repo
 from app.repositories import evaluations as evaluation_repo
-from app.services import evaluation_service
+from app.services import booking_check, evaluation_service
 from app.utils.timing import utc_now
 
 logger = logging.getLogger("bhashabench.pipeline.bot_test")
@@ -40,6 +41,7 @@ the run slots (two by default) are the real limit on work done."""
 
 
 class Executor(Protocol):
+    settings: Settings
     session_factory: SessionFactory
 
     async def execute(self, run_id: uuid.UUID) -> None: ...
@@ -50,6 +52,7 @@ class BotTestRunner:
         self._tasks: dict[uuid.UUID, asyncio.Task[None]] = {}
         self._loop: asyncio.Task[None] | None = None
         self._stopping = False
+        self._watches: dict[uuid.UUID, booking_check.Watch | None] = {}
 
     def submit(self, test_id: uuid.UUID, executor: Executor) -> None:
         """Start a test here, unless it already runs here or this process is
@@ -109,6 +112,14 @@ class BotTestRunner:
         )
         if error is None:
             try:
+                session = executor.session_factory()
+                try:
+                    if run_id not in self._watches:  # kept while it waits for a slot
+                        self._watches[run_id] = await booking_check.begin(
+                            session, executor.settings, run_id
+                        )
+                finally:
+                    session.close()
                 await executor.execute(run_id)
             except RunCapacityExhaustedError:
                 await asyncio.sleep(SLOT_WAIT_SECONDS)
@@ -126,6 +137,8 @@ class BotTestRunner:
                         session, run_id, error or RuntimeError("the conversation did not finish")
                     )
                     session.commit()
+            if (watch := self._watches.pop(run_id, None)) is not None and error is None:
+                await booking_check.finish(session, watch)
         finally:
             session.close()
 

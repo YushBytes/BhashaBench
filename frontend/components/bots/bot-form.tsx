@@ -15,7 +15,7 @@ import { GUIDE_URL, keyProblem, linkProblem } from "@/lib/bot";
 import { draftOf, readFormat } from "@/lib/bot-format";
 import { languageName } from "@/lib/format";
 
-type Errors = Partial<Record<"name" | "url" | "token" | "languages", string>>;
+type Errors = Partial<Record<"name" | "url" | "token" | "languages" | "bookingsUrl" | "bookingsKey", string>>;
 type Tried = { ok: true; reply: string } | { ok: false; title: string; detail: string };
 
 const CHECK_FAILED: Record<string, string> = {
@@ -59,6 +59,7 @@ export function BotForm({
   const [draft, setDraft] = useState(() => draftOf(bot?.message_format));
   const [tried, setTried] = useState<Tried | null>(null);
   const [facts, setFacts] = useState<BotFact[]>(bot?.facts ?? []);
+  const [bookingsUrl, setBookingsUrl] = useState(bot?.bookings_url ?? "");
   const [checked, setChecked] = useState(false);
   const read = readFormat(draft, saved?.message_format);
   const keyless = own && draft.keyIn === "none";
@@ -80,6 +81,12 @@ export function BotForm({
     const keeps = saved && saved.credential_hint !== "" && !token;
     const key = keyless || keeps ? null : keyProblem(token, own ? 1 : undefined);
     if (key) problems.token = key;
+    const bookingsLink = bookingsUrl.trim();
+    const bookingsKey = String(data.get("bookings_token") ?? "").trim();
+    const badList = bookingsLink ? linkProblem(bookingsLink) : null;
+    if (badList) problems.bookingsUrl = badList;
+    const badKey = bookingsKey ? keyProblem(bookingsKey, 1) : null;
+    if (badKey) problems.bookingsKey = badKey;
     if (languages.length === 0) problems.languages = "Choose at least one language.";
     setErrors(problems);
     setError(null);
@@ -89,7 +96,13 @@ export function BotForm({
 
     setStage(action === "try" ? "trying" : "saving");
     try {
-      const how = { protocol: own ? ("custom" as const) : ("http" as const), message_format: own ? read.format : null, facts };
+      const how = {
+        protocol: own ? ("custom" as const) : ("http" as const),
+        message_format: own ? read.format : null,
+        facts,
+        bookings_url: bookingsLink,
+        ...(bookingsKey ? { bookings_token: bookingsKey } : {}),
+      };
       const kept = saved
         ? await api.updateBot(saved.id, { name, url, ...how, ...(token && !keyless ? { token } : {}) })
         : await api.createBot(projectId, { name, url, ...how, token: keyless ? "" : token, default_language: languages[0] });
@@ -229,6 +242,37 @@ export function BotForm({
         </fieldset>
 
         <FactFields facts={facts} showProblems={checked} onChange={setFacts} />
+
+        <Field
+          id="bookings-url"
+          label="Link to your booking list (optional)"
+          error={errors.bookingsUrl}
+          hint="For bots that book appointments. An address that returns your bookings as JSON. We read it before and after each booking conversation to see whether the booking was really saved. We never keep what is in it. Use a test copy if you can."
+        >
+          <Input
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            value={bookingsUrl}
+            onChange={(e) => setBookingsUrl(e.target.value)}
+            placeholder="https://bot.example.com/bookings"
+          />
+        </Field>
+        {bookingsUrl.trim() ? (
+          <Field
+            id="bookings-token"
+            label="Booking list key (optional)"
+            error={errors.bookingsKey}
+            hint={
+              saved?.bookings_credential_hint
+                ? `Leave this empty to keep the saved key (${saved.bookings_credential_hint}).`
+                : "Only if the list needs one. We send it as a bearer token and store it encrypted."
+            }
+          >
+            <PasswordInput what="booking list key" name="bookings_token" autoComplete="off" spellCheck={false} />
+          </Field>
+        ) : null}
 
         {error ? <Notice tone="bad">{error}</Notice> : null}
 

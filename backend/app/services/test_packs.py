@@ -40,6 +40,10 @@ class Pack:
     """Keyed by `(case key, language)`."""
 
     @property
+    def is_booking(self) -> bool:
+        return any("preferred_date" in spec.known_facts for spec in self.specs.values())
+
+    @property
     def suite_name(self) -> str:
         """One suite per pack version, so an edited pack never rewrites a
         scenario that earlier results were scored against."""

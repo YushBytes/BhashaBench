@@ -137,6 +137,10 @@ staging and production. A deployed BhashaBench therefore reaches only
 publicly routable addresses on a user's behalf, pinned as below. Saving an
 integration contacts nothing; only an explicit check or a run does.
 `BOT_INTEGRATIONS_ENABLED=false` forbids every user-supplied URL.
+A bot's **booking list** link goes through the same guard, pinned address and
+time limit, with a 1 MB size limit. Its key is sealed like the bot's token. The
+list can hold real customers' details, so its contents are compared in memory
+and never stored, logged or shown.
 
 **Stored bot tokens.** The one user-supplied secret that must be read back
 (it is sent to the bot), so it cannot be hashed. `app/core/secretbox.py` seals

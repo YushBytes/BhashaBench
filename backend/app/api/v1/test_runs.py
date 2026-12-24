@@ -223,7 +223,7 @@ class BackgroundExecutor:
     """
 
     def __init__(self, settings: Settings) -> None:
-        self._settings = settings
+        self.settings = settings
         self.session_factory = get_session_factory()
 
     async def execute(self, run_id: uuid.UUID) -> None:
@@ -233,7 +233,7 @@ class BackgroundExecutor:
             adapter = (
                 None if run is None else _adapter_spec(pipeline_repo.pipeline_metadata_of(run))
             )
-            built = get_engine_factory(self._settings, session)(adapter)
+            built = get_engine_factory(self.settings, session)(adapter)
             engine = next(built)
             try:
                 await engine.run_to_completion(run_id)

@@ -16,6 +16,9 @@ bot, test again, and see what changed.
 - **Wrong days, times and facts.** A booking made for another day or time
   fails. Add questions your bot must get right, such as prices or opening
   hours, and each test asks them and checks the answer.
+- **Bookings that were never made.** Give BhashaBench a link to your booking
+  list, and it looks there after each conversation. A bot that says "booked"
+  and saves nothing, or saves the wrong day, time or name, fails.
 - **Your bot as it is.** Paste one example message and one example reply, and
   BhashaBench works out how to talk to it. The
   [connection guide](docs/CONNECT_YOUR_BOT.md) says what is supported.
@@ -29,7 +32,8 @@ their replies, other kinds of bot, and other languages. The order they come in
 is in the [plan](docs/ONE_CLICK_TEST_PLAN.md).
 
 **What a result means.** A pass means the bot told the caller the request
-was done. It does not prove that it really was, that facts you did not list are true, or how the
+was done. Without a link to your booking list, it does not prove that it
+really was. Nor does it prove that facts you did not list are true, or how the
 bot would sound. A conversation that broke through *our* fault is shown as
 "not judged", never as the bot's failure. The callers' Hindi has not been
 reviewed by a fluent speaker yet.
@@ -101,7 +105,7 @@ bot gets the same conversation every time. Design decisions are in
 | `backend/reference_bot/` | The practice bot, with scripted replies |
 | `backend/clinic_bot/` | A demo clinic website with an AI chatbot to test |
 | `backend/alembic/` | Database migrations |
-| `backend/tests/` | 3396 tests across 83 modules |
+| `backend/tests/` | 3418 tests across 84 modules |
 | `scenarios/` | The conversations; `packs/` is what "Test my bot" runs |
 | `benchmarks/` | The baseline that stops a change from making results worse |
 | `scripts/` | Backup, restore, load test and stack check |

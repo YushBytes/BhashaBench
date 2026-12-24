@@ -51,6 +51,34 @@ def bot_url() -> Iterator[str]:
         yield url
 
 
+def test_the_booking_list_key_is_sealed_kept_and_removed(
+    api_client: TestClient, db_session: Session
+) -> None:
+    link = "https://example.com/bookings"
+    made = _create(
+        api_client,
+        default_tenant(db_session)[2].id,
+        bookings_url=link,
+        bookings_token="list-key-7788",
+    )
+    assert made.status_code == 201, made.text
+    assert "list-key" not in made.text
+    assert made.json()["bookings_credential_hint"].endswith("7788")
+    path = f"{API}/bot-integrations/{made.json()['id']}"
+    kept = api_client.patch(path, json={"name": "Renamed", "bookings_url": link}).json()
+    assert kept["bookings_credential_hint"].endswith("7788")
+    for wrong in ({"bookings_url": "ftp://x"}, {"bookings_token": "has space"}):
+        refused = api_client.patch(path, json=wrong)
+        assert refused.status_code == 422, wrong
+        assert "has space" not in refused.text
+    gone = api_client.patch(path, json={"bookings_url": ""}).json()
+    assert (gone["bookings_url"], gone["bookings_credential_hint"]) == (None, None)
+    row = db_session.get(BotIntegration, uuid.UUID(gone["id"]))
+    assert row is not None and row.bookings_credential_sealed is None
+    alone = api_client.patch(path, json={"bookings_token": "key-without-a-link"})
+    assert alone.status_code == 422
+
+
 def _create(client: TestClient, project_id: uuid.UUID, **body: Any) -> Any:
     payload = {
         "name": "Reference text bot",

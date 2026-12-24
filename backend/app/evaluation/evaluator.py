@@ -73,8 +73,10 @@ def gather_evidence(session: Session, run_id: uuid.UUID) -> dict[str, Any]:
     references = eval_repo.latest_references(session, [t.id for t in bot_turns])
     constraints = spec.get("constraints") or {}
     asked = FACT_QUESTION_TAG in (spec.get("tags") or [])
+    look = (run.run_metadata or {}).get("booking_check")
     return {
         **({"expected_answer": spec["expected_outcomes"][0]} if asked else {}),
+        **({"booking_check": look} if look else {}),
         "run_id": str(run.id),
         "mode": meta.get("mode"),
         "status": meta.get("status"),
@@ -166,6 +168,23 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
                 "reason": f"the replies {'contain' if right else 'do not contain'} '{answer}'",
             }
         )
+
+    # -- The booking, in the owner's own list --------------------------------
+    look = evidence.get("booking_check")
+    if look is not None and task["status"] == PASS:
+        if look["status"] == "saved" and not look["wrong"]:
+            saved, reason = PASS, "a new booking has the caller's name, day and time"
+        elif look["status"] == "saved":
+            saved, reason = FAIL, f"the new booking has the wrong {', '.join(look['wrong'])}"
+        elif look["status"] == "missing":
+            saved, reason = FAIL, "no such booking appeared in the list"
+        else:
+            saved, reason = UNDETERMINED, "the booking list could not be read"
+        metrics["booking_saved"] = {
+            "value": None if saved == UNDETERMINED else int(saved == PASS),
+            "status": saved,
+        }
+        criteria.append({"name": "booking_saved", "status": saved, "reason": reason})
 
     # -- The caller's required and forbidden phrases (informational) ---------
     required = evidence["required_phrases"]
@@ -316,7 +335,7 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
 
     # -- Verdict -----------------------------------------------------------
     statuses = [c["status"] for c in criteria]
-    if task["status"] == UNDETERMINED:
+    if UNDETERMINED in statuses:
         verdict = Verdict.UNDETERMINED
     elif FAIL in statuses:
         verdict = Verdict.FAIL

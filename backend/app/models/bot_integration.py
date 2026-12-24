@@ -100,6 +100,11 @@ class BotIntegration(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
     )
     """Questions with the answers the owner expects: `app.schemas.integration.BotFact`."""
+    bookings_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    """Lists the bookings the bot has made, so a test can see whether one was saved."""
+    bookings_credential_sealed: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    """The list's own key, sealed like the bot's. `None` when it needs none."""
+    bookings_credential_hint: Mapped[str | None] = mapped_column(String(8), nullable=True)
     default_language: Mapped[str] = mapped_column(String(16), nullable=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         PGUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

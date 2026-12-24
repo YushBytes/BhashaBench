@@ -83,6 +83,9 @@ export interface BotIntegration {
   credential_hint: string;
   default_language: string;
   facts: BotFact[];
+  bookings_url: string | null;
+  /** `null` when the booking list needs no key. */
+  bookings_credential_hint: string | null;
   check_status: "unverified" | "connected" | "failed";
   last_check: {
     outcome: string;
@@ -105,6 +108,8 @@ export interface CreateIntegrationBody {
   default_language: string;
   message_format: MessageFormat | null;
   facts: BotFact[];
+  bookings_url?: string;
+  bookings_token?: string;
 }
 
 export interface UpdateIntegrationBody {
@@ -116,6 +121,9 @@ export interface UpdateIntegrationBody {
   message_format?: MessageFormat | null;
   /** Replaces the whole list; omit to keep it. */
   facts?: BotFact[];
+  /** Empty removes the list and its key; omit to keep it. */
+  bookings_url?: string;
+  bookings_token?: string;
 }
 
 // -- Bot tests (backend/app/schemas/bot_test.py) -----------------------------

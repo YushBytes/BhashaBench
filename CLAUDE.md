@@ -392,7 +392,7 @@ conversation.
 
 ### Bot tests ("Test my bot")
 
-The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Seven rules:
+The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Eight rules:
 
 **A test is ordinary runs.** `pipeline/bot_test_runner.py` drives the same run
 engine and evaluator as any other run; do not add a second scoring path.
@@ -414,6 +414,11 @@ machine: `problem_with` in `clients/ollama.py` is what makes it free.
 **A fact's answer never reaches the caller.** The owner's `facts` become
 `fact-question` scenarios; the caller asks and leaves, and the evaluator alone
 compares the reply (`expected_answer`, `app/caller/answers.py`).
+
+**The owner's booking list is looked at, never kept.** `booking_check` reads it
+around each booking conversation and stores only the result. It can hold real
+customers' details: do not store, log or return any of it. A list we cannot
+read is "not judged".
 
 **Edit a pack, raise its `version`.** Results are compared only within one
 version, and each version has its own suite, so old scores keep their scenario.
@@ -566,7 +571,7 @@ below Python's recursion limit.
 ## Testing
 
 ```bash
-pytest                                  # 3396 collected; 3355 pass, 41 live ones skipped (Windows also skips 1 symlink test)
+pytest                                  # 3418 collected; 3377 pass, 41 live ones skipped (Windows also skips 1 symlink test)
 pytest backend/tests/test_database.py   # one module
 ruff check . && ruff format --check .   # from the repository root
 npm --prefix frontend test              # frontend unit tests (node --test)

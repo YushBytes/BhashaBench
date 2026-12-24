@@ -1,11 +1,11 @@
 # Testing
 
-The backend suite **collects 3396 tests** across eighty-three modules.
-**3355 run by default and pass**; the 41 live provider tests are *collected
+The backend suite **collects 3418 tests** across eighty-four modules.
+**3377 run by default and pass**; the 41 live provider tests are *collected
 and skipped* unless you opt in. They are skipped, not deselected — which is
-why the collected total (3396) exceeds the number that run (3355). On
+why the collected total (3418) exceeds the number that run (3377). On
 Windows one more is skipped (a symlink test the OS refuses without
-developer mode), so a local run there reports 3354 passed, 42 skipped:
+developer mode), so a local run there reports 3376 passed, 42 skipped:
 
 | Module | Tests | Covers |
 |--------|-------|--------|
@@ -13,6 +13,7 @@ developer mode), so a local run there reports 3354 passed, 42 skipped:
 | `test_config.py` | 21 | Defaults, environment overrides, comma-separated list parsing, validation failures, production behaviour (including refusing the placeholder database password and a localhost-only CORS list, and `BOT_HTTP_ALLOW_PLAIN_PRIVATE` outside development), settings caching |
 | `test_app_metadata.py` | 9 | App title/summary/version, the generated OpenAPI document, the application factory |
 | `test_evaluation_api.py` | 13 | The evaluation endpoints through the real routes and PostgreSQL: the metric catalogue, the stateless error-rate scorer and its validation, evaluating, listing and re-evaluating a real run after a reference, appended corrections with history, caller turns refused, and 404s |
+| `test_evaluation_bookings.py` | 15 | Finding one conversation's booking in the owner's list: eight list and date shapes, each wrong detail named, old and strangers' bookings ignored, and a change the caller accepted |
 | `test_evaluation_evaluator.py` | 23 | The run evaluator: every verdict path on synthetic evidence (pass, bot failures, our faults undetermined, unfinished, phrases), pooled error rates, excluded failed transcriptions, nearest-rank latency, fingerprint reproducibility, and real text-bot runs evaluated from what they stored, re-evaluated, and re-scored after a reference is added |
 | `test_evaluation_judge.py` | 17 | The LLM judge contract with the scripted client: strict parsing that rejects invented citations, unscored or duplicate criteria and uncited scores; bounded retries; non-retryable failures stop; the live gate recorded as no request sent; and the information boundary |
 | `test_evaluation_metrics.py` | 25 | WER and CER on synthetic ground truth - perfect, partial, substitution, deletion, insertion, empty reference - a random cross-check against Levenshtein, code-mixed case, Indic numerals, dandas, nukta equivalence, ZWJ/ZWNJ, script mismatch and number words scored as errors, grapheme clusters, and that every metric documents itself |
@@ -84,11 +85,11 @@ developer mode), so a local run there reports 3354 passed, 42 skipped:
 | `test_caller_llm_budget.py` | 38 | The live-spending controls, offline: live language-model calls are unauthorised in code and no configuration value opens the gate, the 100-rupee ceiling can be lowered and never raised, a request's worst case is reserved in a durable ledger before it is sent and settled to reported usage afterwards, an unknown cost stays charged, and an unreadable or locked ledger refuses rather than reading as zero |
 | `test_caller_llm_sarvam.py` | 139 | The Sarvam client for both `sarvam-105b` and `sarvam-105b-conversations`, against a mock transport with **no request to Sarvam**: as shipped nothing is sent whatever the configuration and the caller falls back with `live_calls_disabled`; with the gate opened inside the test only, the documented request shape (key header, explicit model, temperature and output limit, reasoning disabled on one model and never mentioned to the other, seed, structured output), response and usage parsing without invented values, every documented status mapped to one normalised error, quota never retried as throttling, no credential in errors, logs, settings dumps or the ledger, cost from reported usage or the worst case, and the budget refusing before a request is sent; plus the settings and registry rules |
 | `test_pinned_transport.py` | 14 | DNS rebinding: requests to a hostname unknown to real DNS succeed only through the pinned address; a request-time rebinding answer is refused; environment proxies ignored; the pinned backend refuses unchecked hosts, ports and unix sockets; the WebSocket path pinned too |
-| `test_bot_integrations.py` | 32 | Bring your own bot against the reference bot on real sockets: saving is unverified and never returns the token; sealed and row-bound storage; URL and token rules; the connection check's outcomes (connected, wrong token, unreachable, forbidden addresses, voice handshake in the run's format); demotion on change; the whole journey to a completed run that records its bot; mode, project and deletion refusals; tenancy |
+| `test_bot_integrations.py` | 33 | Bring your own bot against the reference bot on real sockets: saving is unverified and never returns the token; sealed and row-bound storage; URL and token rules; the connection check's outcomes (connected, wrong token, unreachable, forbidden addresses, voice handshake in the run's format); demotion on change; the whole journey to a completed run that records its bot; mode, project and deletion refusals; tenancy |
 | `test_opinions.py` | 24 | AI opinions, with no model running: every address and model that could leave this machine refused, the documented Ollama request and reply, each failure normalised; and over a real conversation the opinion stored without touching any evaluation, retried after a failure, one at a time, and switched off |
-| `test_clinic_bot.py` | 3 | The demo clinic website: one chat is remembered and two are never mixed, a failed reply is not remembered, and the page says it is a demo |
+| `test_clinic_bot.py` | 5 | The demo clinic website: a booking is listed once and a correction replaces it, a reply out of format is refused, one chat is remembered and two are never mixed, a failed reply is not remembered, and the page says it is a demo |
 | `test_custom_format_bot.py` | 63 | Connecting a bot in its own message format: the body built from the example, conversation ids made by either side, whole-conversation bots, replies in parts, formats and keys that are refused without being echoed; and two practice bots with different formats, unchanged, passing the check and the full ten conversations |
-| `test_bot_tests.py` | 25 | "Test my bot" against the practice bot on a real socket: ten conversations, eight passes and two honest failures; a bot that books the wrong day or time; the owner's facts, asked and scored; findings, reply times and what changed; an unreachable bot or refused key starts nothing; one test at a time; stopping, resuming after a restart, and an interrupted conversation left unjudged; packs and tenancy |
+| `test_bot_tests.py` | 29 | "Test my bot" against the practice bot on a real socket: ten conversations, eight passes and two honest failures; a bot that books the wrong day or time; the owner's facts, asked and scored; the owner's booking list deciding, and one that cannot be read left unjudged; findings, reply times and what changed; an unreachable bot or refused key starts nothing; one test at a time; stopping, resuming after a restart, and an interrupted conversation left unjudged; packs and tenancy |
 | `test_scope_cache.py` | 7 | The per-request project-role cache: roles read once per request, never shared between callers, and never stale after a promotion, removal, new project or rollback; identity and scope in two statements |
 | `test_caller_phrases.py` | 33 | Phrase tables: every slot filled with only its placeholders, each table in its own script, the unreviewed status declared and reported by the provider listing and on every run, and docs/PHRASE_REVIEW.md identical to the code |
 | `test_judge_validation.py` | 12 | LLM-judge validation arithmetic: Cohen's kappa against hand-worked values, undefined as null, false pass and false fail rates, abstention, consistency, and the acceptance rule refusing too few items, one weak criterion and unmeasured rates |
@@ -119,7 +120,7 @@ they were skipped and not passed. They never silently pass.
 Point them elsewhere with `BHASHABENCH_TEST_DATABASE_URL`.
 
 ```
-================ 3355 passed, 41 skipped ================
+================ 3377 passed, 41 skipped ================
 ```
 
 pytest is configured in `pyproject.toml` with `filterwarnings = ["error"]`,

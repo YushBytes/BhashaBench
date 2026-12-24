@@ -78,6 +78,15 @@ class IntegrationCreate(BaseModel):
     facts: Facts = Field(
         default_factory=list, description="Up to five questions that every test also asks."
     )
+    bookings_url: str | None = Field(
+        default=None,
+        max_length=2048,
+        description="Answers `GET` with a JSON list of the bookings the bot has made. Read "
+        "before and after each booking conversation; its contents are never stored.",
+    )
+    bookings_token: SecretStr | None = Field(
+        default=None, description="Sent to `bookings_url` as a bearer token, if it needs one."
+    )
 
 
 class IntegrationUpdate(BaseModel):
@@ -90,6 +99,12 @@ class IntegrationUpdate(BaseModel):
     protocol: IntegrationProtocol | None = None
     message_format: MessageFormat | None = None
     facts: Facts | None = Field(default=None, description="Replaces the list; omit to keep it.")
+    bookings_url: str | None = Field(
+        default=None, max_length=2048, description="Omit to keep it; empty removes it and its key."
+    )
+    bookings_token: SecretStr | None = Field(
+        default=None, description="Omit to keep the stored one; empty removes it."
+    )
 
 
 class IntegrationCheckRequest(BaseModel):
@@ -137,6 +152,10 @@ class IntegrationRead(BaseModel):
     )
     default_language: str
     facts: list[BotFact]
+    bookings_url: str | None
+    bookings_credential_hint: str | None = Field(
+        description="The booking list key's last characters; `null` when it has none."
+    )
     check_status: CheckStatus = Field(
         description="`connected` only after a successful check; `unverified` after any "
         "change to the URL, the token or the message format."

@@ -75,6 +75,7 @@ apply to the run:
 |-----------|--------------|------------|
 | `task_completion` | always | the run finished with a bot outcome other than `goal_achieved` |
 | `expected_answer` | the scenario is tagged `fact-question` and the task completed | the bot's replies do not contain the answer in `expected_outcomes` |
+| `booking_saved` | the bot's owner gave a booking list and the task completed | no new entry has the caller's name, day and time. `undetermined` when the list could not be read, which makes the verdict undetermined |
 
 - **`pass`** — every applicable criterion passed.
 - **`fail`** — it failed. The criterion carries its reason.
@@ -84,6 +85,11 @@ apply to the run:
 - `bb-eval-4` added `expected_answer`. Each comma-separated part is matched by
   its times and numbers, or by its words when it has neither. Numbers written
   as words are not read, and a right answer beside a wrong one passes.
+- `bb-eval-5` added `booking_saved` (`app/evaluation/bookings.py`). The list is
+  read before and after the conversation, and only new entries count. A change
+  the caller agreed to is not held against the bot. The phone number is not
+  compared, and someone else's booking with the same details in the same minute
+  would pass.
 - **`undetermined`** — the run is unfinished, or ended with `provider_error`,
   `audio_validation_failed`, `external_bot_unavailable`, `abandoned` or
   `cancelled`. Never counted as a failure.

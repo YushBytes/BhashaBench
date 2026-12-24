@@ -68,6 +68,29 @@ OUTCOMES: dict[str, tuple[str, str]] = {
         "Did not give the right answer",
         "The bot's replies did not contain the answer you gave us for this question.",
     ),
+    "booking_not_saved": (
+        "Said it was booked, but it was not",
+        "The bot told the caller the appointment was booked, and no such booking appeared in "
+        "your booking list.",
+    ),
+    "saved_wrong_day": (
+        "Saved the booking for the wrong day",
+        "The bot told the caller one thing and saved another: the day in your booking list is "
+        "not the one the caller asked for.",
+    ),
+    "saved_wrong_time": (
+        "Saved the booking for the wrong time",
+        "The bot told the caller one thing and saved another: the time in your booking list is "
+        "not the one the caller asked for.",
+    ),
+    "saved_wrong_name": (
+        "Saved the booking without the caller's name",
+        "A new booking appeared in your booking list, but not under the caller's name.",
+    ),
+    "bookings_unread": (
+        "Your booking list could not be read",
+        "The bot said it was booked, but your booking list did not answer, so we could not check.",
+    ),
     "bot_refused": (
         "Turned the caller away",
         "The bot said it could not help, and said so again when the caller asked once more.",

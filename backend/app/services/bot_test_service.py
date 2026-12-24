@@ -45,7 +45,7 @@ from app.schemas.bot_test import (
 )
 from app.schemas.integration import BotFact
 from app.schemas.scenario_spec import FACT_QUESTION_TAG, ScenarioSpec
-from app.services import access_service, integration_service, scenario_service
+from app.services import access_service, booking_check, integration_service, scenario_service
 from app.services.auth_service import Principal
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
 from app.services.test_packs import Pack, PackCase, get_pack
@@ -63,10 +63,11 @@ CONNECTION_PROBLEMS: dict[ProbeOutcome, str] = {
     ProbeOutcome.SESSION_REJECTED: "the bot refused to start a conversation",
 }
 
+NOT_LOOKED_UP = "Whether the bot really did it. A pass means the bot said the request was done."
 NOT_CHECKED = (
     "Voice. These tests are typed text, so speech recognition, accents and background "
     "noise were not tested.",
-    "Whether the bot really did it. A pass means the bot said the request was done.",
+    NOT_LOOKED_UP,
     "Whether other facts the bot gave are true, and whether it was polite.",
 )
 HINDI_UNREVIEWED = (
@@ -158,6 +159,9 @@ def start(
             + CONNECTION_PROBLEMS.get(probe.outcome, "the bot could not be reached")
         )
 
+    if integration.bookings_url and pack.is_booking:
+        booking_check.require_readable(integration, settings)
+
     facts = [_fact_case(BotFact(**fact)) for fact in integration.facts]
     planned = [(case, pack.specs[case.key, tag]) for case in pack.cases for tag in chosen] + facts
     try:
@@ -207,6 +211,8 @@ def start(
                     "language": spec.language,
                 },
             }
+            if integration.bookings_url and "preferred_date" in spec.known_facts:
+                run.run_metadata[booking_check.NAMESPACE] = booking_check.WAITING
     finally:
         engines.close()  # type: ignore[attr-defined]
     session.commit()
@@ -266,8 +272,19 @@ def _result(
         outcome = "wrong_day"
     elif "bot.wrong_time.kept" in rule_ids:
         outcome = "wrong_time"
-    elif status is CaseStatus.FAILED and outcome == "goal_achieved":
-        outcome = "wrong_answer"
+    elif outcome == "goal_achieved" and evaluation is not None:
+        look = (run.run_metadata or {}).get(booking_check.NAMESPACE, {})
+        if status is CaseStatus.FAILED:
+            wrong = look.get("wrong")  # the first wrong detail names the problem
+            outcome = (
+                "booking_not_saved"
+                if look.get("status") == "missing"
+                else f"saved_wrong_{wrong[0]}"
+                if wrong
+                else "wrong_answer"
+            )
+        elif status is CaseStatus.UNJUDGED and look:
+            outcome = "bookings_unread"
     return CaseResult(
         run_id=run.id,
         case=place["case"],
@@ -345,6 +362,10 @@ def read(session: Session, principal: Principal, test_id: uuid.UUID) -> BotTestR
     test = require(session, principal, test_id, Permission.VIEW)
     cases = _results(session, [test], with_turns=True)[test.id]
     times = rules.typical_and_slowest(cases)
+    not_checked = [*NOT_CHECKED, *([HINDI_UNREVIEWED] if "hi-IN" in test.languages else [])]
+    runs = repo.runs_of(session, [test.id])[test.id]
+    if any(booking_check.NAMESPACE in run.run_metadata for run in runs):
+        not_checked.remove(NOT_LOOKED_UP)
     previous = repo.previous_completed(session, test)
     changes = None
     if previous is not None:
@@ -394,7 +415,7 @@ def read(session: Session, principal: Principal, test_id: uuid.UUID) -> BotTestR
             )
         ),
         changes=changes,
-        not_checked=[*NOT_CHECKED, *([HINDI_UNREVIEWED] if "hi-IN" in test.languages else [])],
+        not_checked=not_checked,
     )
 
 

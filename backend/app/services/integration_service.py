@@ -35,6 +35,8 @@ from app.core.config import Settings
 from app.core.secretbox import CredentialUnreadableError, hint, open_sealed, seal
 from app.models.bot_integration import BotIntegration, CheckStatus, IntegrationProtocol
 from app.models.suite import TestSuite
+from app.pipeline.bots.booking_list import BookingList
+from app.pipeline.bots.http_text import HttpBotConfig
 from app.pipeline.bots.message_format import MessageFormat
 from app.pipeline.bots.probe import ProbeResult, probe
 from app.pipeline.bots.protocol import BotAdapter
@@ -214,6 +216,8 @@ def create(
     default_language: str,
     message_format: MessageFormat | None = None,
     facts: Sequence[BotFact] = (),
+    bookings_url: str | None = None,
+    bookings_token: SecretStr | None = None,
 ) -> BotIntegration:
     access_service.require_project(session, principal, project_id, Permission.EDIT)
     _require_enabled(settings)
@@ -237,7 +241,72 @@ def create(
         created_by=principal.user_id,
         check_status=CheckStatus.UNVERIFIED,
     )
+    _set_booking_list(integration, settings, bookings_url, bookings_token)
     return repo.add(session, integration)
+
+
+def _set_booking_list(
+    integration: BotIntegration, settings: Settings, url: str | None, token: SecretStr | None
+) -> None:
+    """`None` keeps what is stored; an empty value removes it."""
+    if url is not None:
+        integration.bookings_url = validate_bookings_url(url) if url.strip() else None
+    if token is not None and (plain := token.get_secret_value()):
+        if integration.bookings_url is None:
+            raise InvalidRequestError("a booking list key was given without the list's link")
+        if len(plain) > MAX_TOKEN_CHARS or not re.fullmatch(r"[!-~]+", plain):
+            raise InvalidRequestError(
+                f"the booking list's key must be at most {MAX_TOKEN_CHARS} plain characters "
+                "without spaces"
+            )
+        integration.bookings_credential_sealed = seal(
+            plain, master=settings.secret_key, bound_to=_bookings_binding(integration)
+        )
+        integration.bookings_credential_hint = _hint(plain)
+    elif token is not None or integration.bookings_url is None:
+        integration.bookings_credential_sealed = None
+        integration.bookings_credential_hint = None
+
+
+def _bookings_binding(integration: BotIntegration) -> bytes:
+    return integration.id.bytes + b"bookings"
+
+
+def validate_bookings_url(url: str) -> str:
+    try:
+        return validate_url(IntegrationProtocol.CUSTOM, url)
+    except InvalidRequestError as exc:
+        raise InvalidRequestError(f"the booking list's link cannot be used: {exc}") from exc
+
+
+def booking_list_of(integration: BotIntegration, settings: Settings) -> BookingList | None:
+    """A reader for the owner's booking list, or `None` when there is no list.
+
+    Raises:
+        BotTargetRefusedError: the link fails the outbound guard.
+        ConflictError: its stored key cannot be read.
+    """
+    if integration.bookings_url is None:
+        return None
+    sealed = integration.bookings_credential_sealed
+    try:
+        plain = (
+            ""
+            if sealed is None
+            else open_sealed(
+                sealed, master=settings.secret_key, bound_to=_bookings_binding(integration)
+            )
+        )
+    except CredentialUnreadableError as exc:
+        raise ConflictError(f"the stored booking list key cannot be read: {exc}") from exc
+    return BookingList(
+        HttpBotConfig(
+            base_url=integration.bookings_url,
+            token=SecretStr(plain),
+            policy=integration_policy(integration.bookings_url, settings),
+            timeout_seconds=min(settings.bot_http_timeout_seconds, 15.0),
+        )
+    )
 
 
 def update(
@@ -253,6 +322,8 @@ def update(
     protocol: IntegrationProtocol | None = None,
     message_format: MessageFormat | None = None,
     facts: Sequence[BotFact] | None = None,
+    bookings_url: str | None = None,
+    bookings_token: SecretStr | None = None,
 ) -> BotIntegration:
     """Change what is given and keep the rest.
 
@@ -296,6 +367,10 @@ def update(
         integration.default_language = _language(default_language)
     if facts is not None:  # a running test already made its conversations
         integration.facts = [fact.model_dump() for fact in facts]
+    if bookings_url is not None or bookings_token is not None:
+        # The key goes wherever the link points, so neither may move mid-test.
+        _refuse_while_testing(session, integration)
+        _set_booking_list(integration, settings, bookings_url, bookings_token)
     if changed_target:
         _refuse_while_testing(session, integration)
         # A check proved the *old* URL and token. It proves nothing about these.
@@ -470,6 +545,7 @@ def adapter_for(session: Session, settings: Settings, integration_id: uuid.UUID)
 __all__ = [
     "RunIntegration",
     "adapter_for",
+    "booking_list_of",
     "check",
     "create",
     "delete",

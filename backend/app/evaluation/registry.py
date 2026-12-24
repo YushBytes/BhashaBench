@@ -19,10 +19,12 @@ from dataclasses import asdict, dataclass
 
 from app.evaluation.text import NORMALISATION_VERSION
 
-EVALUATOR_VERSION = "bb-eval-4"
+EVALUATOR_VERSION = "bb-eval-5"
 """Bumped whenever a definition, a formula or a criterion changes, so two
 evaluations are comparable only when their versions match.
 
+bb-eval-4 -> bb-eval-5 added the `booking_saved` criterion for runs whose bot's
+owner shows us the booking list. Every other run scores as before.
 bb-eval-3 -> bb-eval-4 added the `expected_answer` criterion for scenarios that
 ask one question. Every other scenario scores as before.
 bb-eval-2 -> bb-eval-3 matched the scenario's phrases against the caller, whom
@@ -85,6 +87,22 @@ METRICS: tuple[MetricDefinition, ...] = (
         limitations=(
             "Numbers written as words are not read, and a reply that states the right "
             "answer beside a wrong one passes.",
+        ),
+        unit="boolean",
+    ),
+    MetricDefinition(
+        name="booking_saved",
+        title="Booking was saved",
+        definition="Whether the booking the bot announced appeared in its owner's booking list.",
+        formula="pass if a new entry has the caller's name, the wanted day and the wanted time.",
+        evidence="The list read just before and just after the conversation; only the result "
+        "of the comparison is kept.",
+        normalisation="Dates and clock times by what they mean, in India's time zone.",
+        better="pass",
+        missing_data="Undetermined when the list could not be read; absent without a list.",
+        limitations=(
+            "Someone else's booking with the same details made in the same minute would pass.",
+            "A name is matched by any one of its words. The phone number is not compared.",
         ),
         unit="boolean",
     ),

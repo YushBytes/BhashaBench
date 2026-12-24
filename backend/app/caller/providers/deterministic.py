@@ -27,8 +27,9 @@ rather than emitting a machine-translated approximation nobody has reviewed.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+from datetime import date
 from itertools import pairwise
 
 from app.caller.analysis import (
@@ -203,6 +204,28 @@ elsewhere the older rules apply. The Hindi line has not been reviewed."""
 
 _BOOKING_RULES = {"preferred_date": "bot.wrong_day", "preferred_time": "bot.wrong_time"}
 """The rule id recorded for each detail of a booking."""
+
+
+def accepted_changes(
+    exchanges: Iterable[tuple[str, str]],
+    *,
+    language: str,
+    known_facts: Mapping[str, str],
+    today: date | None,
+) -> frozenset[str]:
+    """Which of the wanted day and time the caller gave up by saying yes.
+
+    `exchanges` are the bot's words, each with what the caller answered.
+    """
+    agreed = [bot for bot, caller in exchanges if caller == _AGREE.get(language)]
+    changed = set()
+    if any(offers_another_day(text, today) for text in agreed):
+        changed.add("preferred_date")
+    # "Would 11 work?" is an offer, though a bare 11 is no clock time.
+    wanted = set(digit_sequences(known_facts.get("preferred_time", "")))
+    if any(set(digit_sequences(text)) - wanted for text in agreed):
+        changed.add("preferred_time")
+    return frozenset(changed)
 
 
 def _phrases(language: str) -> _Phrases:
@@ -542,20 +565,13 @@ class DeterministicCallerProvider:
 
     def _wrong_booking(self, ctx: CallerContext, sig: TranscriptSignals) -> tuple[str, ...]:
         """What the bot booked wrongly, minus what the caller said yes to."""
-        agreed = [
-            bot.text
-            for bot, caller in pairwise(ctx.history)
-            if bot.speaker.value == "bot" and caller.text == _AGREE.get(ctx.persona.language)
-        ]
-
-        def excused(key: str) -> bool:
-            if key == "preferred_date":
-                return any(offers_another_day(text, ctx.today) for text in agreed)
-            # "Would 11 work?" is an offer, though a bare 11 is no clock time.
-            wanted = set(digit_sequences(ctx.known_facts[key]))
-            return any(set(digit_sequences(text)) - wanted for text in agreed)
-
-        return tuple(key for key in sig.booking_contradicted if not excused(key))
+        accepted = accepted_changes(
+            [(bot.text, said.text) for bot, said in pairwise(ctx.history) if bot.speaker == "bot"],
+            language=ctx.persona.language,
+            known_facts=ctx.known_facts,
+            today=ctx.today,
+        )
+        return tuple(key for key in sig.booking_contradicted if key not in accepted)
 
     def _correct_booking(self, ctx: CallerContext, sig: TranscriptSignals) -> CallerDecision:
         wrong = self._wrong_booking(ctx, sig)

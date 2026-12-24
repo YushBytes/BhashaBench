@@ -25,7 +25,6 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import timedelta, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -67,12 +66,9 @@ from app.transcription.errors import (
 )
 from app.transcription.models import AudioEncoding
 from app.transcription.redaction import redact
-from app.utils.timing import utc_now
+from app.utils.timing import today_in_india
 
 logger = logging.getLogger("bhashabench.caller.orchestrator")
-
-INDIA = timezone(timedelta(hours=5, minutes=30))
-"""Whose "tomorrow" the caller means. Fixed: India has no daylight saving."""
 
 # Transcription failures that mean the *request* was wrong, not that the
 # speech provider let us down. These are re-raised so the API answers 4xx;
@@ -373,7 +369,7 @@ class ConversationOrchestrator:
             turn_index=turn_index,
             turns_remaining=max(budget - caller_turns_used, 0),
             question_only=FACT_QUESTION_TAG in spec.tags,
-            today=utc_now().astimezone(INDIA).date(),
+            today=today_in_india(),
             resources=_resources_of(meta),
         )
 

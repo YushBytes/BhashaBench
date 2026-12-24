@@ -113,6 +113,7 @@ bot with its own format, the two examples above. Through the API:
 | Message format | see section 2 | `custom` only |
 | Default language | `hi-IN` | Used by the connection check |
 | Questions it must get right (`facts`) | `What does a visit cost?` / `500` | Optional, up to five. See section 7 |
+| Booking list (`bookings_url`, `bookings_token`) | `https://bot.example.com/bookings` | Optional, for bots that book appointments. See section 7 |
 
 Rules, so a form never accepts something no run could use:
 
@@ -186,6 +187,23 @@ its own, and the reply must contain your answer. Put commas between the parts:
 Keep answers short: a part with a number or a time is matched by those alone,
 anything else by its words. A number written as a word ("five hundred") is not
 recognised.
+
+**Was the booking really made?** Give a link to your booking list when you
+connect the bot. We read it just before and just after each booking
+conversation, and look for a new booking with the caller's name, day and time.
+
+- It must answer a plain `GET` with JSON that has one list entry per booking.
+  Field names do not matter: `[{"name": "Rahul", "date": "2026-12-25", "time": "10:00"}]`
+  and `{"data": [{"patient": {"name": "Rahul"}, "start": "2026-12-25T10:00:00+05:30"}]}`
+  both work. At most 1 MB, and not split over pages.
+- A date and time without a time zone is read as India's.
+- If the list needs a key, it is sent as `Authorization: Bearer <key>`, and
+  stored like the bot's own key. The link follows the same rules as the bot's.
+- We wait up to about seven seconds for a booking to appear.
+- We keep only the result, never what is in the list. Use a staging copy anyway
+  if the list holds real customers.
+- If the list stops answering during a test, those conversations are "not
+  judged", not failed.
 
 **Over the API**, the same test:
 

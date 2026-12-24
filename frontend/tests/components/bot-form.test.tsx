@@ -30,6 +30,8 @@ const bot: BotIntegration = {
   check_status: "connected",
   message_format: null,
   facts: [],
+  bookings_url: null,
+  bookings_credential_hint: null,
   last_check: null,
 };
 
@@ -75,6 +77,7 @@ describe("BotForm", () => {
       protocol: "http",
       message_format: null,
       facts: [],
+      bookings_url: "",
       default_language: "en-IN",
     });
     expect(api.startTest).toHaveBeenCalledWith("b1", { pack: "appointment", languages: ["en-IN", "hi-IN"] });
@@ -110,6 +113,7 @@ describe("BotForm", () => {
       protocol: "http",
       message_format: null,
       facts: [],
+      bookings_url: "",
     });
   });
 
@@ -128,6 +132,35 @@ describe("BotForm", () => {
     await user.click(screen.getByRole("button", { name: "Remove question 1" }));
     await user.click(screen.getByRole("button", { name: "Save and test" }));
     expect(api.updateBot.mock.calls[0][1].facts).toEqual([{ question: "What does a visit cost?", answer: "500" }]);
+  });
+
+  it("saves the booking list and its key, and removes them when the link is cleared", async () => {
+    const user = userEvent.setup();
+    api.updateBot.mockResolvedValue(bot);
+    api.startTest.mockResolvedValue({ id: "t2" });
+    render(<BotForm projectId="p1" packs={packs} bot={bot} />);
+    const link = () => screen.getByLabelText("Link to your booking list (optional)");
+    expect(screen.queryByLabelText("Booking list key (optional)")).toBeNull();
+    await user.type(link(), "bot.example.com/bookings");
+    await user.type(screen.getByLabelText("Booking list key (optional)"), "list-key");
+    await user.click(screen.getByRole("button", { name: "Save and test" }));
+    expect(screen.getByText("Start the link with https://")).toBeTruthy();
+    expect(api.updateBot).not.toHaveBeenCalled();
+    await user.clear(link());
+    await user.type(link(), "https://bot.example.com/bookings");
+    await user.type(screen.getByLabelText("Booking list key (optional)"), "list-key");
+    await user.click(screen.getByRole("button", { name: "Save and test" }));
+    expect(api.updateBot.mock.calls[0][1]).toMatchObject({
+      bookings_url: "https://bot.example.com/bookings",
+      bookings_token: "list-key",
+    });
+    cleanup();
+    render(<BotForm projectId="p1" packs={packs} bot={{ ...bot, bookings_url: "https://bot.example.com/bookings" }} />);
+    await user.clear(link());
+    await user.click(screen.getByRole("button", { name: "Save and test" }));
+    const sent = api.updateBot.mock.calls[1][1];
+    expect(sent.bookings_url).toBe("");
+    expect(sent).not.toHaveProperty("bookings_token");
   });
 
   it("removes a bot only after a second click", async () => {

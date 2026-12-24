@@ -9,13 +9,16 @@ that comes without an order number.
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
+from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -24,6 +27,7 @@ from app.caller.analysis import has_topic
 from app.core.config import Settings
 from app.evaluation.findings import CaseResult, CaseStatus, changes, findings, typical_and_slowest
 from app.models import BotTest, BotTestStatus, Project
+from app.models import RunEvaluation as EvaluationModel
 from app.models import TestRun as RunModel
 from app.models.test_run import RunStatus
 from app.pipeline.bot_test_runner import bot_test_runner
@@ -31,7 +35,9 @@ from app.pipeline.concurrency import get_run_slots
 from app.pipeline.errors import RunCapacityExhaustedError
 from app.repositories import bot_tests as repo
 from app.repositories import pipeline_runs
+from app.services import booking_check
 from app.services.test_packs import packs
+from app.utils.timing import today_in_india
 from reference_bot.app import BotConfig, create_app
 from reference_bot.responder import Rule, Script, load_path
 from tests.conftest import default_tenant
@@ -59,7 +65,7 @@ class _Executor:
 
     def __init__(self, session: Session, settings: Settings) -> None:
         self._session = session
-        self._settings = settings
+        self.settings = settings
         self.session_factory = lambda: _Borrowed(session)
         self.executed: list[uuid.UUID] = []
         self.error: Exception | None = None
@@ -71,7 +77,7 @@ class _Executor:
         self.executed.append(run_id)
         run = pipeline_runs.get_run(self._session, run_id)
         assert run is not None
-        built = get_engine_factory(self._settings, self._session)(
+        built = get_engine_factory(self.settings, self._session)(
             _adapter_spec(pipeline_runs.pipeline_metadata_of(run))
         )
         await next(built).run_to_completion(run_id)
@@ -256,6 +262,86 @@ class TestTestMyBot:
         assert [f["kind"] for f in done["findings"]] == ["wrong_answer"]
         turns = api_client.get(f"{API}/test-runs/{cost['run_id']}/turns").json()["turns"]
         assert turns[0]["text"] == "What does a visit cost?"
+
+    @pytest.mark.parametrize(
+        ("time", "adds", "title"),
+        [
+            ("10:00", True, None),
+            ("15:00", True, "Saved the booking for the wrong time"),
+            ("10:00", False, "Said it was booked, but it was not"),
+        ],
+        ids=["saved", "saved for 3 PM", "never saved"],
+    )
+    def test_the_owners_booking_list_decides(
+        self,
+        api_client: TestClient,
+        executor: _Executor,
+        project: Project,
+        monkeypatch: pytest.MonkeyPatch,
+        db_session: Session,
+        time: str,
+        adds: bool,
+        title: str | None,
+    ) -> None:
+        monkeypatch.setattr(booking_check, "RETRY_AFTER_SECONDS", (0.0, 0.0))
+        app = create_app(BotConfig(token=TOKEN, script=load_path(str(SCRIPT))))
+        day = f"{today_in_india() + timedelta(days=1)}"
+        rows: list[dict[str, str]] = [
+            {"id": "0", "name": "राहुल शर्मा", "date": day, "time": "10:00"}
+        ]
+
+        @app.get("/bookings")
+        def bookings(authorization: str = Header()) -> dict[str, Any]:
+            assert authorization == "Bearer list-key"
+            if adds:  # each read finds one more, as if the bot had just saved it
+                rows.append({**rows[0], "id": str(len(rows)), "time": time})
+            return {"bookings": rows}
+
+        with serve(app) as url:
+            bot = _connect(
+                api_client, project, url, bookings_url=f"{url}/bookings", bookings_token="list-key"
+            )
+            done = _finish(api_client, _start(api_client, bot).json()["id"])
+        # "vague" fails for its own reason, before anything is announced.
+        assert (done["passed"], done["failed"]) == ((0, 5) if title else (4, 1))
+        assert [f["title"] for f in done["findings"] if f["kind"] != "no_progress"] == (
+            [title] if title else []
+        )
+        assert not any("really did it" in line for line in done["not_checked"])
+        if title is None:  # stopped before it was scored: our gap, not a wrong answer
+            db_session.query(EvaluationModel).delete()
+            db_session.flush()
+            unscored = api_client.get(f"{API}/bot-tests/{done['id']}").json()
+            assert "Gave a wrong answer" not in str(unscored["findings"])
+        checks = [r.run_metadata["booking_check"] for r in db_session.query(RunModel)]
+        assert "राहुल" not in json.dumps(checks, ensure_ascii=False)
+
+    def test_an_unreadable_booking_list(
+        self,
+        api_client: TestClient,
+        executor: _Executor,
+        project: Project,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(booking_check, "RETRY_AFTER_SECONDS", (0.0,))
+        app = create_app(BotConfig(token=TOKEN, script=load_path(str(SCRIPT))))
+        reads: list[int] = []
+
+        @app.get("/bookings")
+        def bookings() -> Any:
+            reads.append(1)
+            return [] if len(reads) == 1 else JSONResponse({}, 500)
+
+        with serve(app) as url:
+            nothing = _connect(api_client, project, url, bookings_url=f"{url}/nothing-here")
+            refused = _start(api_client, nothing)
+            assert refused.status_code == 409
+            assert "booking list could not be read" in refused.json()["error"]["message"]
+            bot = _connect(api_client, project, url, name="B", bookings_url=f"{url}/bookings")
+            done = _finish(api_client, _start(api_client, bot).json()["id"])
+        # Read once at the start, then lost: our gap, never the bot's failure.
+        assert (done["passed"], done["failed"], done["unjudged"]) == (0, 1, 4)
+        assert "Your booking list could not be read" in [f["title"] for f in done["findings"]]
 
     def test_facts_are_kept_replaced_and_validated(
         self, api_client: TestClient, project: Project, bot_url: str
