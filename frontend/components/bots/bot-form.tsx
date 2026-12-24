@@ -155,7 +155,7 @@ export function BotForm({
               <a href={GUIDE_URL} target="_blank" rel="noreferrer" className={linkClass}>
                 our guide
               </a>
-              .{voice ? " We speak to your bot and listen to it, in English only for now." : null}
+              .{voice ? " We speak to your bot and listen to it. For now this is in English only, and leaves out the conversation that mixes Hindi and English." : null}
             </p>
           )}
         </fieldset>
