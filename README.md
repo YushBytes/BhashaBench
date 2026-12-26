@@ -31,7 +31,7 @@ bot, test again, and see what changed.
   rules miss. It is shown as an
   unproven opinion and never changes a result.
 
-**Not yet:** phone calls, Hindi voice bots, bots that stream their replies,
+**Not yet:** phone calls, bots that stream their replies,
 other kinds of bot, and other languages. The order they come in is in the [plan](docs/ONE_CLICK_TEST_PLAN.md).
 
 **What a result means.** A pass means the bot told the caller the request

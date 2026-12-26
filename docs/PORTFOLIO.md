@@ -28,13 +28,16 @@ Pick two or three.
   example, so a bot can be tested without changing its code.
 - Wrote a rule-based simulated customer and scorer, so results are repeatable
   and a team can see exactly what changed between two versions of a bot.
+- Extended it to voice bots with free local speech tools. Measured that a popular
+  speech model misheard Hindi clock times, and replaced it with one that heard
+  all 45 test sentences correctly.
 - Added an optional AI reviewer that runs on a free open-source model on the
   user's own computer, and kept it apart from the score because its accuracy is
   not proven yet.
 - Protected user-supplied links and keys: requests to private networks are
   blocked, bot keys are stored encrypted, and each workspace sees only its own
   data.
-- Backed it with about 3,300 automated tests, run on every change in GitHub Actions
+- Backed it with about 3,500 automated tests, run on every change in GitHub Actions
   with dependency and secret scanning.
 
 ## What to show in a two-minute demo
@@ -52,8 +55,8 @@ must get the same test each time, or a changed score means nothing. It is also
 free and explains itself.
 
 **How do you know the scoring is right?** A pass means the bot told the caller
-the request was done. It does not prove the booking exists. When our side
-breaks, the conversation is "not judged" and never counts against the bot.
+the request was done. If the owner links their booking list, it also checks that
+the booking was really saved. When our side breaks, the conversation is "not judged" and never counts against the bot.
 
 **How do you know the AI reviewer is right?** We don't yet. It is labelled as an
 opinion. [JUDGE_VALIDATION.md](JUDGE_VALIDATION.md) says how it would be proven:
@@ -72,6 +75,6 @@ whole test.
 ## What not to claim
 
 It is not hosted publicly and has no real customers yet. It has been tested on
-its own practice bots, not on a company's bot. Voice and phone calls exist in the
-engine but not on the website, and no real phone call has been made. The Hindi
-has not been reviewed by a fluent speaker.
+its own practice bots, not on a company's bot. Voice tests
+run on your own computer, with computer-made voices and not real people's, and no
+real phone call has been made. The Hindi has not been reviewed by a fluent speaker.
