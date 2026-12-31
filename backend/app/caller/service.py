@@ -63,10 +63,12 @@ class CallerService:
         *,
         settings: Settings,
         speech: SpeechService | None = None,
+        speed: float | None = None,
     ) -> None:
         self._provider = provider
         self._settings = settings
         self._speech = speech
+        self._speed = speed
 
     @property
     def capabilities(self) -> CallerCapabilities:
@@ -164,6 +166,7 @@ class CallerService:
                 decision.message,
                 language=context.persona.language,
                 audio=AudioConfig(),
+                speed=self._speed,
                 correlation_id=f"caller-{context.scenario_name}-{context.turn_index}",
             )
         except SpeechError as exc:
