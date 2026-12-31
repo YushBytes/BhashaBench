@@ -145,8 +145,11 @@ def follow_up(
     )
     scenario = bot_test_repo.scenarios_of(session, [run_id])[run_id]
     turns = bot_test_repo.turns_of(session, [run_id])[run_id]
+    spec = dict(scenario.spec)
+    # Added when a test starts, and will be again; nobody edits these.
+    spec["checks"] = [c for c in spec["checks"] if c["kind"] != CheckKind.AGREES.value]
     origin = planner.assemble(
-        dict(scenario.spec),
+        spec,
         title=place["title"],
         question=place["question"],
         category=place["category"],

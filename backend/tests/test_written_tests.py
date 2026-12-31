@@ -392,10 +392,10 @@ class TestTheTest:
     ) -> None:
         with _bot() as url:
             bot = _connect(api_client, project, url)
-            _approve(api_client, bot, tasks=[], rules=[], facts=[], stays_on_topic=False)
-            plan = _write(api_client, bot, count=1)
+            _approve(api_client, bot, tasks=[], rules=[], stays_on_topic=False)
+            plan = _write(api_client, bot, count=2)
             done = _run(api_client, bot, plan_id=plan["id"])
-        (case,) = done["cases"]
+        case = next(c for c in done["cases"] if c["category"] == "never")
         assert case["status"] == "failed"
         made = api_client.post(
             f"{API}/bot-tests/{done['id']}/follow-ups", json={"run_id": case["run_id"]}
@@ -404,8 +404,10 @@ class TestTheTest:
         more = api_client.get(f"{API}/test-plans/{made.json()['id']}").json()
         assert more["total"] == 4
         assert {t["category"] for t in more["tests"]} == {"never"}
-        assert plan["tests"][0]["key"] not in {t["key"] for t in more["tests"]}
-        assert {t["checks"][0]["text"] for t in more["tests"]} == {"give medical advice"}
+        assert not {t["key"] for t in plan["tests"]} & {t["key"] for t in more["tests"]}
+        # The facts watched in every test are not listed, or no one could edit it.
+        checks = [c["text"] for t in more["tests"] for c in t["checks"]]
+        assert checks == ["give medical advice"] * 4
 
 
 class TestTheJudgement:

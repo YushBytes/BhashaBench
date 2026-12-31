@@ -455,7 +455,7 @@ def build(slot: Slot, *, title: str, situation: str, wording: str) -> PlannedTes
         body["code_mixing"] = {"secondary": ["en-IN"]}
     return assemble(
         body,
-        title=title[:120],
+        title=(title[:1].upper() + title[1:])[:120],
         question=slot.question,
         category=slot.category,
         behaviour=slot.behaviour,
