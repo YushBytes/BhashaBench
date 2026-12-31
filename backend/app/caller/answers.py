@@ -71,6 +71,10 @@ def _numbers(folded: str) -> set[str]:
     return {n.removesuffix(".00") for n in _NUMBER.findall(folded)}
 
 
+def numbers_in(text: str) -> set[str]:
+    return _numbers(_fold(text))
+
+
 def _words(folded: str) -> set[str]:
     found = set(re.findall(r"[\w\u0900-\u097F]+", folded))
     return (found - _FILLER) or found
@@ -99,4 +103,4 @@ def states_answer(reply: str, answer: str) -> bool:
     return compared
 
 
-__all__ = ["states_answer", "times_in"]
+__all__ = ["numbers_in", "states_answer", "times_in"]

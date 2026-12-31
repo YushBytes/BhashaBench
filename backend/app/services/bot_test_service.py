@@ -199,10 +199,11 @@ def _written_suite(
         )
     found = []
     for test in tests:
-        scenario = scenario_repo.get_by_name_in_suite(session, suite.id, test.spec.name)
+        spec = planner.watched(test, [BotFact(**f) for f in integration.facts])
+        scenario = scenario_repo.get_by_name_in_suite(session, suite.id, spec.name)
         if scenario is None:
             scenario = scenario_repo.add(
-                session, Scenario(suite_id=suite.id, **scenario_service.columns_of(test.spec))
+                session, Scenario(suite_id=suite.id, **scenario_service.columns_of(spec))
             )
         found.append(scenario)
     return suite, found
@@ -527,6 +528,7 @@ def _result(
         language=place["language"],
         status=status,
         outcome=outcome,
+        doubtful_fact=any(c["status"] == "look" for c in checks),
         latencies_ms=tuple(
             float(t.turn_metadata["latency_ms"])
             for t in bot
@@ -698,7 +700,9 @@ def _written_part(run: TestRun, scenario: Scenario | None, case: CaseResult) -> 
     checks = []
     for c in _checks(run):
         cause, suggestion = (
-            rules.advice(c["kind"], c["text"], category) if c["status"] == "fail" else (None, None)
+            rules.advice(c["kind"], c["text"], category)
+            if c["status"] in ("fail", "look")
+            else (None, None)
         )
         checks.append(
             CaseCheckRead(

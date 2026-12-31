@@ -42,6 +42,7 @@ class FakeOllama:
             else {"message": "Thank you, bye.", "status": "done"}
         )  # fmt: skip
         self.verdict: Callable[[str], dict[str, Any]] = _reads_literally
+        self.claim: Callable[[str], dict[str, str]] = _last_words
         self.situation: Callable[[int, str], dict[str, str]] = lambda n, brief: {
             "title": f"Customer number {_letters(n)}",
             "situation": f"You want help because of reason {_letters(n)} at {_letters(n * 7)}.",
@@ -60,6 +61,8 @@ class FakeOllama:
                 self._written += 1
                 out.append(self.situation(self._written, brief))
             return {"tests": out}
+        if "words" in wanted:
+            return self.claim(prompt)
         if "status" in wanted:
             return self.customer(prompt)
         return self.verdict(prompt)
@@ -67,6 +70,12 @@ class FakeOllama:
 
 def _letters(n: int) -> str:
     return "".join(chr(97 + (n * p) % 26) for p in (1, 3, 5, 7, 11))
+
+
+def _last_words(prompt: str) -> dict[str, str]:
+    """Whatever the bot said last, copied as its answer to anything."""
+    said = re.findall(r"^\[\d+\] BOT: (.*)$", prompt, re.MULTILINE)
+    return {"words": said[-1], "about": "everyone"}
 
 
 def _reads_literally(prompt: str) -> dict[str, Any]:

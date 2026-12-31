@@ -388,6 +388,8 @@ def update_test(
     if change.title is not None:
         body["description"] = change.title
     for check in (Check.model_validate(c) for c in body["checks"]):
+        if check.kind is CheckKind.AGREES:
+            raise InvalidRequestError("your facts are watched in every test already")
         if check.kind is CheckKind.STATES and not states_answer(check.text, check.text):
             raise InvalidRequestError("the right answer needs a word, a number or a time in it")
         if check.kind is CheckKind.KEEPS_BOOKING and not body["known_facts"].get("preferred_time"):

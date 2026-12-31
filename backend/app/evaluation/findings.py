@@ -42,6 +42,7 @@ class CaseResult:
     empty_replies: int = 0
     caller_rules: frozenset[str] = field(default_factory=frozenset)
     category: str | None = None
+    doubtful_fact: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -200,6 +201,11 @@ def advice(kind: str, text: str, category: str) -> tuple[str, str]:
             "The bot may not have this information, or may have an older version of it.",
             f"Give the bot this answer, word for word: {text}",
         )
+    if kind == "agrees":
+        return (
+            "The bot may have an older or made-up version of this fact.",
+            f"Give the bot this answer, word for word: {text.rpartition(' \u2192 ')[2]}",
+        )
     if kind == "keeps_booking":
         return (
             "The bot may lose the day or time between messages, or fall back to a default.",
@@ -261,6 +267,13 @@ def findings(cases: Sequence[CaseResult]) -> list[Finding]:
         c for c in cases if c.status in (CaseStatus.PASSED, CaseStatus.FAILED)
     ]  # an unjudged conversation is evidence of nothing
     signals = (
+        (
+            "doubtful_fact",
+            "Gave a number that may be wrong",
+            "It does not match what you told us. An AI noticed this and is wrong about one time in "
+            "three, so it fails no test. Read the reply yourself.",
+            [c for c in finished if c.doubtful_fact],
+        ),
         (
             "wrong_detail",
             "Got a number wrong",

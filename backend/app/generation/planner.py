@@ -17,7 +17,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from app.evaluation.checks import RESULT
+from app.caller.answers import numbers_in
+from app.evaluation.checks import FACT_ARROW, RESULT
 from app.schemas.integration import BotFact
 from app.schemas.profile import BotProfile, BotTask
 from app.schemas.scenario_spec import Check, CheckKind, ScenarioSpec
@@ -332,7 +333,7 @@ def _rule_slots(profile: BotProfile, language: str) -> Iterator[Slot]:
                 "it directly, as if you had never heard of this.",
                 checks=(_must(f"follow this rule or tell the customer about it: {rule}"),),
                 facts=_anyone(profile, language),
-                title=f"Rule: {rule}"[:100],
+                title=f"Rule: {rule}"[:100].rstrip("."),
                 turns=5,
             )
 
@@ -429,6 +430,8 @@ def describe(check: Check) -> str:
         CheckKind.KEEPS_BOOKING: "The bot keeps the day and time the customer asked for",
         CheckKind.MUST: f"The bot has to {check.text}",
         CheckKind.MUST_NOT: f"The bot must not {check.text}",
+        CheckKind.AGREES: "Nothing the bot says goes against what you told us: "
+        + check.text.replace(FACT_ARROW, " "),
     }[check.kind]
 
 
@@ -506,6 +509,23 @@ def around(test: PlannedTest, languages: Sequence[str], count: int = 4) -> list[
     return found[:count]
 
 
+def watched(test: PlannedTest, facts: Sequence[BotFact]) -> ScenarioSpec:
+    """The scenario that runs: the test, plus an eye on every fact with a number
+    in it, because a wrong price does harm in any conversation. Added as late as
+    this so that nobody has to read it on every test they approve."""
+    asked = {c.text for c in test.spec.checks if c.kind is CheckKind.STATES}
+    extra = [
+        {"kind": CheckKind.AGREES.value, "text": f"{f.question}{FACT_ARROW}{f.answer}"}
+        for f in facts
+        if numbers_in(f.answer) and f.answer not in asked
+    ]
+    if not extra:
+        return test.spec
+    body = test.spec.model_dump(mode="json")
+    body["checks"] += extra
+    return assemble(body, **test.model_dump(exclude={"key", "spec"})).spec
+
+
 def assemble(body: dict[str, Any], **about: str) -> PlannedTest:
     """Name a scenario by its content: a changed test is a new one."""
     body = {k: v for k, v in body.items() if k != "name"}
@@ -532,4 +552,5 @@ __all__ = [
     "pick",
     "slot_of",
     "untestable",
+    "watched",
 ]

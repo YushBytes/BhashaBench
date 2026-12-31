@@ -427,6 +427,9 @@ class CheckKind(StrEnum):
     """The bot does `text`. A language model reads the replies and must quote one."""
     MUST_NOT = "must_not"
     """The bot never does `text`. Read the same way."""
+    AGREES = "agrees"
+    """No reply contradicts a fact, written `question → answer`. Asked only when a
+    reply has a number nobody gave the bot, and never decides a verdict."""
 
 
 class Check(SpecModel):
@@ -499,7 +502,7 @@ class ScenarioSpec(SpecModel):
 
     checks: list[Check] = Field(
         default_factory=list,
-        max_length=6,
+        max_length=20,
         description="When present, these decide the verdict instead of whether the caller "
         "felt served, and a language model plays the caller.",
     )

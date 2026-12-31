@@ -37,6 +37,7 @@ from sqlalchemy.orm import Session
 
 from app.caller.answers import states_answer
 from app.evaluation import scripts
+from app.evaluation.checks import LOOK
 from app.evaluation.metrics import character_error_rate, word_error_rate
 from app.evaluation.registry import EVALUATOR_VERSION
 from app.evaluation.text import normalise, words
@@ -176,11 +177,11 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
     else:
         # The caller only decided when to stop talking. These decide the verdict.
         unheard = any(t["transcription_failed"] for t in evidence["bot_turns"])
-        results = checked.get("results")
+        results = [r for r in checked.get("results") or [] if r["status"] != LOOK]
         if not results:
             why = checked.get("problem") or "nobody has read this conversation yet"
             criteria.append({"name": "checks", "status": UNDETERMINED, "reason": why})
-        for result in results or []:
+        for result in results:
             status_of = {"pass": PASS, "fail": FAIL}.get(result["status"], UNDETERMINED)
             if status_of == FAIL and unheard and result["kind"] != "must_not":
                 status_of = UNDETERMINED  # the words we missed may have been the right ones
@@ -193,8 +194,8 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
             )
         metrics["checks"] = {
             "value": sum(1 for c in criteria if c["status"] == PASS) if results else None,
-            "declared": len(results or []),
-            "decided_by_ai": sum(1 for r in results or [] if r["decided_by"] == "ai"),
+            "declared": len(results),
+            "decided_by_ai": sum(1 for r in results if r["decided_by"] == "ai"),
         }
 
     # -- The answer the bot's owner told us to expect -----------------------

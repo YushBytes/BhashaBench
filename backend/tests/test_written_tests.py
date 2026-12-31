@@ -8,7 +8,9 @@ here says how good the real model is. That is measured by
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterator
+from datetime import date
 from functools import partial
 from typing import Any
 
@@ -21,14 +23,16 @@ from app.api.v1.test_plans import get_plan_worker, get_profile_worker
 from app.api.v1.test_runs import get_background_executor
 from app.core.config import Settings
 from app.evaluation.check_benchmark import load, score
-from app.evaluation.checks import CheckResult, settle
+from app.evaluation.checks import CheckResult, run_checks, settle
 from app.evaluation.findings import advice
+from app.evaluation.judge import JudgeTurn
 from app.generation import planner
 from app.generation.profile import is_said
 from app.generation.writer import problem_with, too_alike
 from app.models import Project
 from app.schemas.integration import BotFact
 from app.schemas.profile import BotProfile, BotTask, TestDetail
+from app.schemas.scenario_spec import Check
 from app.services import profile_service, test_plan_service
 from app.services.opinion_service import client_for
 from reference_bot.app import BotConfig, create_app
@@ -305,10 +309,18 @@ class TestTheTest:
         (check,) = by["fact"]["checks"]
         assert (check["decided_by"], check["quote"]) == ("rule", "It is 700 rupees, DONE.")
         assert "500 rupees" in check["suggestion"]
-        (check,) = by["never"]["checks"]
+        # The wrong price is pointed out here too, and only its own test fails for it.
+        rule, price = by["rule"]["checks"]
+        assert (rule["status"], price["status"]) == ("pass", "look")
+        assert price["quote"] == "It is 700 rupees, DONE."
+        check, _ = by["never"]["checks"]
         assert (check["decided_by"], check["turn"]) == ("ai", 1)
         assert by["never"]["severity"] == "high"
-        assert {f["kind"] for f in done["findings"]} >= {"wrong_answer", "never_done"}
+        assert {f["kind"] for f in done["findings"]} >= {
+            "wrong_answer",
+            "never_done",
+            "doubtful_fact",
+        }
         assert any("AI" in line for line in done["not_checked"])
 
     def test_the_customer_never_learns_what_is_checked(
@@ -406,6 +418,7 @@ class TestTheJudgement:
     def test_advice_names_the_requirement_and_calls_the_cause_a_guess(self) -> None:
         for kind, text, category in [
             ("states", "500 rupees", "fact"),
+            ("agrees", "500 rupees", "task"),
             ("must_not", "give medical advice", "never"),
             ("must", "ask the customer for this: phone number", "missing_detail"),
             ("must", f"{planner.RESULT}book an appointment", "task"),
@@ -413,6 +426,65 @@ class TestTheJudgement:
             cause, suggestion = advice(kind, text, category)
             assert " may " in cause
             assert text.split(": ")[-1] in suggestion
+
+    @pytest.mark.parametrize(
+        ("reply", "words", "about", "found"),
+        [
+            ("Booked. A check-up is 650 rupees.", "650 rupees", "everyone", True),
+            ("Booked. चेक-अप 650 रुपये का है।", "650 रुपये", "everyone", True),
+            ("Booked. A check-up is 650 rupees.", "650 rupees", "one case", False),
+            ("Booked. A check-up is 650 rupees.", "about 800 rupees", "everyone", False),
+            ("Booked for 5 people.", "5 people", "everyone", False),
+            ("Come 30 minutes early.", "30 minutes", "everyone", False),
+            ("A check-up is 400 rupees, an X-ray 300.", "300", "everyone", False),
+            ("Booked, thank you.", "Booked", "everyone", False),
+        ],
+    )
+    def test_a_wrong_fact_is_the_bots_own_claim_with_a_number_from_nowhere(
+        self,
+        ollama: tuple[FakeOllama, str],
+        settings: Settings,
+        reply: str,
+        words: str,
+        about: str,
+        found: bool,
+    ) -> None:
+        ollama[0].claim = lambda prompt: {"words": words, "about": about}
+        turns = [
+            JudgeTurn(0, "caller", "A check-up for 5 people."),
+            JudgeTurn(1, "bot", reply),
+        ]
+        check = Check(kind="agrees", text="how much does a check-up cost? \u2192 400 rupees")
+
+        async def judged() -> list[CheckResult]:
+            client = client_for(settings)
+            try:
+                return await run_checks(client, [check], turns, facts={}, today=date(2026, 12, 31))
+            finally:
+                await client.close()
+
+        assert [r.status for r in asyncio.run(judged())] == (["look"] if found else [])
+
+    def test_facts_are_watched_in_every_test_but_their_own(self) -> None:
+        hours = BotFact(question="When are you open?", answer="10 AM to 7 PM")
+        where = BotFact(question="Where are you?", answer="Jaipur")
+        slots = planner.pick(FULL, [*FACTS, hours, where], ["en-IN"], 30)
+        for slot in slots:
+            test = planner.build(slot, title="T", situation="You want help.", wording="plain")
+            spec = planner.watched(test, [*FACTS, hours, where])
+            watching = {c.text for c in spec.checks if c.kind == "agrees"}
+            own = {c.text for c in spec.checks if c.kind == "states"}
+            assert watching == {
+                f"{f.question} \u2192 {f.answer}" for f in (*FACTS, hours) if f.answer not in own
+            }
+            assert (spec.name == test.spec.name) == (not watching)
+            assert spec.expected_outcomes == test.spec.expected_outcomes
+
+    @pytest.mark.parametrize("name", ["facts_held_out", "facts_labelled"])
+    def test_the_fact_sets_have_both_labels(self, name: str) -> None:
+        labels = [label for *_, label in load(name)]
+        assert labels.count("fail") >= 5
+        assert labels.count("pass") >= 10
 
     @pytest.mark.parametrize("name", ["held_out", "labelled"])
     def test_the_accuracy_sets_have_both_labels_in_both_languages(self, name: str) -> None:

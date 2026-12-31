@@ -14,6 +14,7 @@ import asyncio
 import json
 from collections import Counter
 from dataclasses import asdict
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -21,10 +22,11 @@ import yaml
 
 from app.analytics.stats import wilson
 from app.caller.llm.clients.ollama import OllamaClient
-from app.evaluation.checks import FAIL, PASS, PROMPT_VERSION, UNCLEAR, read_check
+from app.evaluation.checks import FAIL, LOOK, PASS, PROMPT_VERSION, UNCLEAR, run_checks
 from app.evaluation.judge import JudgeTurn
 from app.schemas.scenario_spec import Check
 
+MADE_ON = date(2026, 12, 31)
 CASES = Path(__file__).resolve().parents[3] / "benchmarks" / "checks"
 
 
@@ -68,11 +70,14 @@ async def _run(url: str, model: str, cases: str) -> None:
     pairs = []
     try:
         for name, _, turns, check, label in load(cases):
-            found = await read_check(client, check, turns)
-            pairs.append((label, found.status))
-            if found.status != label:
+            # A contradiction that was not found leaves no result behind.
+            found = await run_checks(client, [check], turns, facts={}, today=MADE_ON)
+            status, reason = (found[0].status, found[0].reason) if found else (PASS, "not seen")
+            status = FAIL if status == LOOK else status
+            pairs.append((label, status))
+            if status != label:
                 print(f"{name}: {check.kind.value} '{check.text}': a person says {label}, "
-                      f"the AI says {found.status}: {found.reason}")  # fmt: skip
+                      f"we say {status}: {reason}")  # fmt: skip
     finally:
         await client.close()
     print(
@@ -86,6 +91,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://localhost:11434")
     parser.add_argument("--model", default="qwen3.5:4b")
-    parser.add_argument("--cases", default="held_out", choices=["held_out", "labelled"])
+    sets = sorted(path.stem for path in CASES.glob("*.yaml"))
+    parser.add_argument("--cases", default="held_out", choices=sets)
     given = parser.parse_args()
     asyncio.run(_run(given.url, given.model, given.cases))
