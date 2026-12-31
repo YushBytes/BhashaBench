@@ -29,6 +29,8 @@ from enum import StrEnum
 
 SAMPLE_RATE_HZ = 16_000
 FRAME_MS = 20
+DEAD_AIR_MS = 5 * FRAME_MS
+"""A longer gap between two frames is the bot going quiet, not a late frame."""
 SAMPLES_PER_FRAME = SAMPLE_RATE_HZ * FRAME_MS // 1000
 FRAME_BYTES = SAMPLES_PER_FRAME * 2
 
@@ -113,6 +115,9 @@ class BotTurnTracker:
     caller_ended_at: float | None = None
     speech_started_at: float | None = None
     last_voiced_at: float | None = None
+    last_frame_at: float | None = None
+    quiet_ms: float = 0.0
+    """Quiet audio received since the bot last spoke."""
     barge_in_at: float | None = None
     voiced_frames: int = 0
     total_frames: int = 0
@@ -121,6 +126,8 @@ class BotTurnTracker:
     def observe(self, frame: bytes, at: float) -> EndedBy | None:
         self.total_frames += 1
         self.audio.extend(frame)
+        gap_ms = 0.0 if self.last_frame_at is None else (at - self.last_frame_at) * 1000
+        self.last_frame_at = at
         if level_dbfs(frame) >= self.policy.voice_threshold_dbfs:
             self.voiced_frames += 1
             if self.speech_started_at is None:
@@ -128,7 +135,20 @@ class BotTurnTracker:
                 if self.caller_ended_at is None:
                     self.barge_in_at = at
             self.last_voiced_at = at
+            self.quiet_ms = 0.0
+        else:
+            own_ms = len(frame) * 1000 / (SAMPLE_RATE_HZ * 2)
+            self.quiet_ms += gap_ms if gap_ms > DEAD_AIR_MS else own_ms
         return self.check(at)
+
+    def silence_ms(self, now: float) -> float:
+        """How long the bot has been quiet. A sender slower than real time
+        stretches a pause between two sentences, so quiet audio counts by its
+        own length, and only a gap with no audio at all counts by the clock."""
+        if self.last_voiced_at is None or self.last_frame_at is None:
+            return 0.0
+        by_clock = (now - self.last_voiced_at) * 1000
+        return min(by_clock, self.quiet_ms + (now - self.last_frame_at) * 1000)
 
     def check(self, now: float) -> EndedBy | None:
         """Time-based endings, also called when no frame arrives."""
@@ -141,11 +161,7 @@ class BotTurnTracker:
             return None
         if now - self.speech_started_at >= self.policy.max_turn_seconds:
             return EndedBy.DEADLINE
-        if (
-            self.caller_ended_at is not None
-            and self.last_voiced_at is not None
-            and (now - self.last_voiced_at) * 1000 >= self.policy.end_of_turn_ms
-        ):
+        if self.caller_ended_at is not None and self.silence_ms(now) >= self.policy.end_of_turn_ms:
             return EndedBy.END_OF_TURN_SILENCE
         return None
 

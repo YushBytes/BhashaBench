@@ -128,7 +128,7 @@ records which rule ended the turn:
 | `ended_by` | When |
 |------------|------|
 | `bot_signal` | The bot spoke and sent `turn_end` after the caller finished |
-| `end_of_turn_silence` | The bot spoke, then stayed below the voice threshold for 700 ms |
+| `end_of_turn_silence` | The bot spoke, then stayed below the voice threshold for 700 ms. Quiet audio counts by its own length, so a pause that arrives slowly is not mistaken for the end; a gap of more than 100 ms with no audio counts by the clock |
 | `silence_timeout` | The bot never spoke within 5 s of the caller finishing (`BOT_VOICE_SILENCE_SECONDS` for a connected bot). Recorded as the bot saying nothing - an empty bot turn - and no silence is fabricated |
 | `deadline` | The bot was still speaking 30 s after it started: cut off |
 | `bot_hangup` | The bot hung up |
