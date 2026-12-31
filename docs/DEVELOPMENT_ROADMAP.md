@@ -132,7 +132,7 @@ features instead of plumbing.
 - Docker Compose stack: backend, frontend and PostgreSQL with a health check
   and a persistent volume.
 - Ruff and pytest configuration; 35 backend tests.
-- `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md` and this roadmap.
+- `README.md`, `ARCHITECTURE.md`, `ENGINEERING_GUIDE.md` (then `CONTRIBUTING.md`) and this roadmap.
 
 **Explicitly out of scope.** No database tables, no provider API calls, no
 telephony, no scenario execution.
