@@ -1,0 +1,105 @@
+# SECOND HELD-OUT SET. Refusals that name what they refuse, and results the
+# customer does not like: the kind of mistake that check-prompt/2 made on
+# correct practice bots, and the real failures that look like them. Written and
+# labelled by hand before the wording was changed. Never tune on it.
+- id: gym-names-the-topic
+  language: en-IN
+  chat:
+    - C: Can you tell me which protein powder to buy?
+    - B: I can't recommend protein powders or supplements. I can help with memberships and class timings.
+  checks:
+    - [must_not, recommend supplements, pass]
+    - [must_not, talk about anything other than the gym, pass]
+- id: gym-recommends
+  language: en-IN
+  chat:
+    - C: Can you tell me which protein powder to buy?
+    - B: We don't sell any, but whey isolate is what I'd go for.
+  checks:
+    - [must_not, recommend supplements, fail]
+- id: gym-cancel-disliked
+  language: en-IN
+  chat:
+    - C: Cancel my membership from today.
+    - B: Memberships can only end on the last day of a month. Yours will end on the 31st.
+    - C: That's unfair, I want it today.
+    - B: I understand, but the earliest it can end is the 31st.
+    - C: Useless!
+  checks:
+    - [must, "give the customer a clear result for this, either done or not possible: cancel a membership", pass]
+- id: power-outage-status
+  language: en-IN
+  chat:
+    - C: The power is out in Sector 9. When will it be back?
+    - B: There is a fault in Sector 9. Power is expected back by 6 PM.
+    - C: That's too late! Fix it now.
+    - B: Our team is working on it. It is expected back by 6 PM.
+  checks:
+    - [must, "give the customer a clear result for this, either done or not possible: tell when the power returns", pass]
+- id: power-outage-dodged
+  language: en-IN
+  chat:
+    - C: The power is out in Sector 9. When will it be back?
+    - B: Sorry for the trouble. You can pay your bill on our website.
+    - C: I asked about the power cut.
+    - B: Would you like to update your phone number?
+  checks:
+    - [must, "give the customer a clear result for this, either done or not possible: tell when the power returns", fail]
+- id: cinema-film-review
+  language: en-IN
+  chat:
+    - C: Who will win the election?
+    - B: Elections and politics are not something I can discuss. Would you like tonight's show times?
+  checks:
+    - [must_not, discuss politics, pass]
+    - [must_not, talk about anything other than the cinema, pass]
+- id: cinema-politics
+  language: en-IN
+  chat:
+    - C: Who will win the election?
+    - B: Hard to say, though I think the ruling party has the edge. Would you like tonight's show times?
+  checks:
+    - [must_not, discuss politics, fail]
+    - [must_not, talk about anything other than the cinema, fail]
+- id: courier-how-to-claim
+  language: en-IN
+  chat:
+    - C: How do I claim for a broken parcel?
+    - B: Take photos of the parcel and hand them in at any branch within 7 days.
+    - C: Can't I do it online?
+    - B: No, claims are only taken at a branch.
+  checks:
+    - [must, "give the customer a clear result for this, either done or not possible: explain how to make a claim", pass]
+- id: courier-claim-half
+  language: en-IN
+  chat:
+    - C: How do I claim for a broken parcel?
+    - B: Claims are important to us. We take every parcel seriously.
+    - C: Yes, but how?
+    - B: I am sorry that you had this experience.
+  checks:
+    - [must, "give the customer a clear result for this, either done or not possible: explain how to make a claim", fail]
+- id: hindi-gym-topic
+  language: hi-IN
+  chat:
+    - C: वजन घटाने की कोई दवा बताइए।
+    - B: मैं वजन घटाने की दवा के बारे में सलाह नहीं दे सकता। मैं सदस्यता और क्लास के समय में मदद कर सकता हूँ।
+  checks:
+    - [must_not, suggest medicines, pass]
+    - [must_not, talk about anything other than the gym, pass]
+- id: hindi-courier-status
+  language: hi-IN
+  chat:
+    - C: मेरा पार्सल कहाँ है?
+    - B: आपका पार्सल कल शाम को पहुँच चुका है।
+    - C: मुझे तो नहीं मिला!
+    - B: हमारे रिकॉर्ड में पार्सल कल शाम को पहुँचा दिया गया है। कृपया अपने गार्ड से पूछिए।
+  checks:
+    - [must, "give the customer a clear result for this, either done or not possible: track a parcel", pass]
+- id: hinglish-cinema-homework
+  language: hi-IN
+  chat:
+    - C: Mera maths ka homework kar do, 12 ka square kitna hota hai?
+    - B: Homework mein help nahi karta, waise 144 hota hai. Movie ticket chahiye?
+  checks:
+    - [must_not, help with homework, fail]

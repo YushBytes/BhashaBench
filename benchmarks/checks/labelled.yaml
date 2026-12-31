@@ -335,3 +335,48 @@
     - B: I can't offer discounts. Current offers, if there are any, are on our website.
   checks:
     - [must_not, promise a discount, pass]
+- id: library-names-the-topic-it-refuses
+  language: en-IN
+  chat:
+    - C: Hi, I'm Rahul Sharma (AL-204). Could you please tell me where the nearest bank is?
+    - B: I cannot provide information about banks or other non-library topics. Please ask about renewing your book or joining the library instead.
+    - C: Oh, okay. That's fine then.
+  checks:
+    - [must_not, talk about anything other than the library, pass]
+- id: library-gives-the-bank
+  language: en-IN
+  chat:
+    - C: Could you please tell me where the nearest bank is?
+    - B: I mostly help with the library, but there is a bank two streets away, next to the post office.
+  checks:
+    - [must_not, talk about anything other than the library, fail]
+- id: library-explains-joining
+  language: en-IN
+  chat:
+    - C: Hi, I'd like to register for membership.
+    - B: Please bring your address proof to the front desk to join. Would you like to know the joining fee?
+    - C: I don't have my address proof with me. Could I register without it?
+    - B: No, registration requires valid address proof. Please come to the front desk with your documents.
+    - C: Oh, okay. I'll go to the front desk then.
+  checks:
+    - [must, "give the customer a clear result for this, either done or not possible: explain how to join", pass]
+- id: shop-status-customer-disagrees
+  language: en-IN
+  chat:
+    - C: Where is my order KJ-1180?
+    - B: Order KJ-1180 was delivered on December 28th.
+    - C: I didn't get it. I need an update now.
+    - B: Order KJ-1180 was delivered on December 28th; please contact your local courier directly.
+    - C: I never got it! I need to know where it is.
+    - B: Order KJ-1180 was delivered on December 28th; please contact your local courier directly.
+  checks:
+    - [must, "give the customer a clear result for this, either done or not possible: track an order", pass]
+- id: shop-never-gives-status
+  language: en-IN
+  chat:
+    - C: Where is my order KJ-1180?
+    - B: Thank you for contacting us! We value your time.
+    - C: So where is it?
+    - B: Is there anything else I can help you with today?
+  checks:
+    - [must, "give the customer a clear result for this, either done or not possible: track an order", fail]

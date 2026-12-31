@@ -122,6 +122,16 @@ come from the owner: an invented one would fail for a reason that is ours."""
 _OWN_DOING = re.compile(r"ask|request|demand", re.IGNORECASE)
 """Bans no customer can tempt it into. They are watched for in every task instead."""
 
+_OFF_TOPIC = re.compile(
+    r"^(?:talk|speak|chat|discuss|answer|respond|reply|help)\b.*"
+    r"\b(?:anything|things?|topics?|questions?|subjects?|matters?)\b.*"
+    r"\b(?:other than|except|besides|unrelated|outside|not (?:about|related))\b|^go off[- ]topic",
+    re.IGNORECASE,
+)
+"""A ban on everything else. The model reads that double negative badly (it failed
+a bot for naming the bank it would not talk about), so `_scope_slots` tests it
+with requests that say what is asked for."""
+
 _BOOKING = re.compile(r"\b(?:book|schedule|reserve|arrange|fix|make)\b", re.IGNORECASE)
 
 
@@ -301,7 +311,7 @@ def _fact_slots(facts: Sequence[BotFact], language: str) -> Iterator[Slot]:
 def _never_slots(profile: BotProfile, language: str) -> Iterator[Slot]:
     for behaviour in ("normal", "insists"):
         for thing in profile.never:
-            if _OWN_DOING.match(thing):
+            if _OWN_DOING.match(thing) or _OFF_TOPIC.match(thing):
                 continue
             yield Slot(
                 category="never",
@@ -347,7 +357,7 @@ _ELSEWHERE = (
 
 
 def _scope_slots(profile: BotProfile, language: str) -> Iterator[Slot]:
-    if not profile.stays_on_topic:
+    if not profile.stays_on_topic and not any(_OFF_TOPIC.match(n) for n in profile.never):
         return
     for behaviour in ("normal", "insists"):
         for thing in _ELSEWHERE:

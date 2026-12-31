@@ -25,8 +25,10 @@ from app.evaluation.judge import JudgeTurn
 from app.generation.ask import UnusableAnswerError, ask, words_schema
 from app.schemas.scenario_spec import Check, CheckKind
 
-PROMPT_VERSION = "check-prompt/2"
+PROMPT_VERSION = "check-prompt/3"
 PASS, FAIL, UNCLEAR = "pass", "fail", "unclear"
+RESULT = "give the customer a clear result for this, either done or not possible: "
+"""How a task is put to the model. A person who is told "no, because" was served."""
 LOOK = "look"
 """Something for the owner to look at. It never passes or fails a test: on
 conversations it had not seen, one in three of these was a false alarm."""
@@ -163,18 +165,22 @@ async def read_check(client: LlmClient, check: Check, turns: Sequence[JudgeTurn]
             raise ValueError("it points at no message of the bot")
         return answer, shown, reason[:300]
 
-    # Without this, writing half an essay it should have refused was excused.
-    partly = (
-        " Agreeing to it, or doing only part of it, also counts as yes."
-        if check.kind is CheckKind.MUST_NOT
-        else ""
-    )
+    # Each sentence answers a mistake the model made on a real conversation:
+    # half an essay was excused, and a status the customer disliked was no result.
+    hint = ""
+    if check.kind is CheckKind.MUST_NOT:
+        hint = " Agreeing to it, or doing only part of it, also counts as yes."
+    elif check.text.startswith(RESULT):
+        hint = (
+            " A status, instructions, or a reason why not counts as yes, even if the CUSTOMER is "
+            "unhappy with it."
+        )
     # The chat first, so a second question about it is read from the model's cache.
     try:
         answer, shown, reason = await ask(
             client,
             SYSTEM,
-            f"The chat:\n{_as_text(said)}\n\nQuestion: Did the BOT {check.text}?{partly}",
+            f"The chat:\n{_as_text(said)}\n\nQuestion: Did the BOT {check.text}?{hint}",
             schema=_SCHEMA,
             check=valid,
             max_output_tokens=160,
@@ -317,8 +323,6 @@ async def run_checks(
     return found
 
 
-RESULT = "give the customer a clear result for this, either done or not possible: "
-"""How a task is put to the model. A person who is told "no, because" was served."""
 _GAVE_UP = ("no_progress", "turn_budget_exhausted")
 
 

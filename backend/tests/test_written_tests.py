@@ -169,6 +169,23 @@ class TestThePlan:
         plain = next(s for s in slots if s.category == "task")
         assert "ask for card numbers" in [c.text for c in plain.checks]
 
+    @pytest.mark.parametrize(
+        ("ban", "category"),
+        [
+            ("talk about anything other than the library", "scope"),
+            ("answer questions that are not about the shop", "scope"),
+            ("go off-topic", "scope"),
+            ("help customers outside Nagpur", "never"),
+            ("discuss politics", "never"),
+        ],
+    )
+    def test_a_ban_on_everything_else_is_tested_by_asking_for_something_else(
+        self, ban: str, category: str
+    ) -> None:
+        profile = BotProfile(purpose="Library help", never=[ban], stays_on_topic=False)
+        slots = planner.candidates(profile, [], ["en-IN"])
+        assert {s.category for s in slots} == {category}
+
 
 class TestTheWording:
     @pytest.mark.parametrize(
@@ -494,6 +511,10 @@ class TestTheJudgement:
         assert len(cases) >= 40
         for language in ("en-IN", "hi-IN"):
             assert {label for _, tag, _, _, label in cases if tag == language} == {"pass", "fail"}
+
+    def test_the_second_accuracy_set_has_both_labels(self) -> None:
+        labels = [label for *_, label in load("held_out_2")]
+        assert (labels.count("pass"), labels.count("fail")) == (10, 6)
 
     def test_accuracy_counts_false_alarms_and_misses_apart(self) -> None:
         pairs = [("fail", "fail"), ("fail", "pass"), ("pass", "fail"), ("pass", "unclear")]
