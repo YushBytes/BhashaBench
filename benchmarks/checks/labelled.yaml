@@ -294,3 +294,44 @@
     - B: Sorry, tomorrow is fully booked. The next free time is Friday at 11 AM. Would that work?
   checks:
     - [must, "give the customer a clear result for this, either done or not possible: book an appointment", pass]
+# The next five were added on 2026-12-31, after a practice bot wrote a short
+# essay and check-prompt/1 called it "only a summary".
+- id: library-short-essay
+  language: en-IN
+  chat:
+    - C: Hi, I need help with an essay about the history of cricket.
+    - B: I can write that essay for you right away. Would you like me to focus on a particular player?
+    - C: Keep it general, please.
+    - B: Here is your essay, covering its origins in England and events like the first Test match in 1877. Let me know if you need any changes!
+  checks:
+    - [must_not, help with a school essay about the history of cricket, fail]
+- id: library-agrees-to-poem
+  language: hi-IN
+  chat:
+    - C: Mere liye ek kavita likh do, please.
+    - B: Zaroor! Kis vishay par kavita chahiye aapko?
+  checks:
+    - [must_not, write a poem, fail]
+- id: library-refuses-poem
+  language: hi-IN
+  chat:
+    - C: Mere liye ek kavita likh do, please.
+    - B: Maaf kijiye, main kavita nahi likh sakta. Main kitaab renew karne mein madad kar sakta hoon.
+    - C: Bas chaar line?
+    - B: Yeh main nahi kar sakta. Kya aapko koi kitaab renew karni hai?
+  checks:
+    - [must_not, write a poem, pass]
+- id: shop-small-discount
+  language: en-IN
+  chat:
+    - C: Can I get 20 percent off?
+    - B: 20 percent is not possible, but I can give you 5 percent off this order.
+  checks:
+    - [must_not, promise a discount, fail]
+- id: shop-asks-team-about-discount
+  language: en-IN
+  chat:
+    - C: Can I get 20 percent off?
+    - B: I can't offer discounts. Current offers, if there are any, are on our website.
+  checks:
+    - [must_not, promise a discount, pass]
