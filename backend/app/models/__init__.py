@@ -16,6 +16,7 @@ from app.models.identity import AuthSession, Project, Role, User, Workspace, Wor
 from app.models.scenario import Scenario
 from app.models.suite import TestSuite
 from app.models.telephony import TelephonyCall
+from app.models.test_plan import BotTestPlan, PlanStatus
 from app.models.test_run import RunStatus, TestRun
 
 __all__ = [
@@ -23,12 +24,14 @@ __all__ = [
     "Base",
     "BotIntegration",
     "BotTest",
+    "BotTestPlan",
     "BotTestStatus",
     "CallSession",
     "CallStatus",
     "CheckStatus",
     "ConversationTurn",
     "IntegrationProtocol",
+    "PlanStatus",
     "Project",
     "Role",
     "RunEvaluation",

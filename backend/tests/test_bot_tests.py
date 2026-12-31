@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.api.v1.test_runs import _adapter_spec, get_background_executor, get_engine_factory
+from app.api.v1.test_runs import engine_args, get_background_executor, get_engine_factory
 from app.caller.analysis import has_topic
 from app.core.config import Settings
 from app.evaluation.findings import CaseResult, CaseStatus, changes, findings, typical_and_slowest
@@ -79,7 +79,7 @@ class _Executor:
         run = pipeline_runs.get_run(self._session, run_id)
         assert run is not None
         built = get_engine_factory(self.settings, self._session)(
-            _adapter_spec(pipeline_runs.pipeline_metadata_of(run))
+            *engine_args(pipeline_runs.pipeline_metadata_of(run))
         )
         await next(built).run_to_completion(run_id)
         self._session.commit()

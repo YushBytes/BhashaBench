@@ -44,6 +44,7 @@ from app.pipeline.bots.registry import build_integration_adapter, integration_po
 from app.repositories import bot_integrations as repo
 from app.repositories import bot_tests as bot_test_repo
 from app.schemas.integration import BotFact
+from app.schemas.profile import BotProfile
 from app.services import access_service, account_service
 from app.services.auth_service import Principal
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
@@ -324,6 +325,7 @@ def update(
     facts: Sequence[BotFact] | None = None,
     bookings_url: str | None = None,
     bookings_token: SecretStr | None = None,
+    profile: BotProfile | None = None,
 ) -> BotIntegration:
     """Change what is given and keep the rest.
 
@@ -367,6 +369,8 @@ def update(
         integration.default_language = _language(default_language)
     if facts is not None:  # a running test already made its conversations
         integration.facts = [fact.model_dump() for fact in facts]
+    if profile is not None:
+        integration.profile = profile.model_dump(mode="json")
     if bookings_url is not None or bookings_token is not None:
         # The key goes wherever the link points, so neither may move mid-test.
         _refuse_while_testing(session, integration)

@@ -145,7 +145,9 @@ def pipeline_client(
         "requested": [],
     }
 
-    def factory(adapter_name: str | None) -> Iterator[RunEngine]:
+    def factory(
+        adapter_name: str | None, caller_name: str | None = None, speed: float | None = None
+    ) -> Iterator[RunEngine]:
         state["requested"].append(adapter_name)
         caller = CallerService(
             DeterministicCallerProvider(),

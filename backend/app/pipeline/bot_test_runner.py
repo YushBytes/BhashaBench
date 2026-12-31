@@ -27,7 +27,7 @@ from app.pipeline.errors import RunCapacityExhaustedError
 from app.pipeline.worker import SessionFactory, finish_crashed
 from app.repositories import bot_tests as repo
 from app.repositories import evaluations as evaluation_repo
-from app.services import booking_check, evaluation_service
+from app.services import booking_check, check_service, evaluation_service
 from app.utils.timing import utc_now
 
 logger = logging.getLogger("bhashabench.pipeline.bot_test")
@@ -139,6 +139,7 @@ class BotTestRunner:
                     session.commit()
             if (watch := self._watches.pop(run_id, None)) is not None and error is None:
                 await booking_check.finish(session, watch)
+            await check_service.judge(session, executor.settings, run_id)
         finally:
             session.close()
 

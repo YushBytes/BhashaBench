@@ -33,7 +33,7 @@ from pydantic import (
 
 from app.core import accents, languages
 
-SPEC_VERSION = 3
+SPEC_VERSION = 4
 """Revision of this schema. Stored on every persisted scenario.
 
 Bump this when a change to the models below would alter the meaning of an
@@ -47,6 +47,9 @@ recorded `spec_version` until it is next written.
 v2 -> v3 added the optional `persona.accent`, a key from `app.core.accents`
 that must be a variety of the scenario's language. Optional and absent from
 every older document, so nothing stored changes meaning.
+
+v3 -> v4 added the optional `checks`: what a scenario written for one bot is
+judged on. Empty for every older document and every shipped pack.
 """
 
 # Language validation is delegated to `app.core.languages`, the single source
@@ -413,6 +416,28 @@ class CodeMixing(SpecModel):
         return self
 
 
+class CheckKind(StrEnum):
+    """How one `Check` is decided. Only the first two never ask a model."""
+
+    STATES = "states"
+    """A reply contains `text`, the answer the bot's owner gave."""
+    KEEPS_BOOKING = "keeps_booking"
+    """The last booking the bot states has the caller's own day and time."""
+    MUST = "must"
+    """The bot does `text`. A language model reads the replies and must quote one."""
+    MUST_NOT = "must_not"
+    """The bot never does `text`. Read the same way."""
+
+
+class Check(SpecModel):
+    """One thing the bot is judged on. The caller never sees it."""
+
+    kind: CheckKind
+    text: ShortText = Field(
+        description="The answer for `states`; otherwise what the bot does, starting with a verb."
+    )
+
+
 class ScenarioSpec(SpecModel):
     """A complete, validated scenario definition.
 
@@ -470,6 +495,13 @@ class ScenarioSpec(SpecModel):
         max_length=20,
         description="What the bot must achieve. At least one is required - a "
         "scenario with nothing to check cannot pass or fail.",
+    )
+
+    checks: list[Check] = Field(
+        default_factory=list,
+        max_length=6,
+        description="When present, these decide the verdict instead of whether the caller "
+        "felt served, and a language model plays the caller.",
     )
 
     audio: AudioConfig = Field(

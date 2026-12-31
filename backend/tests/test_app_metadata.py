@@ -140,6 +140,12 @@ class TestOpenApiDocument:
             "/api/v1/projects/{project_id}/bot-tests",
             "/api/v1/bot-tests/{bot_test_id}",
             "/api/v1/bot-tests/{bot_test_id}/cancel",
+            "/api/v1/bot-integrations/{integration_id}/profile-draft",
+            "/api/v1/bot-integrations/{integration_id}/test-plans",
+            "/api/v1/bot-tests/{bot_test_id}/follow-ups",
+            "/api/v1/test-plans/{plan_id}",
+            "/api/v1/test-plans/{plan_id}/tests/{key}",
+            "/api/v1/test-plans/{plan_id}/tests/{key}/rewrite",
             # Phase 10: the full-conversation recording.
             "/api/v1/test-runs/{run_id}/recording",
             "/api/v1/test-runs/{run_id}/recording/audio",

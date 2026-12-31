@@ -61,9 +61,10 @@ def list_test_packs() -> list[TestPackRead]:
     status_code=status.HTTP_202_ACCEPTED,
     summary="Test a connected bot",
     description=(
-        "Checks the connection, then runs every conversation of the pack in each "
-        "language by itself. Answers at once; poll `GET /bot-tests/{id}`. 409 if the "
-        "bot cannot be reached or is already being tested."
+        "Checks the connection, then runs every conversation by itself: a pack in each "
+        "language, the tests written for this bot, or an earlier test again. "
+        "Answers at once; poll `GET /bot-tests/{id}`. 409 if the bot "
+        "cannot be reached or is already being tested."
     ),
     responses=_ERRORS,
 )
@@ -83,6 +84,10 @@ def start_bot_test(
         integration_id,
         pack_key=payload.pack,
         languages=payload.languages,
+        plan_id=payload.plan_id,
+        retest_of=payload.retest_of,
+        only_not_passed=payload.only_not_passed,
+        condition=payload.condition,
         engine_factory=factory,
     )
     answer = bot_test_service.read(session, principal, test.id)

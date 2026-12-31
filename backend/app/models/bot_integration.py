@@ -100,6 +100,12 @@ class BotIntegration(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
     )
     """Questions with the answers the owner expects: `app.schemas.integration.BotFact`."""
+    profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    """What the bot is for, as its owner approved it: `app.schemas.profile.BotProfile`."""
+    profile_draft: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    """The owner's own words and what the AI made of them. Never used by a test."""
     bookings_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     """Lists the bookings the bot has made, so a test can see whether one was saved."""
     bookings_credential_sealed: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)

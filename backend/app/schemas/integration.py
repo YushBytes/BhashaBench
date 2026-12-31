@@ -16,6 +16,9 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr, fi
 from app.caller.answers import states_answer
 from app.models.bot_integration import CheckStatus, IntegrationProtocol
 from app.pipeline.bots.message_format import MessageFormat
+from app.schemas.profile import BotProfile
+
+MAX_FACTS = 12
 
 
 class BotFact(BaseModel):
@@ -48,7 +51,7 @@ def _no_repeats(facts: list[BotFact] | None) -> list[BotFact] | None:
     return facts
 
 
-Facts = Annotated[list[BotFact], Field(max_length=5), AfterValidator(_no_repeats)]
+Facts = Annotated[list[BotFact], Field(max_length=MAX_FACTS), AfterValidator(_no_repeats)]
 
 
 class IntegrationCreate(BaseModel):
@@ -76,7 +79,7 @@ class IntegrationCreate(BaseModel):
         default="hi-IN", description="BCP 47 tag used by connection checks."
     )
     facts: Facts = Field(
-        default_factory=list, description="Up to five questions that every test also asks."
+        default_factory=list, description=f"Up to {MAX_FACTS} questions that every test also asks."
     )
     bookings_url: str | None = Field(
         default=None,
@@ -104,6 +107,9 @@ class IntegrationUpdate(BaseModel):
     )
     bookings_token: SecretStr | None = Field(
         default=None, description="Omit to keep the stored one; empty removes it."
+    )
+    profile: BotProfile | None = Field(
+        default=None, description="What the bot is for, as its owner approves it. Omit to keep it."
     )
 
 
@@ -156,6 +162,7 @@ class IntegrationRead(BaseModel):
     bookings_credential_hint: str | None = Field(
         description="The booking list key's last characters; `null` when it has none."
     )
+    profile: BotProfile | None = Field(description="`null` until the owner approved one.")
     check_status: CheckStatus = Field(
         description="`connected` only after a successful check; `unverified` after any "
         "change to the URL, the token or the message format."

@@ -14,6 +14,7 @@ from app.models.bot_test import BotTest, BotTestStatus
 from app.models.call_session import CallSession
 from app.models.conversation_turn import ConversationTurn
 from app.models.identity import User
+from app.models.scenario import Scenario
 from app.models.test_run import TestRun
 
 NAMESPACE = "bot_test"
@@ -58,7 +59,10 @@ def latest_per_bot(session: Session, project_id: uuid.UUID) -> list[BotTest]:
 
 
 def previous_completed(session: Session, test: BotTest) -> BotTest | None:
-    """The last finished test of the same bot with the same questions."""
+    """What a test is compared with: the one it repeats, or the last finished
+    test of the same bot with the same questions."""
+    if test.retest_of is not None:
+        return get(session, test.retest_of)
     if test.integration_id is None:
         return None
     statement = (
@@ -67,6 +71,9 @@ def previous_completed(session: Session, test: BotTest) -> BotTest | None:
             BotTest.integration_id == test.integration_id,
             BotTest.pack_key == test.pack_key,
             BotTest.pack_version == test.pack_version,
+            BotTest.plan_id.is_not_distinct_from(test.plan_id),
+            BotTest.condition == test.condition,
+            BotTest.retest_of.is_(None),  # it may hold only a few of the questions
             BotTest.status == BotTestStatus.COMPLETED,
             BotTest.created_at < test.created_at,
         )
@@ -135,6 +142,16 @@ def turns_of(
     return found
 
 
+def scenarios_of(session: Session, run_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, Scenario]:
+    """The exact scenario each run was made with."""
+    statement = (
+        select(CallSession.test_run_id, Scenario)
+        .join(Scenario, Scenario.id == CallSession.scenario_id)
+        .where(CallSession.test_run_id.in_(run_ids))
+    )
+    return {row[0]: row[1] for row in session.execute(statement)}
+
+
 def try_lock(session: Session, test_id: uuid.UUID) -> bool:
     """Claim a test for this process until the transaction ends.
 
@@ -159,6 +176,7 @@ __all__ = [
     "previous_completed",
     "running_for",
     "runs_of",
+    "scenarios_of",
     "try_lock",
     "turns_of",
     "unfinished_ids",

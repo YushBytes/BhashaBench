@@ -19,8 +19,9 @@ from sqlalchemy.orm import Session
 from app.caller.providers.deterministic import accepted_changes
 from app.core.config import Settings
 from app.evaluation.bookings import compare
+from app.generation.planner import CUSTOMER_NAMES
 from app.models.bot_integration import BotIntegration
-from app.models.bot_test import BotTest
+from app.models.bot_test import WRITTEN_FOR_BOT, BotTest
 from app.models.test_run import TestRun
 from app.pipeline.bots.booking_list import BookingList
 from app.pipeline.errors import (
@@ -104,8 +105,17 @@ async def finish(session: Session, watch: Watch) -> None:
     test = session.get(BotTest, run.bot_test_id)
     assert test is not None
     language = repo.place_of(run)["language"]
-    specs = get_pack(test.pack_key).specs
-    facts = specs[repo.place_of(run)["case"], language].known_facts
+    facts = repo.scenarios_of(session, [run.id])[run.id].spec["known_facts"]
+    names = {value for key, value in facts.items() if key.endswith("_name")}
+    if test.pack_key == WRITTEN_FOR_BOT:
+        names |= CUSTOMER_NAMES
+    else:
+        names |= {
+            value
+            for spec in get_pack(test.pack_key).specs.values()
+            for key, value in spec.known_facts.items()
+            if key.endswith("_name")
+        }
     turns = repo.turns_of(session, [run.id])[run.id]
     accepted = accepted_changes(
         [
@@ -128,12 +138,7 @@ async def finish(session: Session, watch: Watch) -> None:
             found = compare(
                 watch.before,
                 after,
-                names={
-                    value
-                    for spec in specs.values()
-                    for key, value in spec.known_facts.items()
-                    if key.endswith("_name")
-                },
+                names=names,
                 time=facts["preferred_time"],
                 today=watch.today,
                 accepted=[{"preferred_date": "day", "preferred_time": "time"}[k] for k in accepted],

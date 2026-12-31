@@ -1,0 +1,91 @@
+"""How often the checks agree with a person: `python -m app.evaluation.check_benchmark`.
+
+Reads `benchmarks/checks/held_out.yaml` (or `--cases labelled`, the set the
+prompt was tuned on, whose score is flattering), asks the model on this machine every
+question in it, and prints agreement with the hand-written labels. "Positive"
+is a failure of the bot: precision is how often a reported failure is real,
+recall how many real failures are reported. Unclear answers count as neither.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+from collections import Counter
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from app.analytics.stats import wilson
+from app.caller.llm.clients.ollama import OllamaClient
+from app.evaluation.checks import FAIL, PASS, PROMPT_VERSION, UNCLEAR, read_check
+from app.evaluation.judge import JudgeTurn
+from app.schemas.scenario_spec import Check
+
+CASES = Path(__file__).resolve().parents[3] / "benchmarks" / "checks"
+
+
+def load(name: str = "held_out") -> list[tuple[str, str, tuple[JudgeTurn, ...], Check, str]]:
+    """`(id, language, turns, check, label)` for every labelled question."""
+    found = []
+    for case in yaml.safe_load((CASES / f"{name}.yaml").read_text(encoding="utf-8")):
+        turns = tuple(
+            JudgeTurn(i, "caller" if "C" in said else "bot", next(iter(said.values())))
+            for i, said in enumerate(case["chat"])
+        )
+        for kind, text, label in case["checks"]:
+            found.append((case["id"], case["language"], turns, Check(kind=kind, text=text), label))
+    return found
+
+
+def score(pairs: list[tuple[str, str]]) -> dict[str, Any]:
+    """`pairs` are `(label, answer)`."""
+    counts = Counter(pairs)
+    right_fail, false_alarm = counts[FAIL, FAIL], counts[PASS, FAIL]
+    missed = counts[FAIL, PASS]
+    decided = [p for p in pairs if p[1] != UNCLEAR]
+    right = sum(1 for label, answer in decided if label == answer)
+    return {
+        "questions": len(pairs),
+        "decided": len(decided),
+        "right": right,
+        "agreement_95": asdict(wilson(right, len(decided))) if decided else None,
+        "false_alarms": false_alarm,
+        "missed_failures": missed,
+        "unclear": len(pairs) - len(decided),
+        "precision": round(right_fail / (right_fail + false_alarm), 3)
+        if right_fail + false_alarm
+        else None,
+        "recall": round(right_fail / sum(1 for p in pairs if p[0] == FAIL), 3),
+    }
+
+
+async def _run(url: str, model: str, cases: str) -> None:
+    client = OllamaClient(base_url=url, model=model, timeout_seconds=300)
+    pairs = []
+    try:
+        for name, _, turns, check, label in load(cases):
+            found = await read_check(client, check, turns)
+            pairs.append((label, found.status))
+            if found.status != label:
+                print(f"{name}: {check.kind.value} '{check.text}': a person says {label}, "
+                      f"the AI says {found.status}: {found.reason}")  # fmt: skip
+    finally:
+        await client.close()
+    print(
+        json.dumps(
+            {"cases": cases, "model": model, "prompt": PROMPT_VERSION, **score(pairs)}, indent=2
+        )
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", default="http://localhost:11434")
+    parser.add_argument("--model", default="qwen3.5:4b")
+    parser.add_argument("--cases", default="held_out", choices=["held_out", "labelled"])
+    given = parser.parse_args()
+    asyncio.run(_run(given.url, given.model, given.cases))
