@@ -1,6 +1,6 @@
 """Test the practice bots the way a person would, and score BhashaBench itself.
 
-    python scripts/acceptance.py --bots http://localhost:8096 clinic shop-faulty
+    python scripts/acceptance.py --bots http://localhost:8097 clinic shop-faulty
 
 For each bot: connect it, describe it, have the profile drafted, approve it
 with the owner's test details, have tests written, run them, and print every
@@ -132,7 +132,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("keys", nargs="+", help="clinic, shop, library, or one with -faulty")
     parser.add_argument("--backend", default="http://localhost:8000")
-    parser.add_argument("--bots", default="http://localhost:8096", help="As the backend sees it.")
+    parser.add_argument("--bots", default="http://localhost:8097", help="As the backend sees it.")
     parser.add_argument("--count", type=int, default=10)
     parser.add_argument("--out", type=Path, help="A folder for the full results.")
     parser.add_argument("--fix", action="store_true", help="Then repair the bot and repeat.")

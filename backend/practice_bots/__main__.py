@@ -19,5 +19,5 @@ if __name__ == "__main__":
         create_app(model),
         # Loopback unless told otherwise: these chats have no key.
         host=os.environ.get("PRACTICE_BOTS_HOST", "127.0.0.1"),
-        port=8096,
+        port=8097,
     )
