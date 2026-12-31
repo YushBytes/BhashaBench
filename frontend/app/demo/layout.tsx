@@ -12,7 +12,7 @@ export default function DemoLayout({ children }: { children: React.ReactNode }) 
       </header>
       <main id="main" className="mx-auto w-full max-w-4xl px-5 pb-24 pt-10">
         <p className="mb-8 rounded-lg bg-bg-sunk px-4 py-3 text-[15px] leading-relaxed text-text-2">
-          This is a recorded example, not a live test. We tested the AI chatbot of a made-up clinic, and nothing here was edited.
+          This is a recorded example, not a live test. We tested the AI chatbot of a made-up clothes shop, with four mistakes put in on purpose. Nothing here was edited.
         </p>
         {children}
       </main>

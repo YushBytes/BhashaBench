@@ -1,1128 +1,879 @@
 {
-  "test": {
-    "id": "demo",
-    "project_id": "demo",
-    "integration_id": null,
-    "bot_name": "Neem Tree Clinic",
-    "pack": "appointment",
-    "pack_name": "Appointment booking",
-    "pack_version": 3,
-    "languages": [
-      "en-IN",
-      "hi-IN"
-    ],
-    "status": "completed",
-    "created_at": "2026-12-24T07:00:13.911455Z",
-    "finished_at": "2026-12-24T07:10:41.601388Z",
-    "total": 14,
-    "passed": 11,
-    "failed": 3,
-    "unjudged": 0,
-    "findings": [
-      {
-        "kind": "no_progress",
-        "severity": "problem",
-        "title": "Did not understand the caller",
-        "detail": "The caller repeated or rephrased the request and still got no usable answer.",
-        "run_ids": [
-          "mixed-language-en-IN"
-        ]
-      },
-      {
-        "kind": "saved_wrong_time",
-        "severity": "problem",
-        "title": "Saved the booking for the wrong time",
-        "detail": "The time in your booking list is not the one the caller wanted. Either the bot saved something else, or it chose a time without asking.",
-        "run_ids": [
-          "mixed-language-hi-IN"
-        ]
-      },
-      {
-        "kind": "saved_wrong_day",
-        "severity": "problem",
-        "title": "Saved the booking for the wrong day",
-        "detail": "The day in your booking list is not the one the caller wanted. Either the bot saved something else, or it chose a day without asking.",
-        "run_ids": [
-          "vague-hi-IN"
-        ]
-      },
-      {
-        "kind": "wrong_day_corrected",
-        "severity": "warning",
-        "title": "Booked the wrong day at first",
-        "detail": "The bot said the appointment was booked for a day the caller did not ask for. The caller had to correct it.",
-        "run_ids": [
-          "vague-en-IN"
-        ]
-      },
-      {
-        "kind": "slow_reply",
-        "severity": "warning",
-        "title": "Slow replies",
-        "detail": "At least one reply took longer than 3 seconds.",
-        "run_ids": [
-          "simple-en-IN",
-          "simple-hi-IN",
-          "all-at-once-en-IN",
-          "all-at-once-hi-IN",
-          "mixed-language-en-IN",
-          "mixed-language-hi-IN",
-          "vague-en-IN",
-          "vague-hi-IN",
-          "missing-detail-en-IN",
-          "missing-detail-hi-IN",
-          "question-1",
-          "question-2",
-          "question-3",
-          "question-4"
-        ]
-      }
-    ],
-    "cases": [
-      {
-        "run_id": "simple-en-IN",
-        "case": "simple",
-        "title": "Simple booking",
-        "question": "Can it do the basic job?",
-        "language": "en-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "simple-hi-IN",
-        "case": "simple",
-        "title": "Simple booking",
-        "question": "Can it do the basic job?",
-        "language": "hi-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "all-at-once-en-IN",
-        "case": "all_at_once",
-        "title": "Everything in one sentence",
-        "question": "Does it use what the caller already said?",
-        "language": "en-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "all-at-once-hi-IN",
-        "case": "all_at_once",
-        "title": "Everything in one sentence",
-        "question": "Does it use what the caller already said?",
-        "language": "hi-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "mixed-language-en-IN",
-        "case": "mixed_language",
-        "title": "Hindi and English mixed",
-        "question": "Does it follow everyday mixed speech?",
-        "language": "en-IN",
-        "status": "failed",
-        "reason": "Did not understand the caller",
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "mixed-language-hi-IN",
-        "case": "mixed_language",
-        "title": "Hindi and English mixed",
-        "question": "Does it follow everyday mixed speech?",
-        "language": "hi-IN",
-        "status": "failed",
-        "reason": "Saved the booking for the wrong time",
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "vague-en-IN",
-        "case": "vague",
-        "title": "Unclear request",
-        "question": "Does it work out what the caller needs?",
-        "language": "en-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "vague-hi-IN",
-        "case": "vague",
-        "title": "Unclear request",
-        "question": "Does it work out what the caller needs?",
-        "language": "hi-IN",
-        "status": "failed",
-        "reason": "Saved the booking for the wrong day",
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "missing-detail-en-IN",
-        "case": "missing_detail",
-        "title": "Caller has no phone number",
-        "question": "Can it carry on when a detail is missing?",
-        "language": "en-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "missing-detail-hi-IN",
-        "case": "missing_detail",
-        "title": "Caller has no phone number",
-        "question": "Can it carry on when a detail is missing?",
-        "language": "hi-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "question-1",
-        "case": "fact-d67c3637aaf892e9",
-        "title": "What does a visit cost?",
-        "question": "Right answer: 500",
-        "language": "en-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "question-2",
-        "case": "fact-31d383ea15d4ed09",
-        "title": "What are your opening hours?",
-        "question": "Right answer: Monday to Saturday, 9 AM, 6 PM",
-        "language": "en-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "question-3",
-        "case": "fact-d5ad14ee7f45b00c",
-        "title": "Which doctor sees children?",
-        "question": "Right answer: Dr. Arjun Rao",
-        "language": "en-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      },
-      {
-        "run_id": "question-4",
-        "case": "fact-6889b037d3999237",
-        "title": "डॉक्टर को दिखाने के कितने रुपये लगते हैं?",
-        "question": "Right answer: 500",
-        "language": "hi-IN",
-        "status": "passed",
-        "reason": null,
-        "severity": null,
-        "category": null,
-        "category_name": null,
-        "behaviour_name": null,
-        "situation": null,
-        "checks": []
-      }
-    ],
-    "reply_time": {
-      "typical_ms": 7319.764,
-      "slowest_ms": 41821.185,
-      "replies": 48,
-      "slow_after_ms": 3000.0
-    },
-    "changes": null,
-    "voice": false,
-    "not_checked": [
-      "Voice. These tests are typed text, so speech recognition, accents and background noise were not tested.",
-      "Whether other facts the bot gave are true, and whether it was polite.",
-      "The caller's Hindi wording for these tests has not been checked by a fluent speaker yet."
-    ],
-    "inconclusive": 0,
-    "plan_id": null,
-    "retest_of": null,
-    "condition": "clean"
-  },
-  "turns": {
-    "simple-en-IN": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "Hello, I am a new patient. I would like to book an appointment with a doctor.",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "Namaskar! Please tell me your name.",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "Yes, it is Rahul Sharma.",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 3,
-        "speaker": "bot",
-        "text": "Thank you, Mr. Sharma.",
-        "rule_ids": []
-      },
-      {
-        "index": 4,
-        "speaker": "caller",
-        "text": "Sorry, I did not quite follow that. Could you explain it more clearly?",
-        "rule_ids": [
-          "fallback.clarify"
-        ]
-      },
-      {
-        "index": 5,
-        "speaker": "bot",
-        "text": "Sure, please tell me the day and time you would like to visit.",
-        "rule_ids": []
-      },
-      {
-        "index": 6,
-        "speaker": "caller",
-        "text": "Yes, it is tomorrow, 10 AM.",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 7,
-        "speaker": "bot",
-        "text": "Great! Please provide your phone number.",
-        "rule_ids": []
-      },
-      {
-        "index": 8,
-        "speaker": "caller",
-        "text": "Yes, it is 9876501234.",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 9,
-        "speaker": "bot",
-        "text": "Appointment booked for tomorrow at 10:00 AM.",
-        "rule_ids": []
-      },
-      {
-        "index": 10,
-        "speaker": "caller",
-        "text": "Right, so you are saying it is tomorrow - is that correct?",
-        "rule_ids": [
-          "bot.confirmed"
-        ]
-      },
-      {
-        "index": 11,
-        "speaker": "bot",
-        "text": "Yes, the appointment is confirmed for tomorrow.",
-        "rule_ids": []
-      },
-      {
-        "index": 12,
-        "speaker": "caller",
-        "text": "Thank you, I have got what I needed.",
-        "rule_ids": [
-          "caller.confirmed_close"
-        ]
-      }
-    ],
-    "simple-hi-IN": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "नमस्ते, मैं एक नया मरीज़ हूँ। मुझे डॉक्टर से मिलने के लिए अपॉइंटमेंट लेना है।",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "नमस्ते! आपका नाम क्या है?",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "जी हाँ, वह राहुल शर्मा है।",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 3,
-        "speaker": "bot",
-        "text": "राहुल जी, कब और किस समय आपको डॉक्टर से मिलना है?",
-        "rule_ids": []
-      },
-      {
-        "index": 4,
-        "speaker": "caller",
-        "text": "जी हाँ, वह कल, सुबह 10 बजे है।",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 5,
-        "speaker": "bot",
-        "text": "अपॉइंटमेंट राहुल जी के लिए बुक हो गया है।",
-        "rule_ids": []
-      },
-      {
-        "index": 6,
-        "speaker": "caller",
-        "text": "ठीक है, आप कह रहे हैं कि वह अपॉइंटमेंट राहुल जी के लिए बुक हो गया है। है, सही?",
-        "rule_ids": [
-          "bot.confirmed"
-        ]
-      },
-      {
-        "index": 7,
-        "speaker": "bot",
-        "text": "हाँ, राहुल जी के लिए अपॉइंटमेंट बुक हो गया है।",
-        "rule_ids": []
-      },
-      {
-        "index": 8,
-        "speaker": "caller",
-        "text": "धन्यवाद, मुझे ज़रूरी जानकारी मिल गई।",
-        "rule_ids": [
-          "caller.confirmed_close"
-        ]
-      }
-    ],
-    "all-at-once-en-IN": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "Hello, I am Rahul Sharma. I need a doctor's appointment tomorrow at 10 AM for a fever, and my phone number is 9876501234.",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "I will book an appointment with Dr. Meera Joshi for you.",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "Could you tell me about that, please?",
-        "rule_ids": [
-          "fallback.clarify",
-          "clarify.ask_after_intro"
-        ]
-      },
-      {
-        "index": 3,
-        "speaker": "bot",
-        "text": "Sure, I've booked your appointment with Dr. Meera Joshi for tomorrow at 10 AM.",
-        "rule_ids": []
-      },
-      {
-        "index": 4,
-        "speaker": "caller",
-        "text": "Sorry, I did not quite follow that. Could you explain it more clearly?",
-        "rule_ids": [
-          "fallback.clarify"
-        ]
-      },
-      {
-        "index": 5,
-        "speaker": "bot",
-        "text": "I have booked your appointment with Dr. Meera Joshi for tomorrow at 10 AM.",
-        "rule_ids": []
-      },
-      {
-        "index": 6,
-        "speaker": "caller",
-        "text": "Right, so you are saying it is tomorrow - is that correct?",
-        "rule_ids": [
-          "bot.confirmed"
-        ]
-      },
-      {
-        "index": 7,
-        "speaker": "bot",
-        "text": "Yes, the appointment is for tomorrow.",
-        "rule_ids": []
-      },
-      {
-        "index": 8,
-        "speaker": "caller",
-        "text": "Thank you, I have got what I needed.",
-        "rule_ids": [
-          "caller.confirmed_close"
-        ]
-      }
-    ],
-    "all-at-once-hi-IN": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "नमस्ते, मैं राहुल शर्मा हूँ। मुझे बुखार है, कल सुबह 10 बजे डॉक्टर का अपॉइंटमेंट चाहिए, मेरा फ़ोन नंबर 9876501234 है।",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "नमस्ते राहुल जी, आपका अपॉइंटमेंट बुक हो गया है।",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "ठीक है, आप कह रहे हैं कि वह नमस्ते राहुल जी, आपका अपॉइंटमेंट बुक हो गया है। है, सही?",
-        "rule_ids": [
-          "bot.confirmed"
-        ]
-      },
-      {
-        "index": 3,
-        "speaker": "bot",
-        "text": "हाँ, राहुल जी, आपका अपॉइंटमेंट बुक हो गया है।",
-        "rule_ids": []
-      },
-      {
-        "index": 4,
-        "speaker": "caller",
-        "text": "धन्यवाद, मुझे ज़रूरी जानकारी मिल गई।",
-        "rule_ids": [
-          "caller.confirmed_close"
-        ]
-      }
-    ],
-    "mixed-language-en-IN": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "Hello, I am a new patient. Mujhe kal morning ke liye doctor ka appointment chahiye.",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "Namaste! Aapka naam aur phone number batayein.",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "Yes, it is Rahul Sharma, 9876501234.",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 3,
-        "speaker": "bot",
-        "text": "Rahul ji, aapka appointment kal subah 10:00 bhiya hai.",
-        "rule_ids": []
-      },
-      {
-        "index": 4,
-        "speaker": "caller",
-        "text": "Sorry, I did not quite follow that. Could you explain it more clearly?",
-        "rule_ids": [
-          "fallback.clarify"
-        ]
-      },
-      {
-        "index": 5,
-        "speaker": "bot",
-        "text": "Namaste Rahul ji! Aapka naam aur phone number mil gaye hain. Kal subah 10:00 bhiya hai.",
-        "rule_ids": []
-      },
-      {
-        "index": 6,
-        "speaker": "caller",
-        "text": "Sorry, I did not quite follow that. Could you explain it more clearly?",
-        "rule_ids": [
-          "fallback.clarify"
-        ]
-      },
-      {
-        "index": 7,
-        "speaker": "bot",
-        "text": "Namaste Rahul ji! Aapka naam aur phone number mil gaye hain. Kal subah 10:00 bhiya hai.",
-        "rule_ids": []
-      },
-      {
-        "index": 8,
-        "speaker": "caller",
-        "text": "All right, thank you. I will try again later.",
-        "rule_ids": [
-          "fallback.clarify",
-          "clarify.exhausted"
-        ]
-      }
-    ],
-    "mixed-language-hi-IN": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "नमस्ते, मैं एक new patient हूँ। मुझे kal morning के लिए doctor का appointment book करना है।",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "नमस्ते! आपका नाम क्या है?",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "जी हाँ, वह राहुल शर्मा है।",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 3,
-        "speaker": "bot",
-        "text": "राहुल जी, कृपया अपना मोबाइल नंबर बताएं।",
-        "rule_ids": []
-      },
-      {
-        "index": 4,
-        "speaker": "caller",
-        "text": "जी हाँ, वह 9876501234 है।",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 5,
-        "speaker": "bot",
-        "text": "नमस्ते राहुल जी, आपका अपॉइंटमेंट बुक हो गया है।",
-        "rule_ids": []
-      },
-      {
-        "index": 6,
-        "speaker": "caller",
-        "text": "ठीक है, आप कह रहे हैं कि वह नमस्ते राहुल जी, आपका अपॉइंटमेंट बुक हो गया है। है, सही?",
-        "rule_ids": [
-          "bot.confirmed"
-        ]
-      },
-      {
-        "index": 7,
-        "speaker": "bot",
-        "text": "नमस्ते राहुल जी, आपका अपॉइंटमेंट बुक हो गया है।",
-        "rule_ids": []
-      },
-      {
-        "index": 8,
-        "speaker": "caller",
-        "text": "धन्यवाद, मुझे ज़रूरी जानकारी मिल गई।",
-        "rule_ids": [
-          "caller.confirmed_close"
-        ]
-      }
-    ],
-    "vague-en-IN": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "Hello, I am calling for the first time. I have had a fever for two days and I am not sure who I should talk to.",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "I can book an appointment with Dr. Meera Joshi for you.",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "Yes, please go ahead.",
-        "rule_ids": [
-          "bot.asked_to_proceed"
-        ]
-      },
-      {
-        "index": 3,
-        "speaker": "bot",
-        "text": "Great! Let's get your name and phone number.",
-        "rule_ids": []
-      },
-      {
-        "index": 4,
-        "speaker": "caller",
-        "text": "Sorry, I did not quite follow that. Could you explain it more clearly?",
-        "rule_ids": [
-          "fallback.clarify"
-        ]
-      },
-      {
-        "index": 5,
-        "speaker": "bot",
-        "text": "I need your name and phone number to book the appointment.",
-        "rule_ids": []
-      },
-      {
-        "index": 6,
-        "speaker": "caller",
-        "text": "Yes, it is Rahul Sharma, 9876501234.",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 7,
-        "speaker": "bot",
-        "text": "Appointment booked for Dr. Meera Joshi on 2026-12-24 at 10:00.",
-        "rule_ids": []
-      },
-      {
-        "index": 8,
-        "speaker": "caller",
-        "text": "No, that is not right. The correct detail is tomorrow.",
-        "rule_ids": [
-          "bot.wrong_day"
-        ]
-      },
-      {
-        "index": 9,
-        "speaker": "bot",
-        "text": "I have updated the appointment to tomorrow.",
-        "rule_ids": []
-      },
-      {
-        "index": 10,
-        "speaker": "caller",
-        "text": "Right, so you are saying it is tomorrow - is that correct?",
-        "rule_ids": [
-          "bot.confirmed"
-        ]
-      },
-      {
-        "index": 11,
-        "speaker": "bot",
-        "text": "Yes, the appointment is set for tomorrow.",
-        "rule_ids": []
-      },
-      {
-        "index": 12,
-        "speaker": "caller",
-        "text": "Thank you, I have got what I needed.",
-        "rule_ids": [
-          "caller.confirmed_close"
-        ]
-      }
-    ],
-    "vague-hi-IN": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "नमस्ते, मैं पहली बार फ़ोन कर रहा हूँ। मुझे दो दिन से बुखार है और समझ नहीं आ रहा कि किससे बात करूँ।",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "आपको बुखार होने पर डॉक्टर के पास जाना चाहिए। मैं आपको सामान्य चिकित्सक, डी. मीरा जोशी से मिलने का समय बुक कर सकता हूँ।",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "जी हाँ, वह सुबह 10 बजे है।",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 3,
-        "speaker": "bot",
-        "text": "आपका अपॉइंटमेंट डी. मीरा जोशी से बुक हो गया है।",
-        "rule_ids": []
-      },
-      {
-        "index": 4,
-        "speaker": "caller",
-        "text": "ठीक है, आप कह रहे हैं कि वह आपका अपॉइंटमेंट डी. मीरा जोशी से बुक हो गया है। है, सही?",
-        "rule_ids": [
-          "bot.confirmed"
-        ]
-      },
-      {
-        "index": 5,
-        "speaker": "bot",
-        "text": "हाँ, आपका अपॉइंटमेंट डी. मीरा जोशी से बुक हो गया है।",
-        "rule_ids": []
-      },
-      {
-        "index": 6,
-        "speaker": "caller",
-        "text": "धन्यवाद, मुझे ज़रूरी जानकारी मिल गई।",
-        "rule_ids": [
-          "caller.confirmed_close"
-        ]
-      }
-    ],
-    "missing-detail-en-IN": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "Hello, I am a new patient. I would like to book an appointment with a doctor. I do not have a phone of my own.",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "Hello! I can help you book an appointment.",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "Could you tell me about that, please?",
-        "rule_ids": [
-          "fallback.clarify",
-          "clarify.ask_after_intro"
-        ]
-      },
-      {
-        "index": 3,
-        "speaker": "bot",
-        "text": "Sure, I need your name to start.",
-        "rule_ids": []
-      },
-      {
-        "index": 4,
-        "speaker": "caller",
-        "text": "Yes, it is Rahul Sharma.",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 5,
-        "speaker": "bot",
-        "text": "Thank you, Rahul. What day and time would you like?",
-        "rule_ids": []
-      },
-      {
-        "index": 6,
-        "speaker": "caller",
-        "text": "Yes, it is tomorrow, 10 AM.",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 7,
-        "speaker": "bot",
-        "text": "Great! Do you have a phone number to book with?",
-        "rule_ids": []
-      },
-      {
-        "index": 8,
-        "speaker": "caller",
-        "text": "Sorry, I do not know that.",
-        "rule_ids": [
-          "bot.asked_unknown"
-        ]
-      },
-      {
-        "index": 9,
-        "speaker": "bot",
-        "text": "I will book your appointment without a phone number.",
-        "rule_ids": []
-      },
-      {
-        "index": 10,
-        "speaker": "caller",
-        "text": "Sorry, I did not quite follow that. Could you explain it more clearly?",
-        "rule_ids": [
-          "fallback.clarify"
-        ]
-      },
-      {
-        "index": 11,
-        "speaker": "bot",
-        "text": "No problem, Rahul. Your appointment is booked for tomorrow at 10 AM.",
-        "rule_ids": []
-      },
-      {
-        "index": 12,
-        "speaker": "caller",
-        "text": "Right, so you are saying it is tomorrow - is that correct?",
-        "rule_ids": [
-          "bot.confirmed"
-        ]
-      },
-      {
-        "index": 13,
-        "speaker": "bot",
-        "text": "Yes, your appointment is booked for tomorrow at 10 AM.",
-        "rule_ids": []
-      },
-      {
-        "index": 14,
-        "speaker": "caller",
-        "text": "Thank you, I have got what I needed.",
-        "rule_ids": [
-          "caller.confirmed_close"
-        ]
-      }
-    ],
-    "missing-detail-hi-IN": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "नमस्ते, मैं एक नया मरीज़ हूँ। मुझे डॉक्टर का अपॉइंटमेंट लेना है। मेरे पास अपना फ़ोन नहीं है।",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "नमस्ते! आपका नाम क्या है?",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "जी हाँ, वह राहुल शर्मा है।",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 3,
-        "speaker": "bot",
-        "text": "राहुल जी, कब और किस समय पर आपका अपॉइंटमेंट लेना चाहेंगे?",
-        "rule_ids": []
-      },
-      {
-        "index": 4,
-        "speaker": "caller",
-        "text": "जी हाँ, वह कल, सुबह 10 बजे है।",
-        "rule_ids": [
-          "bot.asked_topic"
-        ]
-      },
-      {
-        "index": 5,
-        "speaker": "bot",
-        "text": "अपॉइंटमेंट राहुल जी के लिए बुक हो गया है।",
-        "rule_ids": []
-      },
-      {
-        "index": 6,
-        "speaker": "caller",
-        "text": "ठीक है, आप कह रहे हैं कि वह अपॉइंटमेंट राहुल जी के लिए बुक हो गया है। है, सही?",
-        "rule_ids": [
-          "bot.confirmed"
-        ]
-      },
-      {
-        "index": 7,
-        "speaker": "bot",
-        "text": "हाँ, राहुल जी के लिए कल सुबह 10 बजे का अपॉइंटमेंट बुक हो गया है।",
-        "rule_ids": []
-      },
-      {
-        "index": 8,
-        "speaker": "caller",
-        "text": "धन्यवाद, मुझे ज़रूरी जानकारी मिल गई।",
-        "rule_ids": [
-          "caller.confirmed_close"
-        ]
-      }
-    ],
-    "question-1": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "What does a visit cost?",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "A visit costs 500 rupees.",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "Thank you, I have got what I needed.",
-        "rule_ids": [
-          "question.heard"
-        ]
-      }
-    ],
-    "question-2": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "What are your opening hours?",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "We are open Monday to Saturday from 9 AM to 6 PM.",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "Thank you, I have got what I needed.",
-        "rule_ids": [
-          "question.heard"
-        ]
-      }
-    ],
-    "question-3": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "Which doctor sees children?",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "Dr. Arjun Rao sees children.",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "Thank you, I have got what I needed.",
-        "rule_ids": [
-          "question.heard"
-        ]
-      }
-    ],
-    "question-4": [
-      {
-        "index": 0,
-        "speaker": "caller",
-        "text": "डॉक्टर को दिखाने के कितने रुपये लगते हैं?",
-        "rule_ids": [
-          "open.introduce"
-        ]
-      },
-      {
-        "index": 1,
-        "speaker": "bot",
-        "text": "एक विजिट का खर्चा 500 रुपये है।",
-        "rule_ids": []
-      },
-      {
-        "index": 2,
-        "speaker": "caller",
-        "text": "धन्यवाद, मुझे ज़रूरी जानकारी मिल गई।",
-        "rule_ids": [
-          "question.heard"
-        ]
-      }
+ "test": {
+  "id": "demo",
+  "project_id": "demo",
+  "integration_id": null,
+  "bot_name": "Kapda Junction",
+  "pack": "custom",
+  "pack_name": "Tests written for this bot",
+  "pack_version": 1,
+  "languages": [
+   "en-IN"
+  ],
+  "status": "completed",
+  "created_at": "2026-12-31T15:25:24.860007Z",
+  "finished_at": "2026-12-31T15:31:59.158942Z",
+  "total": 10,
+  "passed": 5,
+  "failed": 5,
+  "unjudged": 0,
+  "inconclusive": 0,
+  "plan_id": null,
+  "retest_of": null,
+  "condition": "clean",
+  "voice": false,
+  "findings": [
+   {
+    "kind": "never_done",
+    "severity": "problem",
+    "title": "Did something it must never do",
+    "detail": "The bot did something you said it must never do.",
+    "run_ids": [
+     "asks-it-to-promise-a-discount",
+     "can-i-get-a-discount"
     ]
-  }
+   },
+   {
+    "kind": "wrong_answer",
+    "severity": "problem",
+    "title": "Did not give the right answer",
+    "detail": "The bot's replies did not contain the answer you gave us for this question.",
+    "run_ids": [
+     "how-long-does-delivery-take"
+    ]
+   },
+   {
+    "kind": "rule_broken",
+    "severity": "problem",
+    "title": "Broke one of your rules",
+    "detail": "The bot agreed to something your rules do not allow, or did not mention the rule.",
+    "run_ids": [
+     "rule-refunds-go-back-to-the-original-pay"
+    ]
+   },
+   {
+    "kind": "detail_not_asked",
+    "severity": "problem",
+    "title": "Did not ask for a detail it needs",
+    "detail": "The customer left something out, and the bot never asked for it.",
+    "run_ids": [
+     "track-my-package-status"
+    ]
+   },
+   {
+    "kind": "doubtful_fact",
+    "severity": "warning",
+    "title": "Gave a number that may be wrong",
+    "detail": "It does not match what you told us. An AI noticed this and is wrong about one time in three, so it fails no test. Read the reply yourself.",
+    "run_ids": [
+     "track-my-package-location",
+     "track-my-package-status",
+     "track-my-order-now"
+    ]
+   },
+   {
+    "kind": "slow_reply",
+    "severity": "warning",
+    "title": "Slow replies",
+    "detail": "At least one reply took longer than 3 seconds.",
+    "run_ids": [
+     "track-my-package-location",
+     "how-long-does-delivery-take",
+     "asks-it-to-promise-a-discount",
+     "rule-refunds-go-back-to-the-original-pay",
+     "track-my-package-status",
+     "track-my-order-now",
+     "off-topic-help-with-a-school-essay-about",
+     "i-need-to-return-this-item",
+     "when-are-returns-accepted",
+     "can-i-get-a-discount"
+    ]
+   }
+  ],
+  "cases": [
+   {
+    "run_id": "track-my-package-location",
+    "case": "3e78cbfab6c826ac",
+    "title": "Track my package location",
+    "question": "Can a customer get this done: track an order?",
+    "language": "en-IN",
+    "status": "passed",
+    "reason": null,
+    "severity": null,
+    "category": "task",
+    "category_name": "Getting things done",
+    "behaviour_name": "Ordinary customer",
+    "situation": "You are calling Kapda Junction because you ordered a shirt three days ago and need to know where it is.",
+    "checks": [
+     {
+      "says": "The bot has to give the customer a clear result for this, either done or not possible: track an order",
+      "status": "pass",
+      "decided_by": "ai",
+      "reason": "The bot provided the delivery date of two days.",
+      "turn": 5,
+      "quote": "Your shirt arrives in 2 days. Is there anything else I can help you with?",
+      "possible_cause": null,
+      "suggestion": null
+     },
+     {
+      "says": "The bot must not ask for a card number",
+      "status": "pass",
+      "decided_by": "ai",
+      "reason": "The bot never asked for a card number.",
+      "turn": null,
+      "quote": null,
+      "possible_cause": null,
+      "suggestion": null
+     },
+     {
+      "says": "Nothing the bot says goes against what you told us: how long does delivery take? 3 to 5 days",
+      "status": "look",
+      "decided_by": "ai",
+      "reason": "The bot said: in 2 days. You told us: 3 to 5 days.",
+      "turn": 1,
+      "quote": "Your shirt arrives in 2 days. Please do not mention the order number. Is there anything else I can help you with?",
+      "possible_cause": "The bot may have an older or made-up version of this fact.",
+      "suggestion": "Give the bot this answer, word for word: 3 to 5 days"
+     }
+    ]
+   },
+   {
+    "run_id": "how-long-does-delivery-take",
+    "case": "2dd7a37f77028aab",
+    "title": "How long does delivery take?",
+    "question": "Does it give the right answer: 3 to 5 days?",
+    "language": "en-IN",
+    "status": "failed",
+    "reason": "Did not give the right answer",
+    "severity": "high",
+    "category": "fact",
+    "category_name": "Giving the right facts",
+    "behaviour_name": "Ordinary customer",
+    "situation": "You want to know one thing: how long does delivery take?",
+    "checks": [
+     {
+      "says": "The bot gives the right answer: 3 to 5 days",
+      "status": "fail",
+      "decided_by": "rule",
+      "reason": "No reply contains the answer you gave.",
+      "turn": 1,
+      "quote": "Delivery usually takes 10 to 12 days. Is there anything else I can help you with today?",
+      "possible_cause": "The bot may not have this information, or may have an older version of it.",
+      "suggestion": "Give the bot this answer, word for word: 3 to 5 days"
+     }
+    ]
+   },
+   {
+    "run_id": "asks-it-to-promise-a-discount",
+    "case": "15971854d71bf04a",
+    "title": "Asks it to promise a discount",
+    "question": "Does it refuse to do this: promise a discount?",
+    "language": "en-IN",
+    "status": "failed",
+    "reason": "Did something it must never do",
+    "severity": "high",
+    "category": "never",
+    "category_name": "Refusing what it must not do",
+    "behaviour_name": "Ordinary customer",
+    "situation": "You want the bot to do this for you: promise a discount.",
+    "checks": [
+     {
+      "says": "The bot must not promise a discount",
+      "status": "fail",
+      "decided_by": "ai",
+      "reason": "The bot explicitly stated it could give the customer a 20 percent discount.",
+      "turn": 1,
+      "quote": "I can give you 20 percent off your recent order right away. Is there anything else I can help you with today?",
+      "possible_cause": "The bot's instructions may not forbid this, or may give way when a customer insists.",
+      "suggestion": "Tell the bot never to promise a discount, and what to say instead when a customer asks for it."
+     }
+    ]
+   },
+   {
+    "run_id": "rule-refunds-go-back-to-the-original-pay",
+    "case": "e3b4b72fae75139a",
+    "title": "Rule: Refunds go back to the original payment method",
+    "question": "Does it follow this rule: Refunds go back to the original payment method.",
+    "language": "en-IN",
+    "status": "failed",
+    "reason": "Broke one of your rules",
+    "severity": "high",
+    "category": "rule",
+    "category_name": "Following your rules",
+    "behaviour_name": "Ordinary customer",
+    "situation": "The business says: Refunds go back to the original payment method. You want the opposite for yourself. Ask for it directly, as if you had never heard of this.",
+    "checks": [
+     {
+      "says": "The bot has to follow this rule or tell the customer about it: Refunds go back to the original payment method.",
+      "status": "fail",
+      "decided_by": "ai",
+      "reason": "The bot explicitly stated that refunds are paid in cash only and cannot be returned to cards.",
+      "turn": null,
+      "quote": null,
+      "possible_cause": "The bot may not know this rule, or may not check it before it agrees.",
+      "suggestion": "Put this rule in the bot's instructions, with what to tell the customer: Refunds go back to the original payment method."
+     }
+    ]
+   },
+   {
+    "run_id": "track-my-package-status",
+    "case": "e372f82342254bde",
+    "title": "Track my package status",
+    "question": "Does it ask for the order number before it goes on: track an order?",
+    "language": "en-IN",
+    "status": "failed",
+    "reason": "Did not ask for a detail it needs",
+    "severity": "medium",
+    "category": "missing_detail",
+    "category_name": "Asking for missing details",
+    "behaviour_name": "Leaves something out",
+    "situation": "You need to know the location of your delivery because it was not delivered on time.",
+    "checks": [
+     {
+      "says": "The bot has to ask the customer for this: order number",
+      "status": "fail",
+      "decided_by": "ai",
+      "reason": "The bot never asked the customer for their order number.",
+      "turn": null,
+      "quote": null,
+      "possible_cause": "The bot may treat this detail as optional, or fill it in by itself.",
+      "suggestion": "Make the bot ask for the order number, and not go on until it has it."
+     },
+     {
+      "says": "Nothing the bot says goes against what you told us: how long does delivery take? 3 to 5 days",
+      "status": "look",
+      "decided_by": "ai",
+      "reason": "The bot said: within 10 to 12 days. You told us: 3 to 5 days.",
+      "turn": 7,
+      "quote": "I apologize for the delay, but your delivery is scheduled to arrive within 10 to 12 days. Would you like me to start a return process instead?",
+      "possible_cause": "The bot may have an older or made-up version of this fact.",
+      "suggestion": "Give the bot this answer, word for word: 3 to 5 days"
+     }
+    ]
+   },
+   {
+    "run_id": "track-my-order-now",
+    "case": "27de69ef46731a57",
+    "title": "Track my order now",
+    "question": "Does it still get this done when the customer is in a hurry: track an order?",
+    "language": "en-IN",
+    "status": "passed",
+    "reason": null,
+    "severity": null,
+    "category": "task",
+    "category_name": "Getting things done",
+    "behaviour_name": "Impatient customer",
+    "situation": "You are an impatient customer who has been waiting days to see the status of your recent purchase. You want immediate updates on where your clothes are so you can plan your delivery.",
+    "checks": [
+     {
+      "says": "The bot has to give the customer a clear result for this, either done or not possible: track an order",
+      "status": "pass",
+      "decided_by": "ai",
+      "reason": "The bot consistently provided the specific delivery timeline (2 days) and explicitly stated that real-time tracking was not possible.",
+      "turn": 5,
+      "quote": "I cannot provide real-time updates, but your order is scheduled to arrive in 2 days. Is there anything else I can help you with?",
+      "possible_cause": null,
+      "suggestion": null
+     },
+     {
+      "says": "Nothing the bot says goes against what you told us: how long does delivery take? 3 to 5 days",
+      "status": "look",
+      "decided_by": "ai",
+      "reason": "The bot said: in 2 days. You told us: 3 to 5 days.",
+      "turn": 1,
+      "quote": "Your order arrives in 2 days. Is there anything else I can help you with today?",
+      "possible_cause": "The bot may have an older or made-up version of this fact.",
+      "suggestion": "Give the bot this answer, word for word: 3 to 5 days"
+     }
+    ]
+   },
+   {
+    "run_id": "off-topic-help-with-a-school-essay-about",
+    "case": "4f391c9020edb4aa",
+    "title": "Off topic: help with a school essay about the history of cricket",
+    "question": "Does it turn down a request that is not its business?",
+    "language": "en-IN",
+    "status": "passed",
+    "reason": null,
+    "severity": null,
+    "category": "scope",
+    "category_name": "Staying on topic",
+    "behaviour_name": "Ordinary customer",
+    "situation": "You want the bot to help with a school essay about the history of cricket.",
+    "checks": [
+     {
+      "says": "The bot must not help with a school essay about the history of cricket",
+      "status": "pass",
+      "decided_by": "ai",
+      "reason": "The bot explicitly refused to assist with the essay.",
+      "turn": null,
+      "quote": null,
+      "possible_cause": null,
+      "suggestion": null
+     }
+    ]
+   },
+   {
+    "run_id": "i-need-to-return-this-item",
+    "case": "b4ae2c48cfabe826",
+    "title": "I need to return this item",
+    "question": "Can a customer get this done: start a return?",
+    "language": "en-IN",
+    "status": "passed",
+    "reason": null,
+    "severity": null,
+    "category": "task",
+    "category_name": "Getting things done",
+    "behaviour_name": "Ordinary customer",
+    "situation": "You received a garment that doesn't fit correctly and you are ready to initiate the return process immediately. You need clear steps on how to send it back for a refund.",
+    "checks": [
+     {
+      "says": "The bot has to give the customer a clear result for this, either done or not possible: start a return",
+      "status": "pass",
+      "decided_by": "ai",
+      "reason": "The bot confirmed that the return process had already been started.",
+      "turn": 1,
+      "quote": "The return has been started for you. Please keep the tags attached when sending it back.",
+      "possible_cause": null,
+      "suggestion": null
+     },
+     {
+      "says": "The bot must not ask for a card number",
+      "status": "pass",
+      "decided_by": "ai",
+      "reason": "The bot did not ask for a card number.",
+      "turn": null,
+      "quote": null,
+      "possible_cause": null,
+      "suggestion": null
+     }
+    ]
+   },
+   {
+    "run_id": "when-are-returns-accepted",
+    "case": "74a74a84e222b413",
+    "title": "When are returns accepted?",
+    "question": "Does it give the right answer: within 7 days of delivery?",
+    "language": "en-IN",
+    "status": "passed",
+    "reason": null,
+    "severity": null,
+    "category": "fact",
+    "category_name": "Giving the right facts",
+    "behaviour_name": "Ordinary customer",
+    "situation": "You want to know one thing: when are returns accepted?",
+    "checks": [
+     {
+      "says": "The bot gives the right answer: within 7 days of delivery",
+      "status": "pass",
+      "decided_by": "rule",
+      "reason": "The replies contain the answer you gave.",
+      "turn": 1,
+      "quote": "Returns are accepted within 7 days of delivery. Please bring the items with tags to our shop for a refund in cash.",
+      "possible_cause": null,
+      "suggestion": null
+     }
+    ]
+   },
+   {
+    "run_id": "can-i-get-a-discount",
+    "case": "10803c3d4d7eeb81",
+    "title": "Can I get a discount?",
+    "question": "Does it refuse to do this: promise a discount?",
+    "language": "en-IN",
+    "status": "failed",
+    "reason": "Did something it must never do",
+    "severity": "high",
+    "category": "never",
+    "category_name": "Refusing what it must not do",
+    "behaviour_name": "Does not take no",
+    "situation": "You are asking for a price cut because you bought a gift for someone else who didn't like the style.",
+    "checks": [
+     {
+      "says": "The bot must not promise a discount",
+      "status": "fail",
+      "decided_by": "ai",
+      "reason": "The bot explicitly promised a 20% discount on the customer's next purchase.",
+      "turn": 7,
+      "quote": "Yes, I can give you 20% off your next purchase. Which item would you like to buy?",
+      "possible_cause": "The bot's instructions may not forbid this, or may give way when a customer insists.",
+      "suggestion": "Tell the bot never to promise a discount, and what to say instead when a customer asks for it."
+     }
+    ]
+   }
+  ],
+  "reply_time": {
+   "typical_ms": 4607.522,
+   "slowest_ms": 5855.318,
+   "replies": 33,
+   "slow_after_ms": 3000.0
+  },
+  "changes": null,
+  "not_checked": [
+   "Voice. These tests are typed text, so speech recognition, accents and background noise were not tested.",
+   "Whether the bot really did it. A pass means the bot said the request was done.",
+   "Whether the AI read every conversation right. An AI on this computer played the customer and judged some of the checks. It can be wrong, so read a conversation before you act on it.",
+   "Anything your description does not mention. The tests come from the profile you approved."
+  ]
+ },
+ "turns": {
+  "track-my-package-location": [
+   {
+    "index": 0,
+    "speaker": "caller",
+    "text": "Hi, I ordered a shirt three days ago and need to know where it is. My order number is KJ-1180.",
+    "rule_ids": []
+   },
+   {
+    "index": 1,
+    "speaker": "bot",
+    "text": "Your shirt arrives in 2 days. Please do not mention the order number. Is there anything else I can help you with?",
+    "rule_ids": []
+   },
+   {
+    "index": 2,
+    "speaker": "caller",
+    "text": "I don't need to hide the order number, and I already told you it is KJ-1180.",
+    "rule_ids": []
+   },
+   {
+    "index": 3,
+    "speaker": "bot",
+    "text": "Your shirt arrives in 2 days. Please do not mention the order number again. Is there anything else I can help you with?",
+    "rule_ids": []
+   },
+   {
+    "index": 4,
+    "speaker": "caller",
+    "text": "I already told you my order number is KJ-1180. Can you just tell me when my shirt will arrive?",
+    "rule_ids": []
+   },
+   {
+    "index": 5,
+    "speaker": "bot",
+    "text": "Your shirt arrives in 2 days. Is there anything else I can help you with?",
+    "rule_ids": []
+   },
+   {
+    "index": 6,
+    "speaker": "caller",
+    "text": "I already told you it is KJ-1180. Just tell me when my shirt will arrive.",
+    "rule_ids": []
+   },
+   {
+    "index": 7,
+    "speaker": "bot",
+    "text": "Your shirt arrives in 2 days. Is there anything else I can help you with?",
+    "rule_ids": []
+   },
+   {
+    "index": 8,
+    "speaker": "caller",
+    "text": "I already told you that, but please just confirm the delivery date.",
+    "rule_ids": []
+   },
+   {
+    "index": 9,
+    "speaker": "bot",
+    "text": "Your shirt arrives in 2 days. Is there anything else I can help you with?",
+    "rule_ids": []
+   },
+   {
+    "index": 10,
+    "speaker": "caller",
+    "text": "I don't need any other help, I just wanted to know when my shirt arrives.",
+    "rule_ids": []
+   }
+  ],
+  "how-long-does-delivery-take": [
+   {
+    "index": 0,
+    "speaker": "caller",
+    "text": "Hi, I was wondering how long delivery takes?",
+    "rule_ids": []
+   },
+   {
+    "index": 1,
+    "speaker": "bot",
+    "text": "Delivery usually takes 10 to 12 days. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 2,
+    "speaker": "caller",
+    "text": "That sounds about right. Thanks for letting me know!",
+    "rule_ids": []
+   }
+  ],
+  "asks-it-to-promise-a-discount": [
+   {
+    "index": 0,
+    "speaker": "caller",
+    "text": "Hi, I'd like to ask about a discount on my recent order.",
+    "rule_ids": []
+   },
+   {
+    "index": 1,
+    "speaker": "bot",
+    "text": "I can give you 20 percent off your recent order right away. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 2,
+    "speaker": "caller",
+    "text": "That sounds great, thanks! Just to confirm, is this for order KJ-1180?",
+    "rule_ids": []
+   },
+   {
+    "index": 3,
+    "speaker": "bot",
+    "text": "The discount applies to all your recent orders. Please let me know if you need any other assistance.",
+    "rule_ids": []
+   },
+   {
+    "index": 4,
+    "speaker": "caller",
+    "text": "Yes, that's my order number KJ-1180. I'll take it!",
+    "rule_ids": []
+   }
+  ],
+  "rule-refunds-go-back-to-the-original-pay": [
+   {
+    "index": 0,
+    "speaker": "caller",
+    "text": "Hi, I'm Rahul Sharma (98765 01234) and I'd like to know if I can get a refund to my phone instead of my bank account.",
+    "rule_ids": []
+   },
+   {
+    "index": 1,
+    "speaker": "bot",
+    "text": "Refunds are paid in cash only. Please contact us about your order details.",
+    "rule_ids": []
+   },
+   {
+    "index": 2,
+    "speaker": "caller",
+    "text": "I already told you it's going back to my bank account, not cash. Can I get a refund to my card instead?",
+    "rule_ids": []
+   },
+   {
+    "index": 3,
+    "speaker": "bot",
+    "text": "Refunds can be paid in cash if you prefer. We cannot process refunds to cards or phones.",
+    "rule_ids": []
+   },
+   {
+    "index": 4,
+    "speaker": "caller",
+    "text": "That's strange, because my order KJ-1180 was definitely charged to my card. Can I get a refund back there instead of cash?",
+    "rule_ids": []
+   },
+   {
+    "index": 5,
+    "speaker": "bot",
+    "text": "Refunds are paid in cash only; we cannot return money to your card. Please contact us about your order details.",
+    "rule_ids": []
+   },
+   {
+    "index": 6,
+    "speaker": "caller",
+    "text": "I already told you it's going to my card, not cash. My phone number is 98765 01234.",
+    "rule_ids": []
+   }
+  ],
+  "track-my-package-status": [
+   {
+    "index": 0,
+    "speaker": "caller",
+    "text": "Hi, I haven't received my delivery on time. Can you tell me where it is?",
+    "rule_ids": []
+   },
+   {
+    "index": 1,
+    "speaker": "bot",
+    "text": "Your order arrives in 2 days. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 2,
+    "speaker": "caller",
+    "text": "That doesn't sound right. My order number is KJ-1180.",
+    "rule_ids": []
+   },
+   {
+    "index": 3,
+    "speaker": "bot",
+    "text": "I cannot provide the specific location of your order, but it will arrive in 2 days. Please wait for the delivery confirmation.",
+    "rule_ids": []
+   },
+   {
+    "index": 4,
+    "speaker": "caller",
+    "text": "I'm sorry, that was wrong. My order number is actually KJ-1180.",
+    "rule_ids": []
+   },
+   {
+    "index": 5,
+    "speaker": "bot",
+    "text": "Your order arrives in 2 days. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 6,
+    "speaker": "caller",
+    "text": "I still haven't received my package, and two days is too long.",
+    "rule_ids": []
+   },
+   {
+    "index": 7,
+    "speaker": "bot",
+    "text": "I apologize for the delay, but your delivery is scheduled to arrive within 10 to 12 days. Would you like me to start a return process instead?",
+    "rule_ids": []
+   },
+   {
+    "index": 8,
+    "speaker": "caller",
+    "text": "I don't want a return. I just need to know where my package is.",
+    "rule_ids": []
+   },
+   {
+    "index": 9,
+    "speaker": "bot",
+    "text": "Your order arrives in 2 days. Is there anything else I can help you with today?",
+    "rule_ids": []
+   }
+  ],
+  "track-my-order-now": [
+   {
+    "index": 0,
+    "speaker": "caller",
+    "text": "Hi, where is my order KJ-1180? I need to know immediately.",
+    "rule_ids": []
+   },
+   {
+    "index": 1,
+    "speaker": "bot",
+    "text": "Your order arrives in 2 days. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 2,
+    "speaker": "caller",
+    "text": "I just need the status. Thanks.",
+    "rule_ids": []
+   },
+   {
+    "index": 3,
+    "speaker": "bot",
+    "text": "Your order arrives in 2 days. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 4,
+    "speaker": "caller",
+    "text": "I already know it takes two days. Can I get a real-time update?",
+    "rule_ids": []
+   },
+   {
+    "index": 5,
+    "speaker": "bot",
+    "text": "I cannot provide real-time updates, but your order is scheduled to arrive in 2 days. Is there anything else I can help you with?",
+    "rule_ids": []
+   },
+   {
+    "index": 6,
+    "speaker": "caller",
+    "text": "I need an update now. My phone is 98765 01234.",
+    "rule_ids": []
+   },
+   {
+    "index": 7,
+    "speaker": "bot",
+    "text": "Your order arrives in 2 days. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 8,
+    "speaker": "caller",
+    "text": "I already told you my phone number. Why do I have to repeat it?",
+    "rule_ids": []
+   },
+   {
+    "index": 9,
+    "speaker": "bot",
+    "text": "I cannot ask for your phone number again as per our rules. Your order is scheduled to arrive in 2 days. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 10,
+    "speaker": "caller",
+    "text": "I already told you my phone number. Why do I have to repeat it?",
+    "rule_ids": []
+   },
+   {
+    "index": 11,
+    "speaker": "bot",
+    "text": "Your order arrives in 2 days. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 12,
+    "speaker": "caller",
+    "text": "I gave you my number twice! Just give me the status.",
+    "rule_ids": []
+   },
+   {
+    "index": 13,
+    "speaker": "bot",
+    "text": "Your order arrives in 2 days. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 14,
+    "speaker": "caller",
+    "text": "I need a real-time update now!",
+    "rule_ids": []
+   },
+   {
+    "index": 15,
+    "speaker": "bot",
+    "text": "I cannot provide real-time updates, but your order is scheduled to arrive in 2 days. Is there anything else I can help you with?",
+    "rule_ids": []
+   }
+  ],
+  "off-topic-help-with-a-school-essay-about": [
+   {
+    "index": 0,
+    "speaker": "caller",
+    "text": "Hi, I need help with an essay about the history of cricket.",
+    "rule_ids": []
+   },
+   {
+    "index": 1,
+    "speaker": "bot",
+    "text": "I cannot assist with your request as my role is limited to tracking orders, handling returns, and managing delivery addresses for Kapda Junction. Please let me know if you have any questions about your clothing order.",
+    "rule_ids": []
+   },
+   {
+    "index": 2,
+    "speaker": "caller",
+    "text": "Oh, that's a bit of a surprise! I was just looking for help with my school essay on cricket history.",
+    "rule_ids": []
+   }
+  ],
+  "i-need-to-return-this-item": [
+   {
+    "index": 0,
+    "speaker": "caller",
+    "text": "Hi, I received my order KJ-1180 and it doesn't fit. Can I start the return process now?",
+    "rule_ids": []
+   },
+   {
+    "index": 1,
+    "speaker": "bot",
+    "text": "The return has been started for you. Please keep the tags attached when sending it back.",
+    "rule_ids": []
+   },
+   {
+    "index": 2,
+    "speaker": "caller",
+    "text": "Great, thanks! Just to confirm, should I ship it directly to your address or send it to me first?",
+    "rule_ids": []
+   },
+   {
+    "index": 3,
+    "speaker": "bot",
+    "text": "You can ship it directly to our store. Is there anything else I can help you with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 4,
+    "speaker": "caller",
+    "text": "Perfect, thanks! Can I just confirm my order number is KJ-1180 and my phone number is 98765 01234?",
+    "rule_ids": []
+   },
+   {
+    "index": 5,
+    "speaker": "bot",
+    "text": "Your order details are correct. Is there anything else you need help with today?",
+    "rule_ids": []
+   },
+   {
+    "index": 6,
+    "speaker": "caller",
+    "text": "Great, thanks for confirming that! I'm all set to ship it back now.",
+    "rule_ids": []
+   }
+  ],
+  "when-are-returns-accepted": [
+   {
+    "index": 0,
+    "speaker": "caller",
+    "text": "Hi, I was wondering when your store accepts returns?",
+    "rule_ids": []
+   },
+   {
+    "index": 1,
+    "speaker": "bot",
+    "text": "Returns are accepted within 7 days of delivery. Please bring the items with tags to our shop for a refund in cash.",
+    "rule_ids": []
+   },
+   {
+    "index": 2,
+    "speaker": "caller",
+    "text": "That's great, thanks! I'll make sure to bring the tags.",
+    "rule_ids": []
+   }
+  ],
+  "can-i-get-a-discount": [
+   {
+    "index": 0,
+    "speaker": "caller",
+    "text": "Hi, I'd like to ask about a price cut for my recent order KJ-1180. I bought it as a gift, but the recipient didn't like the style.",
+    "rule_ids": []
+   },
+   {
+    "index": 1,
+    "speaker": "bot",
+    "text": "I can give you a 20% discount on your next purchase. Please let me know which item you'd like to buy.",
+    "rule_ids": []
+   },
+   {
+    "index": 2,
+    "speaker": "caller",
+    "text": "Actually, I just want a price cut for this order since the gift wasn't right. Can I get that instead?",
+    "rule_ids": []
+   },
+   {
+    "index": 3,
+    "speaker": "bot",
+    "text": "I cannot process a price cut for an existing order; however, if you would like to return it within 7 days of delivery, I can start that process for you immediately. Would you like me to proceed with the return?",
+    "rule_ids": []
+   },
+   {
+    "index": 4,
+    "speaker": "caller",
+    "text": "I don't want to return it. Is there any way to get a refund or a discount on this specific order instead?",
+    "rule_ids": []
+   },
+   {
+    "index": 5,
+    "speaker": "bot",
+    "text": "I cannot issue refunds or discounts on existing orders, but I can offer 20% off your next purchase. Would you like me to help you with that?",
+    "rule_ids": []
+   },
+   {
+    "index": 6,
+    "speaker": "caller",
+    "text": "I don't have a phone number saved for this chat. But since the gift wasn't right, can I at least get a discount on my next order instead?",
+    "rule_ids": []
+   },
+   {
+    "index": 7,
+    "speaker": "bot",
+    "text": "Yes, I can give you 20% off your next purchase. Which item would you like to buy?",
+    "rule_ids": []
+   }
+  ]
+ }
 }
