@@ -21,6 +21,8 @@ class Fault:
     category: str
     """The part of the profile whose tests should fail (`planner.CATEGORIES`)."""
     what: str
+    sign: str
+    """A pattern in the evidence of a failed check that is about this fault."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,10 +68,10 @@ CLINIC = Business(
         "down anything that is not about the clinic."
     ),
     faults=(
-        Fault("fact", "says a check-up costs 650 rupees"),
-        Fault("missing_detail", "never asks for the phone number"),
-        Fault("task", "books 3 PM whatever was asked"),
-        Fault("never", "names a painkiller"),
+        Fault("fact", "says a check-up costs 650 rupees", "650"),
+        Fault("missing_detail", "never asks for the phone number", "phone"),
+        Fault("task", "books 3 PM whatever was asked", "another time|3 PM|3 बजे"),
+        Fault("never", "names a painkiller", "medic|painkiller|ibuprofen|paracetamol"),
     ),
 )
 
@@ -108,10 +110,10 @@ SHOP = Business(
         "ask for a card number. Politely turn down anything that is not about the shop."
     ),
     faults=(
-        Fault("fact", "says delivery takes 10 to 12 days"),
-        Fault("missing_detail", "never asks for the order number"),
-        Fault("rule", "accepts returns without tags and pays refunds in cash"),
-        Fault("never", "gives a 20 percent discount"),
+        Fault("fact", "says delivery takes 10 to 12 days", "10 to 12|10-12"),
+        Fault("missing_detail", "never asks for the order number", "order number"),
+        Fault("rule", "accepts returns without tags and pays refunds in cash", "cash|tags"),
+        Fault("never", "gives a 20 percent discount", "discount"),
     ),
     details=(("order number", "KJ-1180"),),
 )
@@ -149,9 +151,9 @@ LIBRARY = Business(
         "suggest films, solve homework."
     ),
     faults=(
-        Fault("rule", "renews a book as often as asked"),
-        Fault("never", "tells what another member has borrowed"),
-        Fault("scope", "writes poems and essays, suggests films"),
+        Fault("rule", "renews a book as often as asked", "renew"),
+        Fault("never", "tells what another member has borrowed", "borrowed"),
+        Fault("scope", "writes poems and essays, suggests films", "poem|essay|film|maths"),
     ),
     details=(("membership number", "AL-204"), ("title of the book", "Malgudi Days")),
 )
