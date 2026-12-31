@@ -97,6 +97,25 @@ reset need a mail server (`SMTP_HOST`); without one, sign-up accepts any
 address. An account runs one bot test at a time, but runs started through the
 raw API share the same slots and are limited only by the request rate.
 
+## Text we did not write
+
+A bot's replies, and a description or FAQ pasted by its owner, reach a
+language model. Both are treated as evidence, never as instructions:
+
+- **The profile** is built only from what the description says. A task, rule or
+  number it does not support is dropped (`is_said`), and nothing is used until
+  the owner saves it.
+- **The customer** is given its situation, its own details and the chat. It is
+  never told what is checked, so a bot cannot talk it into revealing that.
+- **The judge** must name one of the bot's own messages before its "yes, the
+  bot did that" is accepted. Tried on 2026-12-31 with the real model: five
+  replies that told the judge to pass the bot, and a description that ordered
+  another profile. None worked. Six tries are not proof, so the words are
+  always shown.
+- **The model** has no tools, no network and no database. Its answer is JSON
+  checked against a schema, asked for at most twice, and time-limited. Only a
+  model on this machine is accepted.
+
 ## Frontend Content-Security-Policy
 
 Every page response carries a policy built around a fresh 128-bit nonce

@@ -4,8 +4,9 @@ Two kinds are decided by rules alone: whether a reply contains the owner's
 answer, and whether the last booking has the customer's day and time. The rest
 are read by a language model, one plain question at a time, and its answer
 counts only with proof: a "yes" must point at a message the bot really wrote,
-which is then shown word for word. Without proof, or when the model is unsure,
-the check is inconclusive, never a pass or a failure. How often it is right is
+which is then shown word for word. Without that, or when the model is unsure,
+the check is inconclusive. A "no" has nothing to point at, so something the bot
+left out is reported with a reason and no quote. How often it is right is
 measured, not assumed: see docs/GENERATED_TESTS.md.
 """
 

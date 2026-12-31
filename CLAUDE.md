@@ -30,7 +30,7 @@ work. Current progress and the next task are in
 | 10 | Recording & transcription | ✅ Complete (local filesystem storage; recordings assembled from turn audio, not captured live) |
 | 11 | Evaluation & judge engine | ✅ Complete (deterministic; LLM judge only as an opinion from a local model, not validated against human labels) |
 | 12 | Reporting & analytics backend | ✅ Complete (comparison, regression, aggregates, export; signed artefact URLs moved to Phase 10; no PDF) |
-| 13 | Frontend dashboard | ✅ Complete (rebuilt 2026-12-24 as 8 pages around "Test my bot"; the earlier workspace, authoring and analytics screens were removed and remain in the API) |
+| 13 | Frontend dashboard | ✅ Complete (rebuilt 2026-12-24 around "Test my bot"; the earlier workspace, authoring and analytics screens were removed and remain in the API) |
 | 14 | CI/CD & safety | ✅ Complete (auth, tenancy, rate limits, headers, dependency and secret scanning, regression gate; no nightly run) |
 | 15 | Production readiness & competition demo | 🟡 Partial — production images, compose, startup refusals, backup/restore (rehearsed locally), a priced plan, and a zero-cost local stack verified end to end; not publicly deployed, no week unattended |
 
@@ -151,8 +151,11 @@ caller/llm/clients/
                one LLM client per vendor - the ONLY place its wire format
                may appear. Sarvam, offline-tested only, and Ollama, which
                is local, free and used for AI opinions
+generation/    tests written for one bot: description to profile, profile to
+               tests, the wording
 evaluation/    the evaluation engine (Phase 11): normalisation, error
-               rates, the metric registry. Deterministic; calls nothing
+               rates, the metric registry. Deterministic; calls nothing,
+               except `checks.py`, which asks the local model
 voice_service/ (beside app/) speaking and listening as a separate local program;
                the `local` providers are its only clients in app/
 telephony/     telephony (Phase 8): E.164 numbers, guardrails, the
@@ -394,7 +397,15 @@ conversation.
 
 ### Bot tests ("Test my bot")
 
-The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Nine rules:
+The plan and what comes next: `docs/ONE_CLICK_TEST_PLAN.md`. Ten rules:
+
+**A written test's answer key never comes from the AI** (`docs/GENERATED_TESTS.md`).
+`generation/planner.py` picks what to test and what is right from the profile
+the owner saved; the AI only words the situation. `evaluation/checks.py` then
+judges by rules first, and an AI failure needs a reply of the bot as proof.
+Never tune on a `held_out` set in `benchmarks/checks/`; a changed prompt raises
+`PROMPT_VERSION` and is measured again. A `look` result never decides anything:
+its measured precision was 0.67.
 
 **A test is ordinary runs.** `pipeline/bot_test_runner.py` drives the same run
 engine and evaluator as any other run; do not add a second scoring path.
@@ -414,7 +425,8 @@ clock times, so a wrong booking could have passed. Do not change a listener or
 add a language without repeating the measurement in `docs/VOICE.md`. Keep Piper
 (GPL) and the `rohan` voice (no redistribution) out of the repository and images.
 
-**An AI opinion is never a result.** `opinion_service` stores it beside the
+**An AI opinion is never a result.** (The checks of a written test are; an
+"Ask the AI" opinion is not.) `opinion_service` stores it beside the
 run, not in its evaluations, and nothing may count it, colour it as pass or
 fail, or drop the words that say it is unproven. The model must stay on this
 machine: `problem_with` in `clients/ollama.py` is what makes it free.
@@ -525,7 +537,7 @@ The generated OpenAPI document is the authority, and `scripts/api_surface.py`
 is the single place the documented figures come from:
 
 ```bash
-python scripts/api_surface.py          # 80 paths, 101 operations
+python scripts/api_surface.py          # 86 paths, 111 operations
 python scripts/api_surface.py --json   # machine-readable
 ```
 
@@ -579,7 +591,7 @@ below Python's recursion limit.
 ## Testing
 
 ```bash
-pytest                                  # 3498 collected; 3457 pass, 41 live ones skipped (Windows also skips 1 symlink test)
+pytest                                  # 3553 collected; 3512 pass, 41 live ones skipped (Windows also skips 1 symlink test)
 pytest backend/tests/test_database.py   # one module
 ruff check . && ruff format --check .   # from the repository root
 npm --prefix frontend test              # frontend unit tests (node --test)
@@ -632,12 +644,12 @@ npm --prefix frontend run test:components  # component tests (vitest, jsdom)
 
 ## Git
 
-- **`main` only.** Work is committed directly on `main`; do not create
-  feature branches. There is no `develop` branch - it was removed once
-  Phases 1 and 2 were integrated, and its history is preserved in `main`.
+- **A larger change gets a `feature/<name>` branch** (owner, 2026-12-31) and is
+  merged into `main` only with the owner's approval. CI runs on both. There is
+  no `develop` branch.
 - **Commit each independently completed and tested unit, then push it.**
   A unit is one coherent piece of engineering whose tests pass. Push it to
-  `origin/main` when it is done; do not hold finished work until the end
+  its branch when it is done; do not hold finished work until the end
   of a phase. This is a standing approval from the owner and replaces the
   earlier push-only-on-approval rule.
 - **Never push unverified or failing work.** Before a push the relevant
@@ -645,7 +657,7 @@ npm --prefix frontend run test:components  # component tests (vitest, jsdom)
   not the same as passing in a clean checkout: the first CI run failed on
   generated files that existed only on the development machine.
 - **After every push, verify.** Confirm `git rev-parse HEAD` equals
-  `git rev-parse origin/main`, then check the GitHub Actions run for that
+  the remote branch, then check the GitHub Actions run for that
   commit. Do not report CI as passing until it has finished and passed; a
   red run is reported and fixed before more work is stacked on it.
 - **Never create a commit to inflate activity.** No splitting one change
@@ -690,6 +702,7 @@ npm --prefix frontend run test:components  # component tests (vitest, jsdom)
 | `docs/SECURITY.md` | a security control, known gap or incident changes |
 | `docs/BOT_PROTOCOL.md` | the bot protocol changes |
 | `docs/VOICE.md` | the speech tools, their setup, languages or measured accuracy change |
+| `docs/GENERATED_TESTS.md` | how written tests are planned, worded or judged changes, or their accuracy is measured again |
 | `docs/ONE_CLICK_TEST_PLAN.md` | a step of the bot-test plan is built or changed |
 | `docs/FRONTEND.md` | a route, design token, primitive or API-client rule changes |
 | `backend/tests/fixtures/audio/README.md` | an audio fixture is added or changed |

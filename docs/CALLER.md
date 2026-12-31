@@ -30,6 +30,20 @@ happened: it is `true` only once a model has produced one of its turns. With
 the default caller, and with Sarvam selected while live calls are off, it is
 `false`.
 
+A third strategy plays the customer in [tests written for one
+bot](GENERATED_TESTS.md): a free model on this computer, in
+`app/caller/llm/customer.py`. It is used only for a scenario that has
+`checks`. The rules still guard it:
+
+- It gets its situation, its own details, its manner and the chat. Never what is
+  checked.
+- Each line is validated like any other: no invented identifier, no leaked
+  instruction, a legal next state. An unusable line is asked for again, a
+  limited number of times. There is no substitute: if it still fails, the
+  conversation is not judged.
+- It ends when it got its answer, when it was refused, or when it gives up. The
+  scenario's turn limit always applies. Ending decides nothing about the result.
+
 ### Why there is no Evon adapter
 
 A feasibility gate ran before any implementation and did not pass:

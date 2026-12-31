@@ -1,7 +1,7 @@
 # Running BhashaBench locally on Windows
 
 The whole application on your own machine, at zero cost: no server, no
-domain, no API credits, no credentials. Five containers on a private Docker
+domain, no API credits, no credentials. Seven containers on a private Docker
 network:
 
 | Service | What it is | Reachable at |
@@ -13,6 +13,7 @@ network:
 | `migrate` | applies database migrations, then exits | — |
 | `reference-bot` | the repository's test bot (text and voice protocols) | not published |
 | `clinic-bot` | a demo clinic website with an AI chatbot | <http://localhost:8095> |
+| `practice-bots` | three small AI chatbots, each with a twin broken on purpose | <http://localhost:8097> |
 
 Everything is bound to `127.0.0.1`, so other machines on your network
 cannot reach it.
@@ -130,13 +131,27 @@ nobody decided in advance what it gets wrong. Chat with it, then connect it:
 
 A test takes several minutes, because the model runs on your computer.
 
+**Tests written for one bot (free).** Needs Ollama too. Connect a practice bot:
+
+| Field | Value |
+|-------|-------|
+| How does your bot take messages? | In its own format |
+| Link | `http://practice-bots:8097/clinic-faulty/chat` |
+| How does your bot take its API key? | It has no key |
+| A message your bot accepts | `{"message": "Hello", "chat_id": "1"}` |
+| A reply your bot sends back | `{"answer": "Hi", "chat_id": "1"}` |
+
+The names are `clinic`, `shop` and `library`, each also with `-faulty`. What
+each one gets wrong is in `backend/practice_bots/businesses.py`. How the tests
+are made: [GENERATED_TESTS.md](GENERATED_TESTS.md).
+
 **AI opinions (optional, free).** With [Ollama](https://ollama.com) running on
 the same computer and a model installed (`ollama pull qwen3.5:4b`, about 3.3 GB),
 a finished conversation has an **Ask the AI** button. It takes one to several
 minutes on a laptop. Another installed model: set `OPINION_MODEL` before
 starting the stack. To hide it: `OPINION_OLLAMA_URL=""`.
 
-**Voice bots (optional, free, English).** Needs a one-time setup:
+**Voice bots (optional, free, English and Hindi).** Needs a one-time setup:
 [VOICE.md](VOICE.md).
 
 Scenario authoring, analytics and comparison have no screen; use

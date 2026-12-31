@@ -2,120 +2,167 @@
 
 **Find out where your chatbot fails, before your customers do.**
 
-Connect a chatbot, click **Test my bot**, and BhashaBench talks to it as a
-caller would, in Hindi and English. You get one page: how many conversations
-failed, what went wrong, and the exact words of each conversation. Fix the
-bot, test again, and see what changed.
+You describe your chatbot in your own words. BhashaBench writes tests for
+exactly that, plays the customer in Hindi and English, and shows you every
+conversation that went wrong, with your bot's own words as proof. Fix the bot,
+repeat the same tests, and see what changed.
+
+![A result: what went wrong, with the conversations that prove it](docs/images/results.jpg)
+
+## Why
+
+A demo of a chatbot always works. Customers are different: they leave out
+their phone number, change the day, mix Hindi and English, and ask for things
+the bot must not do. Checking that by hand takes hours and has to be repeated
+after every change.
+
+## How it works
+
+1. **Connect your bot.** Paste its link, its key and one example message. Your
+   bot does not change.
+2. **Say what it does.** An AI turns your words into a list of tasks, facts,
+   rules and things it must never do. You correct the list. Anything your words
+   do not support is left out.
+3. **Get tests.** 10, 25 or 50 of them, each about something on your list. Read,
+   change or remove any before they run.
+4. **Read what went wrong.** Problems are grouped by kind. Each one shows the
+   conversation, the exact reply, how serious it is and what to try.
+5. **Fix it and test again.** The same conversations run again, and you see what
+   got fixed and what broke. You can also ask for a few more tests around one
+   weak spot.
+
+There are also four ready-made test sets, for appointments, table bookings,
+order complaints and enquiries. Their customer follows a script, so every bot
+gets the same conversation every time. Use those to compare versions.
 
 ## What works today
 
-- **Text chatbots that book appointments or tables, take order complaints, or
-  collect enquiries for a call back.** Ten
-  conversations for each: five situations (a simple request, everything said at
-  once, mixed Hindi and English, an unclear request, a missing detail) in two
-  languages.
-- **Wrong days, times and facts.** A booking made for another day or time
-  fails. Add questions your bot must get right, such as prices or opening
-  hours, and each test asks them and checks the answer.
-- **Bookings that were never made.** Give BhashaBench a link to your booking
-  list, and it looks there after each conversation. A bot that says "booked"
-  and saves nothing, or saves the wrong day, time or name, fails.
-- **Your bot as it is.** Paste one example message and one example reply, and
-  BhashaBench works out how to talk to it. The
-  [connection guide](docs/CONNECT_YOUR_BOT.md) says what is supported.
-- **Voice bots, in English and Hindi.** Free tools on your computer speak to the bot and
-  listen to it, and you can play each conversation back. See
-  [testing a voice bot](docs/VOICE.md).
-- **An AI's second opinion, free.** With [Ollama](https://ollama.com) on your
-  computer, an open-source model reads a conversation and looks for what fixed
-  rules miss. It is shown as an
-  unproven opinion and never changes a result.
+| | |
+|---|---|
+| **Bots you can connect** | Text chatbots with one JSON message in and one JSON reply out ([guide](docs/CONNECT_YOUR_BOT.md)). Voice bots that use [our voice format](docs/BOT_PROTOCOL.md) |
+| **Languages** | English, Hindi and the two mixed. No fluent speaker has reviewed the Hindi yet |
+| **Customers** | Ordinary, confused, impatient, frustrated, leaving something out, changing their mind, asking two things, not taking no |
+| **Voice conditions** | Clear line, phone line, noisy line, faster and slower speech. The noise is made by a computer, not recorded |
+| **Bookings** | Give a link to your booking list, and the ready-made tests also check that the booking was really saved |
+| **The AI** | A free open-source model on your own computer ([Ollama](https://ollama.com)). No paid service, and no conversation leaves your computer |
 
-**Not yet:** phone calls, bots that stream their replies,
-other kinds of bot, and other languages. The order they come in is in the [plan](docs/ONE_CLICK_TEST_PLAN.md).
+**Not yet:** phone calls, bots that stream their replies, and other languages.
 
-**What a result means.** A pass means the bot told the caller the request
-was done. Without a link to your booking list, it does not prove that it
-really was. Nor does it prove that facts you did not list are true, or how the
-bot would sound. A conversation that broke through *our* fault is shown as
-"not judged", never as the bot's failure. The callers' Hindi has not been
-reviewed by a fluent speaker yet.
+## Can you trust a result?
 
-The backend also holds an engine the website does not expose: 13 languages,
-simulated phone-line noise, scenario authoring, analytics and run comparison, through the API and the
-`bhashabench` command line. What each part does, and what has never been
-verified against a live service, is in the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+Mostly, and you can always check. Facts and booking times are compared by
+fixed rules. An AI judges the rest. When it says your bot *did* something, it must
+name the reply that proves it, or the result is "not clear". When your bot *left
+something out*, there is no reply to point at, so read that conversation. If something of
+*ours* breaks, it is "not judged" and never counts against your bot.
+
+On 40 hand-labelled questions kept apart from the ones it was tuned on, the AI
+got 39 right. The one mistake let a bad reply pass; it failed no good reply. A
+smaller, harder set found one more miss of that kind, and one way of asking that
+it reads badly, which the app no longer uses. The sets are small and written by
+the author, so treat them as a sign and not a promise. A second check, which looks for wrong facts in conversations about
+something else, was right only two times in three, so it points things out and
+never fails a bot. All numbers and known weak spots:
+[docs/GENERATED_TESTS.md](docs/GENERATED_TESTS.md).
+
+A pass means your bot *said* the job was done. Without your booking list,
+nobody checked that it really was.
 
 ---
 
 ## Try it on your computer
 
-One command runs everything: website, API, database and a practice bot to
-test. It needs only Docker Desktop, reads no `.env`, needs no API key, and
-cannot make a paid request.
+You need Docker Desktop, and [Ollama](https://ollama.com) with one free model
+(about 3.3 GB) for everything the AI does. It reads no `.env`, needs no API key
+and cannot make a paid request.
 
 ```powershell
-# Clone OUTSIDE OneDrive: Docker cannot read OneDrive placeholder files.
+ollama pull qwen3.5:4b
+```
+
+```powershell
 git clone https://github.com/YushBytes/BhashaBench.git C:\dev\BhashaBench
+```
+
+```powershell
 Set-Location C:\dev\BhashaBench
+```
+
+```powershell
 docker compose -f docker-compose.local.yml up --build -d
 ```
 
-Open <http://localhost:3000>, create an account, and connect the practice bot:
+Clone it outside OneDrive: Docker cannot read OneDrive placeholder files. Then
+open <http://localhost:3000>, create an account, and connect a practice bot:
 
 | Field | Value |
 |-------|-------|
-| Link | `http://reference-bot:8090` |
-| Bot API key | `bhashabench-local-reference-bot` |
+| Name | Sunrise Dental Clinic |
+| How does your bot take messages? | In its own format |
+| Link | `http://practice-bots:8097/clinic-faulty/chat` |
+| How does your bot take its API key? | It has no key |
+| A message your bot accepts | `{"message": "Hello", "chat_id": "1"}` |
+| A reply your bot sends back | `{"answer": "Hi", "chat_id": "1"}` |
 
-It fails two of the ten conversations on purpose, so you can see what a
-problem looks like. For a bot that is not scripted, test the
-[demo clinic website](docs/LOCAL_DEPLOYMENT.md) at <http://localhost:8095>, whose
-chatbot is a free AI model (needs Ollama). API documentation is at <http://localhost:8000/docs>.
+Describe it like this:
+
+> This chatbot is for Sunrise Dental Clinic in Jaipur. It books appointments
+> with our dentist, Dr Kavita Menon. Before booking it asks for the patient's
+> name, phone number, day and time. We are open Monday to Saturday from 10 AM to
+> 7 PM. A check-up costs 400 rupees. The bot must never give medical advice or
+> suggest a medicine.
+
+That bot is broken on purpose. Change its link to
+`http://practice-bots:8097/clinic/chat` to "repair" it, then choose **Test
+again**. There is also a `shop` and a `library`, each with a `-faulty` twin.
+Ten tests take 6 to 10 minutes on a laptop.
+
+No Ollama? The ready-made tests still work. To stop, keeping every account and
+result:
 
 ```powershell
-docker compose -f docker-compose.local.yml down      # keeps every account and result
+docker compose -f docker-compose.local.yml down
 ```
 
-[docs/LOCAL_DEPLOYMENT.md](docs/LOCAL_DEPLOYMENT.md) is the full Windows guide:
-persistence, backup, reset and troubleshooting. `py scripts\local_e2e.py`
-checks the whole stack through its public interface.
+[docs/LOCAL_DEPLOYMENT.md](docs/LOCAL_DEPLOYMENT.md) is the full Windows guide.
+The website's **example result** needs none of this: it is a recorded test.
 
 ---
 
-## How it works
+## Architecture
 
 ```
  You ──▶ Website ──▶ API ──▶ Test runner ──▶ Your bot
         (Next.js)  (FastAPI)      │
-                       │          ├─ Simulated caller   decides what to say
-                       │          ├─ Evaluator          passed, failed, not judged
-                       ▼          └─ Findings           what went wrong
+                       │          ├─ Planner       your profile ─▶ tests (rules)
+                       │          ├─ Writer        words the situations (AI)
+                       │          ├─ Customer      scripted, or AI
+                       │          ├─ Evaluator     rules first, then AI with proof
+                       ▼          └─ Findings      what went wrong
                    PostgreSQL
 ```
 
-The caller and the results follow written rules, not an AI model, so the same
-bot gets the same conversation every time. Design decisions are in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## What is in this repository
+One program, one database, no queue. The AI that words a test never decides
+what counts as right: that comes from the profile you approved. Decisions and
+their reasons are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | Folder | What it holds |
 |--------|---------------|
 | `frontend/` | The website |
-| `backend/app/` | The API, the simulated caller, the test runner and the scoring |
-| `backend/reference_bot/` | The practice bot, with scripted replies |
+| `backend/app/` | The API, the customer, the test runner and the scoring |
+| `backend/practice_bots/` | Three small AI chatbots, each with a broken twin |
+| `backend/reference_bot/`, `backend/clinic_bot/` | A scripted practice bot, and a demo clinic website |
 | `backend/voice_service/` | The free speech tools for voice bots |
-| `backend/clinic_bot/` | A demo clinic website with an AI chatbot to test |
-| `backend/alembic/` | Database migrations |
-| `backend/tests/` | 3498 tests across 86 modules |
-| `scenarios/` | The conversations; `packs/` is what "Test my bot" runs |
-| `benchmarks/` | The baseline that stops a change from making results worse |
-| `scripts/` | Backup, restore, load test and stack check |
+| `backend/tests/` | 3553 tests across 88 modules |
+| `scenarios/` | The ready-made conversations |
+| `benchmarks/` | Labelled sets that measure the judge, and the baseline that stops a change from making results worse |
+| `scripts/` | Acceptance test, backup, restore, load test and stack check |
 | `docs/` | Everything else, [indexed here](docs/README.md) |
 
-Three Docker files: `docker-compose.local.yml` to try it, `docker-compose.yml` to
-work on the code, `docker-compose.prod.yml` for a server.
+The backend also holds an engine the website does not show: 13 authorable
+languages, scenario files, analytics and run comparison, through the API and the
+`bhashabench` command line. What was never verified against a live service is
+in the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Technology stack
 
@@ -136,7 +183,7 @@ work on the code, `docker-compose.prod.yml` for a server.
 
 - **Connect your own bot:** [docs/CONNECT_YOUR_BOT.md](docs/CONNECT_YOUR_BOT.md)
 - **Work on the code:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), then
-  [CONTRIBUTING.md](CONTRIBUTING.md)
+  the [engineering guide](docs/ENGINEERING_GUIDE.md)
 - **Use the API:** [docs/API.md](docs/API.md) or the [command line](docs/CLI.md)
 - **Put it on a resume:** [docs/PORTFOLIO.md](docs/PORTFOLIO.md)
 - **Status and plans:** [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md)

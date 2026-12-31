@@ -60,6 +60,20 @@ use the link `ws://reference-bot:8090/v1/voice` and the key
 A test takes about three minutes for each language, because the four
 conversations happen in real time.
 
+### Test on a bad line
+
+On the bot's page, choose how the call sounds:
+
+| Choice | What changes |
+|--------|--------------|
+| Clear line | Nothing |
+| Phone line | Only the sounds a telephone carries |
+| Noisy line | Steady noise over the caller. Made by a computer, not recorded |
+| Faster or slower speech | How fast the caller speaks |
+
+Only what the bot hears changes. Run the clear line first: a conversation that
+passes there and fails on a bad line shows what the line did.
+
 ## How far to trust a result
 
 The scoring is the same as for a text bot, but it works from **what we
@@ -80,6 +94,22 @@ Measured on one laptop, 2026-12-24, with Piper speaking:
 The Hindi model writes "दस बजे", not "10 बजे", and no punctuation. Fixed rules
 turn its words into digits, sentences and questions before anything is scored
 (`backend/voice_service/hindi.py`).
+
+The practice bot on each kind of line, 2026-12-31, 4 conversations each. It
+fails the unclear request on purpose, so 3 of 4 is its best:
+
+| Line | English | Hindi |
+|------|---------|-------|
+| Clear | 3 passed | 3 passed |
+| Phone line | 3 passed | 2 passed |
+| Noisy line | 2 passed | 2 passed |
+| Faster speech | 2 passed | 3 passed |
+| Slower speech | 3 passed | 2 passed |
+
+Four of the five extra failures came when the caller gave a phone number, and
+one when the caller asked for the booking. The same words worked on the clear
+line, so the practice bot most likely misheard them. Each line was tried once, so this shows that the
+choices work, not how much harder each line is.
 
 Other limits:
 

@@ -321,6 +321,18 @@ Later the same day:
 Next in that plan: step 6, a platform adapter, which needs the owner to name a
 platform and have an account on it.
 
+## Round of 2026-12-31 (tests written for one bot)
+
+On branch `feature/tests-from-description`, from `18c5d96`. Not merged: the
+owner reviews it first.
+
+- A description becomes a profile, the profile becomes tests, an AI customer
+  holds the conversations, and the result needs proof
+  ([GENERATED_TESTS.md](GENERATED_TESTS.md)).
+- Failures can be repeated on the same scenarios and looked into with more tests.
+- Voice bots can be tested on a bad line and at other speeds.
+- Practice bots with planted faults, and labelled sets that measure the judge.
+
 ## Next task
 
 **Blocked on the owner.** Choose and pay for a VM and a domain

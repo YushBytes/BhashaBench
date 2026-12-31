@@ -3,6 +3,9 @@
 **Status: steps 1 to 5 are built (2026-12-24), and three more test
 packs from step 8: order complaints, table booking and enquiries. Steps 6 and 7 are not started.**
 
+This is the plan of the ready-made tests. Tests written for one bot from its
+description came later: [GENERATED_TESTS.md](GENERATED_TESTS.md).
+
 ## Goal
 
 A user connects a bot, clicks **Test my bot**, and gets one page of findings.
