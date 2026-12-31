@@ -47,7 +47,7 @@ export function StandardTest({ botId, packs, voice }: { botId: string; packs: Te
         tone="secondary"
         condition={voice ? "clean" : undefined}
         disabled={languages.length === 0}
-        label={`Run ${pack.cases.length} standard conversations${languages.length > 1 ? " in each language" : ""}`}
+        label={`Run ${pack.cases.length} conversations${languages.length > 1 ? " per language" : ""}`}
       />
     </div>
   );
