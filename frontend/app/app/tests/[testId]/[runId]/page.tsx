@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Checks } from "@/components/tests/checks";
+import { DigDeeper } from "@/components/tests/dig-deeper";
 import { Opinion } from "@/components/tests/opinion";
 import { CaseBadge } from "@/components/tests/status";
 import { Transcript } from "@/components/tests/transcript";
@@ -59,6 +61,7 @@ async function Conversation({ params }: { params: Params }) {
         <CaseBadge status={found.status} />
         {found.reason ? <span>{found.reason}</span> : null}
       </p>
+      <Checks found={found} />
 
       {test.voice && (found.status === "passed" || found.status === "failed") ? (
         <div className="mt-6 max-w-prose">
@@ -71,7 +74,11 @@ async function Conversation({ params }: { params: Params }) {
 
       <Transcript turns={turns} language={found.language} />
 
-      {found.status === "passed" || found.status === "failed" ? <Opinion runId={runId} opinion={opinion} mayAsk={mayAsk} /> : null}
+      {mayAsk && test.integration_id && found.category && (found.status === "failed" || found.status === "inconclusive") ? (
+        <DigDeeper testId={test.id} runId={runId} />
+      ) : null}
+
+      {!found.category && (found.status === "passed" || found.status === "failed") ? <Opinion runId={runId} opinion={opinion} mayAsk={mayAsk} /> : null}
 
       {next ? (
         <p className="mt-8 text-[15px]">

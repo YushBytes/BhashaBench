@@ -26,6 +26,11 @@ export function Select({ className, ...rest }: ComponentProps<"select">) {
   return <select className={cx(controlClass, "text-ellipsis", className)} {...rest} />;
 }
 
+/** Prose, not code: the paste-an-example fields use `Textarea`. */
+export function TextBox({ className, ...rest }: ComponentProps<"textarea">) {
+  return <textarea className={cx(controlClass, "h-auto py-2.5 leading-relaxed", className)} {...rest} />;
+}
+
 /** A labelled control. Pass exactly one control as the child. */
 export function Field({
   id,
@@ -65,5 +70,15 @@ export function Field({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** A radio button or a checkbox with its label. */
+export function Choice({ label, ...rest }: ComponentProps<"input"> & { label: string }) {
+  return (
+    <label className="flex min-h-8 cursor-pointer items-center gap-2.5 text-[15px]">
+      <input className="size-[18px] shrink-0" {...rest} />
+      {label}
+    </label>
   );
 }

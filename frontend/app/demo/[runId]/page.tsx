@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Checks } from "@/components/tests/checks";
 import { CaseBadge } from "@/components/tests/status";
 import { Transcript } from "@/components/tests/transcript";
 import { Page, PageSkeleton, linkClass } from "@/components/ui/primitives";
@@ -37,6 +38,7 @@ async function Conversation({ params }: { params: Params }) {
         <CaseBadge status={found.status} />
         {found.reason ? <span>{found.reason}</span> : null}
       </p>
+      <Checks found={found} />
       <Transcript turns={DEMO.turns[runId]} language={found.language} />
       {next ? (
         <p className="mt-8 text-[15px]">

@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const router = { refresh: vi.fn(), replace: vi.fn(), push: vi.fn() };
@@ -11,10 +12,11 @@ vi.mock("@/lib/api/client", async (original) => ({
 }));
 
 import { TestView } from "@/components/tests/test-view";
-import type { BotTest, CaseStatus } from "@/lib/api/types";
+import type { BotTest, CaseStatus, TestCase } from "@/lib/api/types";
 
-function row(id: string, status: CaseStatus) {
-  return { run_id: id, case: id, title: `Case ${id}`, question: "Does it work?", language: "en-IN", status, reason: null };
+function row(id: string, status: CaseStatus, extra: Partial<TestCase> = {}): TestCase {
+  return { run_id: id, case: id, title: `Case ${id}`, question: "Does it work?", language: "en-IN", status, reason: null,
+    severity: null, category: null, category_name: null, behaviour_name: null, situation: null, checks: [], ...extra };
 }
 
 function result(extra: Partial<BotTest> = {}): BotTest {
@@ -34,6 +36,10 @@ function result(extra: Partial<BotTest> = {}): BotTest {
     passed: 1,
     failed: 1,
     unjudged: 1,
+    inconclusive: 0,
+    plan_id: null,
+    retest_of: null,
+    condition: "clean" as const,
     findings: [
       { kind: "misunderstood", severity: "problem", title: "Did not understand the caller", detail: "It asked again.", run_ids: ["b"] },
     ],
@@ -71,7 +77,7 @@ describe("TestView", () => {
   });
 
   it("does not present a stopped test as a full one", () => {
-    const changes = { previous_test_id: "t0", previous_finished_at: null, fixed: [], broken: [] };
+    const changes = { previous_test_id: "t0", previous_finished_at: null, previous_condition: "clean" as const, fixed: [], broken: [], same: 0, passed_before: 0, passed_now: 0, typical_ms_before: null };
     render(<TestView initial={result({ status: "cancelled", passed: 2, failed: 0, findings: [], changes })} mayEdit />);
     expect(screen.getByText("Stopped early. Passed the 2 conversations that finished")).toBeTruthy();
     expect(screen.queryByText(/same results/)).toBeNull();
@@ -92,5 +98,37 @@ describe("TestView", () => {
   it("gives a reader no buttons that would be refused", () => {
     render(<TestView initial={result()} mayEdit={false} />);
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("shows how each part did, the worst first, and counts only what was judged", () => {
+    const written = (id: string, status: CaseStatus, category: string) => row(id, status, { category, category_name: `Part ${category}` });
+    const cases = [written("a", "passed", "x"), written("b", "failed", "y"), written("c", "inconclusive", "y"), written("d", "passed", "y")];
+    render(<TestView initial={result({ pack: "custom", cases, total: 4, passed: 2, failed: 1, unjudged: 0, inconclusive: 1 })} mayEdit />);
+    const parts = screen.getAllByRole("definition").map((d) => d.textContent);
+    expect(parts).toEqual(["1 of 2 passed", "1 of 1 passed"]);
+    expect(screen.getByText(/1 conversation ended without a clear yes or no/)).toBeTruthy();
+  });
+
+  it("repeats exactly the same conversations, or only those that did not pass", async () => {
+    const user = userEvent.setup();
+    api.startTest.mockResolvedValue({ id: "t2" });
+    render(<TestView initial={result({ pack: "custom" })} mayEdit />);
+    await user.click(screen.getByRole("button", { name: "Test only what did not pass" }));
+    expect(api.startTest).toHaveBeenLastCalledWith("b1", { retest_of: "t1", only_not_passed: true });
+    await user.click(screen.getByRole("button", { name: "Test again" }));
+    expect(api.startTest).toHaveBeenLastCalledWith("b1", { retest_of: "t1" });
+  });
+
+  it("offers a voice bot another kind of call, and says which one was compared", async () => {
+    const user = userEvent.setup();
+    api.startTest.mockResolvedValue({ id: "t2" });
+    const changes = { previous_test_id: "t0", previous_finished_at: null, previous_condition: "clean" as const, fixed: [], broken: [], same: 0, passed_before: 0, passed_now: 0, typical_ms_before: null };
+    render(<TestView initial={result({ pack: "custom", voice: true, condition: "noisy_line", changes })} mayEdit />);
+    expect(screen.getByText(/\(clear line\)/)).toBeTruthy();
+    const line = screen.getByRole("combobox", { name: "How the call sounds" });
+    expect((line as HTMLSelectElement).value).toBe("noisy_line");
+    await user.selectOptions(line, "Customer speaks fast");
+    await user.click(screen.getByRole("button", { name: "Test again" }));
+    expect(api.startTest).toHaveBeenLastCalledWith("b1", { retest_of: "t1", condition: "fast_speech" });
   });
 });

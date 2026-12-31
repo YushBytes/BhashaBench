@@ -66,10 +66,32 @@ export interface MessageFormat {
   key_header: string | null;
 }
 
-/** A question every test asks, and what a right reply contains. */
+/** A question the bot must get right, and what a right reply contains. */
 export interface BotFact {
   question: string;
   answer: string;
+}
+
+/** What a bot is for, as its owner approved it (backend/app/schemas/profile.py). */
+export interface BotProfile {
+  purpose: string;
+  tasks: { name: string; needs: string[] }[];
+  rules: string[];
+  never: string[];
+  /** What a test customer may tell the bot, such as a test order number. */
+  details: { name: string; value: string }[];
+  languages: string[];
+  stays_on_topic: boolean;
+}
+
+/** `off`: this server has no local AI model. The profile is a proposal. */
+export interface ProfileDraft {
+  status: "none" | "off" | "reading" | "done" | "failed";
+  description: string;
+  profile: BotProfile | null;
+  facts: BotFact[];
+  left_out: string[];
+  problem: string | null;
 }
 
 export interface BotIntegration {
@@ -85,6 +107,8 @@ export interface BotIntegration {
   credential_hint: string;
   default_language: string;
   facts: BotFact[];
+  /** `null` until the owner described the bot and approved it. */
+  profile: BotProfile | null;
   bookings_url: string | null;
   /** `null` when the booking list needs no key. */
   bookings_credential_hint: string | null;
@@ -109,7 +133,6 @@ export interface CreateIntegrationBody {
   token: string;
   default_language: string;
   message_format: MessageFormat | null;
-  facts: BotFact[];
   bookings_url?: string;
   bookings_token?: string;
 }
@@ -123,12 +146,78 @@ export interface UpdateIntegrationBody {
   message_format?: MessageFormat | null;
   /** Replaces the whole list; omit to keep it. */
   facts?: BotFact[];
+  profile?: BotProfile;
   /** Empty removes the list and its key; omit to keep it. */
   bookings_url?: string;
   bookings_token?: string;
 }
 
+// -- Tests written for one bot (backend/app/schemas/test_plan.py) ------------
+
+export interface PlannedCheck {
+  kind: "states" | "keeps_booking" | "must" | "must_not";
+  text: string;
+}
+
+export interface PlannedTest {
+  /** Changes when the test does. */
+  key: string;
+  title: string;
+  question: string;
+  category: string;
+  category_name: string;
+  behaviour: string;
+  behaviour_name: string;
+  language: string;
+  situation: string;
+  details: Record<string, string>;
+  checks: (PlannedCheck & { says: string; decided_by: "rule" | "ai" })[];
+  max_turns: number;
+  wording: "ai" | "plain" | "edited";
+}
+
+export interface TestPlanSummary {
+  id: string;
+  integration_id: string;
+  name: string;
+  status: "writing" | "ready" | "failed";
+  /** Why there are no tests, or fewer than were asked for. */
+  problem: string | null;
+  asked_for: number;
+  total: number;
+  created_at: string;
+}
+
+export interface TestPlan extends TestPlanSummary {
+  tests: PlannedTest[];
+  /** Details no test customer can give. */
+  needs_details: string[];
+}
+
+export interface CreatePlanBody {
+  size?: "quick" | "standard" | "deep" | null;
+  count?: number;
+  languages: string[];
+}
+
+export interface PlannedTestUpdate {
+  title?: string;
+  situation?: string;
+  checks?: PlannedCheck[];
+  details?: Record<string, string>;
+}
+
 // -- Bot tests (backend/app/schemas/bot_test.py) -----------------------------
+
+/** A ready-made pack, tests written for the bot, or an earlier test again. */
+/** What a voice bot hears: the line's sound, or how fast the customer speaks. */
+export type CallCondition = "clean" | "phone_line" | "noisy_line" | "fast_speech" | "slow_speech";
+
+export type StartTestBody = (
+  | { pack: string; languages: string[] }
+  | { plan_id: string }
+  | { retest_of: string; only_not_passed?: boolean }
+) & { condition?: CallCondition };
 
 export interface TestPack {
   key: string;
@@ -139,7 +228,7 @@ export interface TestPack {
   cases: { key: string; title: string; question: string }[];
 }
 
-export type CaseStatus = "waiting" | "running" | "passed" | "failed" | "unjudged";
+export type CaseStatus = "waiting" | "running" | "passed" | "failed" | "unjudged" | "inconclusive";
 
 export interface BotTestSummary {
   id: string;
@@ -159,6 +248,11 @@ export interface BotTestSummary {
   failed: number;
   /** Ended for a reason that says nothing about the bot; in neither count. */
   unjudged: number;
+  /** Read, but the replies settle it neither way; in neither count. */
+  inconclusive: number;
+  plan_id: string | null;
+  retest_of: string | null;
+  condition: CallCondition;
 }
 
 export interface Finding {
@@ -169,6 +263,18 @@ export interface Finding {
   run_ids: string[];
 }
 
+export interface CaseCheck {
+  says: string;
+  status: "pass" | "fail" | "unclear" | "look";
+  decided_by: "rule" | "ai";
+  reason: string;
+  turn: number | null;
+  quote: string | null;
+  /** A guess: the bot is only seen from outside. */
+  possible_cause: string | null;
+  suggestion: string | null;
+}
+
 export interface TestCase {
   run_id: string;
   case: string;
@@ -177,6 +283,13 @@ export interface TestCase {
   language: string;
   status: CaseStatus;
   reason: string | null;
+  severity: "high" | "medium" | "low" | null;
+  /** This and the four below: only for a test written for the bot. */
+  category: string | null;
+  category_name: string | null;
+  behaviour_name: string | null;
+  situation: string | null;
+  checks: CaseCheck[];
 }
 
 export interface BotTest extends BotTestSummary {
@@ -189,8 +302,14 @@ export interface BotTest extends BotTestSummary {
   changes: {
     previous_test_id: string;
     previous_finished_at: string | null;
+    previous_condition: CallCondition;
     fixed: string[];
     broken: string[];
+    /** Conversations in both tests, word for word. */
+    same: number;
+    passed_before: number;
+    passed_now: number;
+    typical_ms_before: number | null;
   } | null;
   not_checked: string[];
 }

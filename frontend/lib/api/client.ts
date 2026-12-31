@@ -22,15 +22,22 @@ import type {
   BotTest,
   BotTestSummary,
   CreateIntegrationBody,
+  CreatePlanBody,
   IntegrationCheck,
   LoginResult,
   Me,
   Opinion,
   PasswordChangeResult,
+  PlannedTest,
+  PlannedTestUpdate,
+  ProfileDraft,
   ProjectRead,
   RunTurns,
   SessionUser,
+  StartTestBody,
   TestPack,
+  TestPlan,
+  TestPlanSummary,
   UpdateIntegrationBody,
   WorkspaceRead,
 } from "./types";
@@ -274,12 +281,48 @@ export const api = {
   deleteBot: (id: string, o?: RequestOptions) =>
     request<void>(`/api/v1/bot-integrations/${id}`, { ...o, method: "DELETE" }),
 
+  profileDraft: (botId: string, o?: RequestOptions) =>
+    request<ProfileDraft>(`/api/v1/bot-integrations/${botId}/profile-draft`, o),
+
+  /** Starts it; the proposal comes later through `profileDraft`. */
+  draftProfile: (botId: string, description: string, o?: RequestOptions) =>
+    request<ProfileDraft>(`/api/v1/bot-integrations/${botId}/profile-draft`, { ...o, method: "POST", body: { description } }),
+
+  // -- Tests written for one bot ------------------------------------------
+
+  plans: (botId: string, o?: RequestOptions) => request<TestPlanSummary[]>(`/api/v1/bot-integrations/${botId}/test-plans`, o),
+
+  plan: (id: string, o?: RequestOptions) => request<TestPlan>(`/api/v1/test-plans/${id}`, o),
+
+  /** Starts the writing; the tests come later through `plan`. */
+  createPlan: (botId: string, body: CreatePlanBody, o?: RequestOptions) =>
+    request<TestPlanSummary>(`/api/v1/bot-integrations/${botId}/test-plans`, { ...o, method: "POST", body }),
+
+  followUp: (testId: string, runId: string, o?: RequestOptions) =>
+    request<TestPlanSummary>(`/api/v1/bot-tests/${testId}/follow-ups`, { ...o, method: "POST", body: { run_id: runId } }),
+
+  deletePlan: (id: string, o?: RequestOptions) => request<void>(`/api/v1/test-plans/${id}`, { ...o, method: "DELETE" }),
+
+  updatePlanned: (planId: string, key: string, body: PlannedTestUpdate, o?: RequestOptions) =>
+    request<PlannedTest>(`/api/v1/test-plans/${planId}/tests/${key}`, { ...o, method: "PATCH", body }),
+
+  removePlanned: (planId: string, key: string, o?: RequestOptions) =>
+    request<void>(`/api/v1/test-plans/${planId}/tests/${key}`, { ...o, method: "DELETE" }),
+
+  /** The AI words one situation again, while the person waits. */
+  rewritePlanned: (planId: string, key: string, o?: RequestOptions) =>
+    request<PlannedTest>(`/api/v1/test-plans/${planId}/tests/${key}/rewrite`, {
+      ...o,
+      method: "POST",
+      timeoutMs: o?.timeoutMs ?? 40_000,
+    }),
+
   // -- Tests --------------------------------------------------------------
 
   testPacks: (o?: RequestOptions) => request<TestPack[]>("/api/v1/test-packs", o),
 
   /** Checks the connection first, so it can take as long as the bot does. */
-  startTest: (botId: string, body: { pack: string; languages: string[] }, o?: RequestOptions) =>
+  startTest: (botId: string, body: StartTestBody, o?: RequestOptions) =>
     request<BotTest>(`/api/v1/bot-integrations/${botId}/tests`, {
       ...o,
       method: "POST",

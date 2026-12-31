@@ -7,6 +7,8 @@
  * test starts: a browser cannot know what a name resolves to over there.
  */
 
+import type { BotTestSummary, CallCondition, StartTestBody } from "./api/types";
+
 export const GUIDE_URL = "https://github.com/YushBytes/BhashaBench/blob/main/docs/CONNECT_YOUR_BOT.md";
 
 export const MIN_KEY_CHARS = 16;
@@ -42,4 +44,17 @@ export function keyProblem(key: string, min = MIN_KEY_CHARS): string | null {
   if (key.length < min) return `An API key has at least ${min} characters.`;
   if (key.length > MAX_KEY_CHARS) return `Use at most ${MAX_KEY_CHARS} characters.`;
   return null;
+}
+
+export const CONDITIONS: Record<CallCondition, string> = {
+  clean: "Clear line",
+  phone_line: "Phone-quality line",
+  noisy_line: "Noisy line",
+  fast_speech: "Customer speaks fast",
+  slow_speech: "Customer speaks slowly",
+};
+
+/** Tests written for a bot are repeated exactly; a pack is run as it is now. */
+export function again(test: Pick<BotTestSummary, "id" | "pack" | "languages">): StartTestBody {
+  return test.pack === "custom" ? { retest_of: test.id } : { pack: test.pack, languages: test.languages };
 }

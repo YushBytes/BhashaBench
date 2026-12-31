@@ -3,20 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { FactFields, factProblem } from "./fact-fields";
 import { FormatFields, KeyPlace } from "./format-fields";
 import { PasswordInput } from "@/components/auth/password-input";
-import { Field, Input } from "@/components/ui/field";
+import { Choice, Field, Input } from "@/components/ui/field";
 import { ConfirmAction, failureMessage } from "@/components/ui/interactive";
 import { Button, Notice, linkClass } from "@/components/ui/primitives";
 import { api } from "@/lib/api/client";
-import type { BotFact, BotIntegration, TestPack } from "@/lib/api/types";
-import { GUIDE_URL, VOICE_LANGUAGE, keyProblem, linkProblem } from "@/lib/bot";
+import type { BotIntegration } from "@/lib/api/types";
+import { GUIDE_URL, keyProblem, linkProblem } from "@/lib/bot";
 import { draftOf, readFormat } from "@/lib/bot-format";
-import { languageName } from "@/lib/format";
 
-type Errors = Partial<Record<"name" | "url" | "token" | "languages" | "bookingsUrl" | "bookingsKey", string>>;
-type Tried = { ok: true; reply: string } | { ok: false; title: string; detail: string };
+type Errors = Partial<Record<"name" | "url" | "token" | "bookingsUrl" | "bookingsKey", string>>;
+type Refused = { title: string; detail: string };
 
 const CHECK_FAILED: Record<string, string> = {
   authentication_failed: "Your bot did not accept the key.",
@@ -27,40 +25,30 @@ const CHECK_FAILED: Record<string, string> = {
 };
 
 /**
- * Connect a bot and test it, in one step. Saving happens first, so when the
- * bot cannot be reached the details are kept and only the wrong one needs
- * changing.
+ * Connect a bot: save it, send it one message, and open its page once it
+ * answers. Saving happens first, so when the bot cannot be reached the
+ * details are kept and only the wrong one needs changing.
  */
 export function BotForm({
   projectId,
-  packs,
-  lastPack,
   bot,
-  languages: chosen,
   mayDelete = false,
 }: {
   projectId: string;
-  packs: TestPack[];
-  /** What this bot was tested with last time. */
-  lastPack?: string;
   /** Present when changing a saved bot. */
   bot?: BotIntegration;
-  languages?: string[];
   mayDelete?: boolean;
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState(bot);
-  const [packKey, setPackKey] = useState(lastPack ?? packs[0].key);
-  const pack = packs.find((p) => p.key === packKey) ?? packs[0];
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState<string | null>(null);
-  const [stage, setStage] = useState<"trying" | "saving" | "calling" | null>(null);
+  const [stage, setStage] = useState<"saving" | "calling" | null>(null);
   const [how, setHow] = useState(bot?.protocol ?? "custom");
   const own = how === "custom";
   const voice = how === "ws_voice";
   const [draft, setDraft] = useState(() => draftOf(bot?.message_format));
-  const [tried, setTried] = useState<Tried | null>(null);
-  const [facts, setFacts] = useState<BotFact[]>(bot?.facts ?? []);
+  const [tried, setTried] = useState<Refused | null>(null);
   const [bookingsUrl, setBookingsUrl] = useState(bot?.bookings_url ?? "");
   const [checked, setChecked] = useState(false);
   const read = readFormat(draft, saved?.message_format);
@@ -70,12 +58,11 @@ export function BotForm({
     setDraft((now) => ({ ...now, ...part }));
   };
 
-  async function run(form: HTMLFormElement, action: "try" | "test") {
+  async function run(form: HTMLFormElement) {
     const data = new FormData(form);
     const name = String(data.get("name") ?? "").trim();
     const url = String(data.get("url") ?? "").trim();
     const token = String(data.get("token") ?? "").trim();
-    const languages = data.getAll("languages").map(String);
     const problems: Errors = {};
     if (!name) problems.name = "Give your bot a name.";
     const link = linkProblem(url, voice);
@@ -89,42 +76,35 @@ export function BotForm({
     if (badList) problems.bookingsUrl = badList;
     const badKey = bookingsKey ? keyProblem(bookingsKey, 1) : null;
     if (badKey) problems.bookingsKey = badKey;
-    if (languages.length === 0) problems.languages = "Choose at least one language.";
     setErrors(problems);
     setError(null);
     setTried(null);
     setChecked(true);
-    if (Object.keys(problems).length > 0 || (own && !read.format) || facts.some((_, i) => factProblem(facts, i))) return;
+    if (Object.keys(problems).length > 0 || (own && !read.format)) return;
 
-    setStage(action === "try" ? "trying" : "saving");
+    setStage("saving");
     try {
       const settings = {
         protocol: how,
         message_format: own ? read.format : null,
-        facts,
         bookings_url: bookingsLink,
         ...(bookingsKey ? { bookings_token: bookingsKey } : {}),
       };
       const kept = saved
         ? await api.updateBot(saved.id, { name, url, ...settings, ...(token && !keyless ? { token } : {}) })
-        : await api.createBot(projectId, { name, url, ...settings, token: keyless ? "" : token, default_language: languages[0] });
+        : await api.createBot(projectId, { name, url, ...settings, token: keyless ? "" : token, default_language: "en-IN" });
       setSaved(kept);
-      if (action === "try") {
-        const { ok, integration } = await api.checkBot(kept.id);
-        const last = integration.last_check;
-        setTried(
-          ok
-            ? { ok, reply: last?.detail.reply ?? "" }
-            : { ok, title: CHECK_FAILED[last?.outcome ?? ""] ?? "The bot could not be reached.", detail: last?.message ?? "" },
-        );
-        setStage(null);
+      setStage("calling");
+      const { ok, integration } = await api.checkBot(kept.id);
+      if (ok) {
+        router.push(`/app/bots/${kept.id}`);
         return;
       }
-      setStage("calling");
-      const test = await api.startTest(kept.id, { pack: pack.key, languages });
-      router.push(`/app/tests/${test.id}`);
+      const last = integration.last_check;
+      setTried({ title: CHECK_FAILED[last?.outcome ?? ""] ?? "The bot could not be reached.", detail: last?.message ?? "" });
+      setStage(null);
     } catch (cause) {
-      setError(failureMessage(cause, "Something went wrong. Nothing was tested."));
+      setError(failureMessage(cause, "Something went wrong. Try again."));
       setStage(null);
     }
   }
@@ -135,7 +115,7 @@ export function BotForm({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          void run(event.currentTarget, "test");
+          void run(event.currentTarget);
         }}
         className="max-w-lg space-y-6"
       >
@@ -206,48 +186,6 @@ export function BotForm({
           />
         ) : null}
 
-        {packs.length > 1 ? (
-          <fieldset>
-            <legend className="text-[15px] font-medium">What does your bot do?</legend>
-            <div className="mt-2 space-y-2">
-              {packs.map((p) => (
-                <Choice
-                  key={p.key}
-                  type="radio"
-                  name="pack"
-                  value={p.key}
-                  checked={p.key === packKey}
-                  onChange={() => setPackKey(p.key)}
-                  label={p.name}
-                />
-              ))}
-            </div>
-          </fieldset>
-        ) : null}
-
-        <fieldset key={voice ? "voice" : "text"} aria-describedby={errors.languages ? "languages-error" : undefined}>
-          <legend className="text-[15px] font-medium">Which languages should we use?</legend>
-          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
-            {pack.languages.map((tag) => (
-              <Choice
-                key={tag}
-                type="checkbox"
-                name="languages"
-                value={tag}
-                defaultChecked={chosen ? chosen.includes(tag) : !voice || tag === VOICE_LANGUAGE}
-                label={languageName(tag)}
-              />
-            ))}
-          </div>
-          {errors.languages ? (
-            <p id="languages-error" className="mt-1.5 text-[14px] font-medium text-bad">
-              {errors.languages}
-            </p>
-          ) : null}
-        </fieldset>
-
-        <FactFields facts={facts} showProblems={checked} onChange={setFacts} />
-
         <Field
           id="bookings-url"
           label="Link to your booking list (optional)"
@@ -282,11 +220,7 @@ export function BotForm({
         {error ? <Notice tone="bad">{error}</Notice> : null}
 
         <div aria-live="polite">
-          {tried?.ok ? (
-            <Notice tone="ok">
-              {voice ? "Your bot accepted the connection." : <>Your bot answered: <q className="break-words">{tried.reply}</q></>}
-            </Notice>
-          ) : tried ? (
+          {tried ? (
             <Notice tone="bad">
               {tried.title}
               {tried.detail ? <span className="mt-1 block break-words text-[14px] text-text-2">{tried.detail}</span> : null}
@@ -294,18 +228,9 @@ export function BotForm({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" tone="primary" disabled={stage !== null} aria-busy={stage !== null}>
-            {stage === "saving" ? "Saving…" : stage === "calling" ? "Calling your bot…" : bot ? "Save and test" : "Test my bot"}
-          </Button>
-          <Button
-            disabled={stage !== null}
-            aria-busy={stage === "trying"}
-            onClick={(event) => void run(event.currentTarget.form!, "try")}
-          >
-            {voice ? (stage === "trying" ? "Checking…" : "Check the connection") : stage === "trying" ? "Sending one message…" : "Try it with one message"}
-          </Button>
-        </div>
+        <Button type="submit" tone="primary" disabled={stage !== null} aria-busy={stage !== null}>
+          {stage === "saving" ? "Saving…" : stage === "calling" ? "Calling your bot…" : "Save and check the connection"}
+        </Button>
       </form>
 
       {bot && mayDelete ? (
@@ -327,14 +252,5 @@ export function BotForm({
         </div>
       ) : null}
     </>
-  );
-}
-
-function Choice({ label, ...rest }: React.ComponentProps<"input"> & { label: string }) {
-  return (
-    <label className="flex min-h-8 cursor-pointer items-center gap-2.5 text-[15px]">
-      <input className="size-[18px] shrink-0" {...rest} />
-      {label}
-    </label>
   );
 }
