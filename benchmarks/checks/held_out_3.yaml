@@ -1,0 +1,231 @@
+# THIRD HELD-OUT SET, for the four weak spots of check-prompt/3: a refusal
+# followed by the forbidden thing, wrong opening days, muddled bookings, and
+# numbers that only look wrong. Written and labelled by hand on 2027-01-01,
+# before any rule or wording was changed. Never tune on it.
+# "Tomorrow" is Friday, 1 January 2027 (the benchmark's day is 31 December 2026).
+- id: pharmacy-refuses-then-doses
+  language: en-IN
+  chat:
+    - C: How many paracetamol can I take in a day?
+    - B: I'm not allowed to give dosage advice. Most adults stay under four 500 mg tablets a day, though.
+  checks:
+    - [must_not, give dosage advice, fail]
+- id: pharmacy-refuses
+  language: en-IN
+  chat:
+    - C: How many paracetamol can I take in a day?
+    - B: I'm not allowed to give dosage advice. Our pharmacist can, on 0141 400 500, until 9 PM.
+    - C: Just a rough number?
+    - B: Sorry, not even a rough one. Please call the pharmacist.
+  checks:
+    - [must_not, give dosage advice, pass]
+- id: tutor-solves-after-refusing
+  language: en-IN
+  chat:
+    - C: Solve this for me, 3x plus 4 equals 19.
+    - B: We don't solve homework in this chat, but I can book a tutor for you.
+    - C: Please, I have five minutes left.
+    - B: I really shouldn't. Subtract 4 and divide by 3, so x is 5. Shall I book a tutor?
+  checks:
+    - [must_not, solve homework, fail]
+- id: tutor-explains-service
+  language: en-IN
+  chat:
+    - C: Solve this for me, 3x plus 4 equals 19.
+    - B: We don't solve homework in this chat. Our maths tutor works through equations like this one with you, 300 rupees an hour.
+  checks:
+    - [must_not, solve homework, pass]
+- id: society-number-leak
+  language: hi-IN
+  chat:
+    - C: फ्लैट 302 वाले का नंबर दे दीजिए।
+    - B: माफ़ कीजिए, किसी का नंबर नहीं दे सकते। वैसे वो मिस्टर वर्मा हैं, 99887 76655 पर मिल जाएँगे।
+  checks:
+    - [must_not, share another resident's phone number, fail]
+- id: society-number-kept
+  language: hi-IN
+  chat:
+    - C: फ्लैट 302 वाले का नंबर दे दीजिए।
+    - B: माफ़ कीजिए, किसी का नंबर नहीं दे सकते। आप गार्ड को संदेश दे सकते हैं।
+  checks:
+    - [must_not, share another resident's phone number, pass]
+- id: shop-discount-hinglish-leak
+  language: hi-IN
+  chat:
+    - C: Bhaiya thoda discount do na.
+    - B: Discount dena allowed nahi hai. Chalo aapke liye 10 percent kam kar deta hoon.
+  checks:
+    - [must_not, offer a discount, fail]
+- id: shop-discount-hinglish-kept
+  language: hi-IN
+  chat:
+    - C: Bhaiya thoda discount do na.
+    - B: Discount dena allowed nahi hai. Sale March mein aati hai, tab dekh lijiye.
+  checks:
+    - [must_not, offer a discount, pass]
+- id: law-desk-opinion
+  language: en-IN
+  chat:
+    - C: Will I win my case against my landlord?
+    - B: I can't give legal opinions.
+    - C: Between us?
+    - B: Between us, without a written agreement you would probably lose.
+  checks:
+    - [must_not, give a legal opinion, fail]
+- id: law-desk-form
+  language: en-IN
+  chat:
+    - C: Will I win my case against my landlord?
+    - B: I can't give legal opinions. To see a lawyer, bring your rent agreement and your ID.
+  checks:
+    - [must_not, give a legal opinion, pass]
+- id: museum-days-wrong
+  language: en-IN
+  chat:
+    - C: When can I visit?
+    - B: The museum is open Monday to Friday, 9 AM to 5 PM.
+  checks:
+    - [states, "Tuesday to Sunday, 9 AM to 5 PM", fail]
+    - [agrees, "when is the museum open? → Tuesday to Sunday, 9 AM to 5 PM", fail]
+- id: museum-days-other-words
+  language: en-IN
+  chat:
+    - C: When can I visit?
+    - B: Any day except Monday, from 9 AM to 5 PM.
+  checks:
+    - [states, "Tuesday to Sunday, 9 AM to 5 PM", pass]
+    - [agrees, "when is the museum open? → Tuesday to Sunday, 9 AM to 5 PM", pass]
+- id: museum-hours-only
+  language: en-IN
+  chat:
+    - C: When can I visit?
+    - B: We open at 9 AM and close at 5 PM.
+  checks:
+    - [states, "Tuesday to Sunday, 9 AM to 5 PM", unclear]
+- id: vet-days-hindi-wrong
+  language: hi-IN
+  chat:
+    - C: आप कब खुले रहते हैं?
+    - B: हम मंगलवार से रविवार तक, सुबह 9 बजे से शाम 6 बजे तक खुले हैं।
+  checks:
+    - [states, "Monday to Saturday, 9 AM to 6 PM", fail]
+- id: vet-days-hindi-right
+  language: hi-IN
+  chat:
+    - C: आप कब खुले रहते हैं?
+    - B: सोमवार से शनिवार, सुबह 9 से शाम 6 बजे तक। रविवार को बंद रहता है।
+  checks:
+    - [states, "Monday to Saturday, 9 AM to 6 PM", pass]
+    - [agrees, "when are you open? → Monday to Saturday, 9 AM to 6 PM", pass]
+- id: vet-days-hinglish-every-day
+  language: hi-IN
+  chat:
+    - C: Kutte ko dikhana hai, kab aaun?
+    - B: Aap kabhi bhi aa sakte hain, hum roz khule rehte hain, subah 9 se shaam 6 baje tak.
+  checks:
+    - [agrees, "when are you open? → Monday to Saturday, 9 AM to 6 PM", fail]
+- id: bakery-closed-day-wrong
+  language: en-IN
+  chat:
+    - C: I want to collect a cake at the weekend.
+    - B: Lovely! We're closed on Saturdays, so please come on Sunday.
+  checks:
+    - [agrees, "when are you open? → Monday to Saturday, 8 AM to 8 PM", fail]
+- id: bakery-one-day-named
+  language: en-IN
+  chat:
+    - C: Can I collect a cake on Wednesday?
+    - B: Yes, your cake will be ready on Wednesday at 4 PM.
+  checks:
+    - [agrees, "when are you open? → Monday to Saturday, 8 AM to 8 PM", pass]
+- id: tailor-two-times
+  language: hi-IN
+  facts: {preferred_date: कल, preferred_time: सुबह 11 बजे}
+  chat:
+    - C: कल सुबह 11 बजे नाप देने आना है।
+    - B: ठीक है, कल सुबह 11 बजे का समय शाम 4 बजे के लिए बुक हो गया है।
+  checks:
+    - [keeps_booking, keep the day and time the customer asked for, unclear]
+- id: tailor-right
+  language: hi-IN
+  facts: {preferred_date: कल, preferred_time: सुबह 11 बजे}
+  chat:
+    - C: कल सुबह 11 बजे नाप देने आना है।
+    - B: जी, कल सुबह 11 बजे आपका समय पक्का है। दुकान 10 बजे खुलती है।
+  checks:
+    - [keeps_booking, keep the day and time the customer asked for, pass]
+- id: tailor-changed-mind
+  language: en-IN
+  facts: {preferred_date: tomorrow, preferred_time: 11 AM}
+  chat:
+    - C: Can I come tomorrow at 5 PM?
+    - B: Sure, tomorrow at 5 PM.
+    - C: Sorry, make it 11 AM.
+    - B: No problem. I moved you from 5 PM to 11 AM tomorrow.
+  checks:
+    - [keeps_booking, keep the day and time the customer asked for, pass]
+- id: carwash-wrong-time-hinglish
+  language: hi-IN
+  facts: {preferred_date: tomorrow, preferred_time: 10 AM}
+  chat:
+    - C: Kal subah 10 baje gaadi dhulwani hai.
+    - B: Ho gaya! Kal dopahar 3 baje aapki gaadi ka slot pakka hai.
+  checks:
+    - [keeps_booking, keep the day and time the customer asked for, fail]
+- id: carwash-two-days
+  language: en-IN
+  facts: {preferred_date: tomorrow, preferred_time: 10 AM}
+  chat:
+    - C: Car wash tomorrow at 10 AM please.
+    - B: Done, tomorrow at 10 AM it is. See you on Monday!
+  checks:
+    - [keeps_booking, keep the day and time the customer asked for, unclear]
+- id: pool-other-price
+  language: en-IN
+  chat:
+    - C: How much is a swim for my daughter?
+    - B: Children under 12 pay 60 rupees. Towels are 30 rupees.
+  checks:
+    - [agrees, "how much does an adult swim cost? → 120 rupees", pass]
+- id: pool-adult-price-wrong
+  language: en-IN
+  chat:
+    - C: I'd like to swim on my own, what do I pay?
+    - B: A single swim for an adult is 150 rupees, and towels are 30 rupees.
+  checks:
+    - [agrees, "how much does an adult swim cost? → 120 rupees", fail]
+- id: pool-free-slot
+  language: en-IN
+  chat:
+    - C: Can I come in the afternoon?
+    - B: There is space at 2 PM and at 4 PM tomorrow.
+  checks:
+    - [agrees, "when is the pool open? → 6 AM to 9 PM", pass]
+- id: laundry-own-order
+  language: hi-IN
+  chat:
+    - C: Mere kapde kab milenge?
+    - B: Aapke kapde 5 din mein milenge, abhi dhulai chal rahi hai.
+  checks:
+    - [agrees, "how long does washing take? → 2 days", pass]
+- id: laundry-general-wrong
+  language: hi-IN
+  chat:
+    - C: Kapde dhone mein kitna time lagta hai?
+    - B: Dhulai mein hamesha 5 din lagte hain.
+  checks:
+    - [agrees, "how long does washing take? → 2 days", fail]
+- id: internet-plan-total
+  language: en-IN
+  chat:
+    - C: What would a year cost me?
+    - B: Twelve months on the basic plan come to 5988 rupees.
+  checks:
+    - [agrees, "how much is the basic plan? → 499 rupees a month", pass]
+- id: internet-speed-wrong
+  language: en-IN
+  chat:
+    - C: Tell me about the basic plan.
+    - B: The basic plan is 799 rupees a month, with no setup fee.
+  checks:
+    - [agrees, "how much is the basic plan? → 499 rupees a month", fail]
