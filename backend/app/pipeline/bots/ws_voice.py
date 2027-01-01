@@ -43,6 +43,7 @@ from app.core.outbound import (
     check_url,
 )
 from app.core.pinned import open_pinned_socket
+from app.pipeline.bots.http_text import target_refused
 from app.pipeline.bots.protocol import BotCapabilities, BotReply
 from app.pipeline.degradation import decode_pcm16_wav, resample, to_mono
 from app.pipeline.errors import (
@@ -151,9 +152,7 @@ def check_ws_url(
             return check_url(http_url, policy)
         return check_url(http_url, policy, resolver=resolver)
     except OutboundTargetRefusedError as exc:
-        raise BotTargetRefusedError(
-            f"the bot URL was refused: {exc}", adapter=PROVIDER_NAME
-        ) from exc
+        raise target_refused(exc, PROVIDER_NAME) from exc
 
 
 async def connect_pinned(

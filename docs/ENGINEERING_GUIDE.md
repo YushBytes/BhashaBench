@@ -1,16 +1,16 @@
-# Contributing to BhashaBench
+# Engineering guide
 
-Thanks for working on BhashaBench. This document covers how the repository is
-organised, how to get set up, and what a change needs to satisfy before it
-merges.
+Internal. BhashaBench is proprietary software, all rights reserved, and does
+not take outside contributions. This is how work on it is organised and what a
+change needs before it is pushed.
 
 ---
 
 ## Before you start
 
 What works and what comes next is in the
-[plan](docs/ONE_CLICK_TEST_PLAN.md) and the
-[roadmap](docs/DEVELOPMENT_ROADMAP.md). Keep one change to one concern, so it
+[plan](ONE_CLICK_TEST_PLAN.md) and the
+[roadmap](DEVELOPMENT_ROADMAP.md). Keep one change to one concern, so it
 can be reviewed and verified on its own.
 
 Two rules matter more than anything else here:
@@ -43,7 +43,7 @@ source .venv/bin/activate             # macOS / Linux
 pip install -r backend/requirements.txt -r backend/requirements-dev.txt
 
 # Frontend
-cd frontend && npm install && cd ..
+cd frontend && npm ci && cd ..
 ```
 
 Or run the whole stack in containers:
@@ -56,16 +56,12 @@ docker compose up --build
 
 ## Branching
 
-**`main` is the only branch.** All work is committed directly on `main`;
-feature branches are not used. A `develop` branch existed while Phases 1
-and 2 were being built and was removed once both were integrated; the
-history it carried is preserved in `main`.
-
+- Small, finished units go straight to `main`. Work that spans many commits
+  gets a branch named `feature/...`; CI runs on it, and it is merged only when
+  the owner approves.
 - Start from the latest `main` and keep each commit to one concern.
 - Stage explicit paths. Never `git add .` or `git add -A`: local tooling
   directories sit in the working tree and are excluded only locally.
-- Commit each independently completed and tested unit and push it to
-  `main`; do not hold finished work until the end of a phase.
 - Never force-push and never rewrite pushed history. Undo a change with
   `git revert`.
 
@@ -197,7 +193,7 @@ warning fails the suite. Fix the cause rather than widening the filter.
 
 ### Before committing
 
-- [ ] On `main`, up to date with `origin/main`
+- [ ] On the right branch, up to date with its remote
 - [ ] `pytest` passes, with PostgreSQL running (database tests must not skip)
 - [ ] `ruff check .` and `ruff format --check .` pass
 - [ ] `npm run lint`, `npm run typecheck` and `npm run build` pass
@@ -214,9 +210,9 @@ phase it belongs to. A behaviour change says so explicitly.
 
 ### Pushing
 
-- Push each completed, tested unit to `main`. Never push failing or
+- Push each completed, tested unit. Never push failing or
   unverified work, and never create a commit only to add activity.
-- After a push, confirm local `main` equals `origin/main` and check the
+- After a push, confirm the local branch equals its remote and check the
   GitHub Actions run; CI runs on every push and must be green.
 - Never force-push, and never rewrite history that has been pushed. Fix a
   mistake with a new commit or a `git revert`.
@@ -236,18 +232,13 @@ Update documentation in the same commit as the code:
 | `docs/ARCHITECTURE.md` | A structural decision is made or revised |
 | `docs/DEVELOPMENT_ROADMAP.md` | A phase's scope or status changes |
 | `.env.example` | Any configuration variable is added or renamed |
-| `CONTRIBUTING.md` | The process itself changes |
+| `docs/ENGINEERING_GUIDE.md` | The process itself changes |
 
 Keep the phase-status tables in `CLAUDE.md` and the roadmap in agreement —
 they are the first thing a reader checks to find out what actually works.
 
 ---
 
-## Reporting problems
+## A suspected security problem
 
-Open an issue with the expected behaviour, what actually happened, minimal
-reproduction steps, and your environment (OS, Python and Node versions, and
-whether you ran via Docker). Redact credentials from any log you paste.
-
-For a suspected security issue, do not open a public issue — contact the
-maintainer directly.
+Tell the owner privately. Do not write it in a public issue or commit message.

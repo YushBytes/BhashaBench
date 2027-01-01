@@ -73,7 +73,7 @@ apply to the run:
 
 | Criterion | Applies when | Fails when |
 |-----------|--------------|------------|
-| `task_completion` | always | the run finished with a bot outcome other than `goal_achieved` |
+| `task_completion` | always, except for a scenario with its own `checks` | the run finished with a bot outcome other than `goal_achieved` |
 | `expected_answer` | the scenario is tagged `fact-question` and the task completed | the bot's replies do not contain the answer in `expected_outcomes` |
 | `booking_saved` | the bot's owner gave a booking list and the task completed | no new entry has the caller's name, day and time. `undetermined` when the list could not be read, which makes the verdict undetermined |
 
@@ -92,6 +92,17 @@ apply to the run:
   would pass.
 - `bb-eval-6`: when the task was not completed and we could not hear one of the
   bot's replies, the result is `undetermined`, not `fail`.
+- `bb-eval-7`: a scenario with `checks` is judged by those and nothing else,
+  because its AI customer decides only when to stop talking. Each stored check
+  becomes one criterion. A check nobody could settle makes the verdict
+  undetermined, unless another one failed. A `look` result, a number that may
+  contradict the owner's facts, is left out of the verdict. How often the AI's
+  readings are right: [GENERATED_TESTS.md](GENERATED_TESTS.md).
+- `bb-eval-8`: weekdays in an expected answer are compared as days, so "Tuesday
+  to Sunday" no longer matches "Monday to Saturday". Days left out make the
+  result `undetermined`. In a written test, a booking confirmed for two days or
+  two times in one reply, and a refusal the bot may not have kept, are
+  undetermined as well.
 - **`undetermined`** — the run is unfinished, or ended with `provider_error`,
   `audio_validation_failed`, `external_bot_unavailable`, `abandoned` or
   `cancelled`. Never counted as a failure.

@@ -490,18 +490,19 @@ class Settings(BaseSettings):
         ),
     )
 
-    # -- AI opinion of a conversation ----------------------------------------
+    # -- The AI on this computer (writes tests, plays customers, judges) -----
 
     opinion_ollama_url: str = Field(
         default="",
         description=(
             "Where Ollama runs on this machine, e.g. http://localhost:11434. "
-            "Empty switches AI opinions off. Only this machine is accepted, so "
-            "an opinion never costs anything or sends a conversation away."
+            "Writes and judges tests for one bot, and gives opinions. Empty "
+            "switches all of that off. Only this machine is accepted, so it "
+            "never costs anything or sends a conversation away."
         ),
     )
     opinion_model: str = Field(
-        default="qwen3.5:4b", description="The installed Ollama model that gives the opinion."
+        default="qwen3.5:4b", description="The installed Ollama model used for all of it."
     )
     opinion_timeout_seconds: float = Field(default=300.0, gt=0, le=1800)
 

@@ -56,7 +56,7 @@ class _Tones:
     def __init__(self) -> None:
         self.said: list[str] = []
 
-    def speak(self, text: str, language: str, rate: int) -> bytes:
+    def speak(self, text: str, language: str, rate: int, speed: float = 1) -> bytes:
         if text not in self.said:
             self.said.append(text)
         count = round(rate * FRAME * (5 + self.said.index(text)))
@@ -138,6 +138,57 @@ class TestAVoiceBot:
         assert (report["stt_provider"], report["tts_provider"]) == ("local", "local")
         recording = api_client.get(f"{API}/test-runs/{run}/recording/audio")
         assert recording.content[:4] == b"RIFF"
+
+    def test_can_be_called_on_a_worse_line_and_compared(
+        self,
+        api_client: TestClient,
+        executor: _Executor,  # noqa: F811
+        project: Project,  # noqa: F811
+        tools: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        spoken_at: list[float] = []
+        real = LocalSynthesisProvider.synthesise
+
+        async def listening(self: LocalSynthesisProvider, request: SpeechRequest) -> Any:
+            result = await real(self, request)
+            spoken_at.append(result.speed)
+            return result
+
+        monkeypatch.setattr(LocalSynthesisProvider, "synthesise", listening)
+        config = BotConfig(token=TOKEN, script=load_path(str(SCRIPT)), voice_service_url=tools)
+        with serve(create_app(config)) as url:
+            bot = _voice(api_client, project, url)
+            start = f"{API}/bot-integrations/{bot}/tests"
+            noisy = api_client.post(start, json={"languages": ["en-IN"], "condition": "noisy_line"})
+            first = _finish(api_client, noisy.json()["id"])
+            again = {"retest_of": first["id"], "only_not_passed": True}
+            same_line = _finish(api_client, api_client.post(start, json=again).json()["id"])
+            fast = {**again, "condition": "fast_speech"}
+            spoken_at.clear()
+            other = _finish(api_client, api_client.post(start, json=fast).json()["id"])
+        assert (first["condition"], first["passed"], first["failed"]) == ("noisy_line", 3, 1)
+        run = api_client.get(f"{API}/test-runs/{first['cases'][0]['run_id']}/report").json()["run"]
+        assert run["noise_profile"] == "moderate_background_noise"
+        assert same_line["condition"] == "noisy_line"
+        assert (other["condition"], other["changes"]["previous_condition"]) == (
+            "fast_speech",
+            "noisy_line",
+        )
+        assert set(spoken_at) == {1.3}
+
+    def test_a_text_bot_has_no_line_to_change(
+        self,
+        api_client: TestClient,
+        project: Project,  # noqa: F811
+    ) -> None:
+        bot = _connect(api_client, project, "http://127.0.0.1:9")
+        refused = api_client.post(
+            f"{API}/bot-integrations/{bot}/tests",
+            json={"languages": ["en-IN"], "condition": "noisy_line"},
+        )
+        assert refused.status_code == 422
+        assert "only a voice bot" in refused.json()["error"]["message"]
 
     @pytest.mark.parametrize("tools", [BOTH], indirect=True)
     def test_is_spoken_with_in_hindi_when_the_files_are_there(
@@ -279,6 +330,8 @@ class TestTheAdapters:
     def test_the_speech_server_refuses_what_it_cannot_use(self, tools: str) -> None:
         with httpx2.Client(base_url=tools, trust_env=False) as client:
             assert client.post("/speak", content=b"[]").status_code == 422
+            racing = {"text": "Hi", "language": "en-IN", "speed": 9}
+            assert client.post("/speak", json=racing).status_code == 422
             assert client.post("/speak", json={"text": "", "language": "en-IN"}).status_code == 422
             assert client.post("/listen", content=b"x").status_code == 422
             assert client.post("/other", content=b"x").status_code == 404

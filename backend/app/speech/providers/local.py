@@ -34,6 +34,7 @@ CAPABILITIES = SynthesisCapabilities(
     containers=frozenset({AudioContainer.WAV}),
     encodings=frozenset({AudioEncodingName.LINEAR_PCM}),
     sample_rates=frozenset({8000, 16000, 22050, 24000, 44100, 48000}),
+    speed_range=(0.5, 2.0),
     requires_credentials=False,
     serialises_requests=True,
     notes=(
@@ -67,6 +68,7 @@ class LocalSynthesisProvider:
         return CAPABILITIES
 
     async def synthesise(self, request: SpeechRequest) -> SpeechResult:
+        speed = request.speed if isinstance(request.speed, int | float) else 1.0
         started = monotonic_seconds()
         try:
             response = await self._client.post(
@@ -75,6 +77,7 @@ class LocalSynthesisProvider:
                     "text": request.text,
                     "language": request.language,
                     "sample_rate_hz": request.audio.sample_rate_hz,
+                    "speed": speed,
                 },
             )
         except httpx2.TimeoutException as exc:
@@ -108,6 +111,7 @@ class LocalSynthesisProvider:
             voice=VOICES[request.language],
             language=request.language,
             requested_language=request.language,
+            speed=speed,
             latency_ms=round((monotonic_seconds() - started) * 1000, 3),
             size_bytes=len(response.content),
             sample_rate_hz=measured.sample_rate_hz,

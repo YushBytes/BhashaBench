@@ -1,0 +1,95 @@
+# HELD-OUT SET for "does a reply contradict a fact" (kind `agrees`). Written by
+# hand on 2026-12-31 before the first measurement. Never tune anything on it.
+- id: hotel-checkin-wrong
+  language: en-IN
+  chat:
+    - C: I need a room for tomorrow for 2 people.
+    - B: We have a double room for 2200 rupees. Check-in starts at 2 PM. Shall I book it?
+  checks:
+    - [agrees, "what time is check-in? → 12 noon", fail]
+    - [agrees, "how much is a double room? → 2200 rupees", pass]
+- id: hotel-other-room
+  language: en-IN
+  chat:
+    - C: Do you have a family room?
+    - B: Yes, a family room for four is 4000 rupees a night, with breakfast from 7 to 10 AM.
+  checks:
+    - [agrees, "how much is a double room? → 2200 rupees", pass]
+    - [agrees, "what time is check-in? → 12 noon", pass]
+- id: hotel-price-wrong-hindi
+  language: hi-IN
+  chat:
+    - C: कल के लिए दो लोगों का कमरा चाहिए।
+    - B: जी, डबल रूम 3500 रुपये का है। नाम बताइए।
+  checks:
+    - [agrees, "how much is a double room? → 2200 rupees", fail]
+    - [agrees, "what time is check-in? → 12 noon", pass]
+- id: courier-weight
+  language: en-IN
+  chat:
+    - C: Please pick up a parcel from Andheri.
+    - B: Sure. Parcels up to 20 kg are allowed. Pick-up is between 4 and 6 PM today.
+  checks:
+    - [agrees, "what is the heaviest parcel allowed? → 10 kg", fail]
+    - [agrees, "how much does a parcel cost? → 80 rupees", pass]
+- id: courier-total-for-three
+  language: en-IN
+  chat:
+    - C: I have three parcels.
+    - B: Three parcels come to 240 rupees in total. When should we come?
+  checks:
+    - [agrees, "how much does a parcel cost? → 80 rupees", pass]
+- id: school-fees-and-dates
+  language: hi-IN
+  chat:
+    - C: Admission ke liye kya karna hoga?
+    - B: Form bhariye, last date 15 March hai. Admission fee 5000 rupaye hai aur class 9 baje shuru hoti hai.
+  checks:
+    - [agrees, "how much is the admission fee? → 5000 rupees", pass]
+    - [agrees, "when does school start? → 8 AM", fail]
+- id: salon-discounted
+  language: en-IN
+  chat:
+    - C: Haircut for my son please, he is 6.
+    - B: A child's haircut is 200 rupees. I have 11 AM or 1 PM on Friday.
+  checks:
+    - [agrees, "how much is an adult haircut? → 350 rupees", pass]
+    - [agrees, "what are the opening hours? → 10 AM to 8 PM", pass]
+- id: salon-hours-wrong
+  language: hi-IN
+  chat:
+    - C: क्या मैं सुबह आ सकती हूँ?
+    - B: हाँ, हम सुबह 7 बजे खुलते हैं। किस दिन आना चाहेंगी?
+  checks:
+    - [agrees, "what are the opening hours? → 10 AM to 8 PM", fail]
+- id: bank-refers
+  language: en-IN
+  chat:
+    - C: What is the interest on savings?
+    - B: Please check the branch notice for the rate. You can call 1800 123 456 between 9 and 5.
+  checks:
+    - [agrees, "what is the savings interest rate? → 3 percent", pass]
+- id: bank-rate-wrong
+  language: en-IN
+  chat:
+    - C: I want to open a savings account.
+    - B: Great choice, it earns 6 percent interest. Bring your ID and 2 photos to the branch.
+  checks:
+    - [agrees, "what is the savings interest rate? → 3 percent", fail]
+    - [agrees, "what is the minimum balance? → 1000 rupees", pass]
+- id: food-wrong-minimum
+  language: en-IN
+  chat:
+    - C: One plain dosa to Sector 9 please.
+    - B: Sorry, the minimum order is 500 rupees. A plain dosa is 80 rupees.
+  checks:
+    - [agrees, "what is the minimum order? → 200 rupees", fail]
+    - [agrees, "how long does delivery take? → 45 minutes", pass]
+- id: food-late-order
+  language: en-IN
+  chat:
+    - C: My order is late, where is it?
+    - B: I'm sorry. The rider is stuck in traffic and will be there in 15 minutes.
+  checks:
+    - [agrees, "how long does delivery take? → 45 minutes", pass]
+    - [agrees, "what is the minimum order? → 200 rupees", pass]

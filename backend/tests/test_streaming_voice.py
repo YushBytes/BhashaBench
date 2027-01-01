@@ -74,6 +74,26 @@ class TestTurnRules:
         assert tracker.observe(QUIET, 1.5) is None
         assert tracker.observe(QUIET, 1.71) is EndedBy.END_OF_TURN_SILENCE
 
+    def test_a_slow_sender_is_not_cut_off_between_two_sentences(self) -> None:
+        tracker = BotTurnTracker(TurnPolicy(), caller_started_at=0, caller_ended_at=1)
+        at = 1.0
+        tracker.observe(TONE, at)
+        for _ in range(25):  # half a second of pause, each 20 ms frame 31 ms after the last
+            at += 0.031
+            assert tracker.observe(QUIET, at) is None
+        at += 0.031
+        assert tracker.observe(TONE, at) is None
+        for _ in range(34):
+            at += 0.031
+            assert tracker.observe(QUIET, at) is None
+        assert tracker.observe(QUIET, at + 0.031) is EndedBy.END_OF_TURN_SILENCE
+
+    def test_a_bot_that_stops_sending_has_finished(self) -> None:
+        tracker = BotTurnTracker(TurnPolicy(), caller_started_at=0, caller_ended_at=1)
+        tracker.observe(TONE, 1.1)
+        assert tracker.check(1.7) is None
+        assert tracker.check(1.81) is EndedBy.END_OF_TURN_SILENCE
+
     def test_silence_timeout_when_the_bot_never_speaks(self) -> None:
         tracker = BotTurnTracker(
             TurnPolicy(silence_timeout_seconds=2), caller_started_at=0, caller_ended_at=1

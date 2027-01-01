@@ -68,6 +68,10 @@ class OutboundTargetRefusedError(ValueError):
     """
 
 
+class HostNotFoundError(OutboundTargetRefusedError):
+    """Nothing has this name. Not a rule: the name is wrong, or its owner is off."""
+
+
 @dataclass(frozen=True, slots=True)
 class OutboundPolicy:
     """What a family of outbound requests may reach."""
@@ -146,7 +150,11 @@ def classify(address: str, policy: OutboundPolicy) -> str | None:
     # Loopback before "reserved": Python files ::1 under the reserved ::/8
     # block, so the other order refuses IPv6 localhost even when allowed.
     if ip.is_loopback:
-        return None if policy.allow_loopback else f"{ip} is a loopback address"
+        return (
+            None
+            if policy.allow_loopback
+            else f"{ip} is a loopback address, which means this server"
+        )
     if ip.is_unspecified or ip.is_multicast or ip.is_reserved:
         return f"{ip} is not a unicast destination"
     if ip.is_private:
@@ -191,9 +199,9 @@ def check_url(
     try:
         addresses = tuple(dict.fromkeys(resolver(host, effective_port)))
     except OSError as exc:
-        raise OutboundTargetRefusedError(f"host '{host}' did not resolve") from exc
+        raise HostNotFoundError(f"host '{host}' did not resolve") from exc
     if not addresses:
-        raise OutboundTargetRefusedError(f"host '{host}' resolved to no address")
+        raise HostNotFoundError(f"host '{host}' resolved to no address")
 
     plain_ok = True
     for address in addresses:
@@ -218,6 +226,7 @@ def check_url(
 
 __all__ = [
     "ALWAYS_FORBIDDEN",
+    "HostNotFoundError",
     "OutboundPolicy",
     "OutboundTarget",
     "OutboundTargetRefusedError",

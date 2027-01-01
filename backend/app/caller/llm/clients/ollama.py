@@ -45,6 +45,24 @@ def problem_with(base_url: str, model: str) -> str | None:
     return None
 
 
+def not_ready(base_url: str, model: str) -> str | None:
+    """Why the model cannot answer right now, or `None`. Loads nothing.
+
+    https://docs.ollama.com/api/tags lists the installed models.
+    """
+    if problem := problem_with(base_url, model):
+        return problem
+    try:
+        with httpx2.Client(timeout=5.0, follow_redirects=False, trust_env=False) as client:
+            answer = client.get(f"{base_url.rstrip('/')}/api/tags")
+        names = {str(m["name"]) for m in answer.json()["models"]}
+    except (httpx2.RequestError, ValueError, KeyError, TypeError):
+        return "Ollama is not running on this computer"
+    if model not in names and f"{model}:latest" not in names:
+        return f"the model {model} is not installed; run: ollama pull {model}"
+    return None
+
+
 class OllamaClient:
     """A `LlmClient` for one local model. Sends once; never retries."""
 

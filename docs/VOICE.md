@@ -60,6 +60,20 @@ use the link `ws://reference-bot:8090/v1/voice` and the key
 A test takes about three minutes for each language, because the four
 conversations happen in real time.
 
+### Test on a bad line
+
+On the bot's page, choose how the call sounds:
+
+| Choice | What changes |
+|--------|--------------|
+| Clear line | Nothing |
+| Phone line | Only the sounds a telephone carries |
+| Noisy line | Steady noise over the caller. Made by a computer, not recorded |
+| Faster or slower speech | How fast the caller speaks |
+
+Only what the bot hears changes. Run the clear line first: a conversation that
+passes there and fails on a bad line shows what the line did.
+
 ## How far to trust a result
 
 The scoring is the same as for a text bot, but it works from **what we
@@ -80,6 +94,42 @@ Measured on one laptop, 2026-12-24, with Piper speaking:
 The Hindi model writes "दस बजे", not "10 बजे", and no punctuation. Fixed rules
 turn its words into digits, sentences and questions before anything is scored
 (`backend/voice_service/hindi.py`).
+
+The practice bot on each kind of line, 4 conversations each. Run on 2026-12-31 and
+again on 2027-01-01 with the same result in all ten. It
+fails the unclear request on purpose, so 3 of 4 is its best:
+
+| Line | English | Hindi |
+|------|---------|-------|
+| Clear | 3 passed | 3 passed |
+| Phone line | 3 passed | 2 passed |
+| Noisy line | 2 passed | 2 passed |
+| Faster speech | 2 passed | 3 passed |
+| Slower speech | 3 passed | 2 passed |
+
+**Why it did worse on some lines.** The recordings were played back to the
+listening tool on 2027-01-01. The caller was mostly heard well, but spelled
+differently: "987-650-1234" for "9876501234", or "अप्पॉइंटमेंट" for
+"अपॉइंटमेंट". The practice bot compares exact phrases, so it gave up. A real bot
+would likely cope, so this shows that the choices work, not how hard each line is.
+
+**Is the line really changed?** Measured in the saved recordings, not taken from
+the settings:
+
+| Line | What the recordings show |
+|------|--------------------------|
+| Phone line | 33 to 47% less sound outside the telephone range. A mild change for this bot, because it takes telephone-rate sound (8 kHz) on every line |
+| Noisy line | Speech is 24 to 40 dB louder than the pauses, down from 44 to 79 |
+| Faster speech | 1.16 to 1.20 times as fast. The setting says 1.3; the voice does not go that far |
+| Slower speech | 0.79 to 0.82 times as fast. The setting says 0.75 |
+
+**Does the report match the recording?** 73 bot replies from both languages and
+all five lines were listened to again, and all 73 had the same words. This is the
+same listening tool twice, so it proves that the report belongs to the recording,
+not that every word was heard right.
+
+In a Hindi call the practice bot's "I did not understand" is an English sentence,
+and the Hindi listener writes it as Hindi sounds that mean nothing.
 
 Other limits:
 

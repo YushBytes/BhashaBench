@@ -47,6 +47,7 @@ import httpx2
 from pydantic import SecretStr
 
 from app.core.outbound import (
+    HostNotFoundError,
     OutboundPolicy,
     OutboundTarget,
     OutboundTargetRefusedError,
@@ -57,10 +58,12 @@ from app.pipeline.bots.protocol import BotCapabilities, BotReply
 from app.pipeline.errors import (
     BotAdapterError,
     BotAuthenticationError,
+    BotHostNotFoundError,
     BotProtocolError,
     BotTargetRefusedError,
     BotTimeoutError,
     BotUnavailableError,
+    BotWrongAddressError,
 )
 from app.transcription.redaction import redact
 
@@ -130,6 +133,13 @@ class TextBotReply:
 Sleep = Callable[[float], Awaitable[None]]
 
 
+def target_refused(exc: OutboundTargetRefusedError, adapter: str) -> BotTargetRefusedError:
+    """The guard's refusal as a bot error, keeping "no such name" apart."""
+    if isinstance(exc, HostNotFoundError):
+        return BotHostNotFoundError(f"{exc}", adapter=adapter)
+    return BotTargetRefusedError(f"the bot URL was refused: {exc}", adapter=adapter)
+
+
 def _snippet(text: str) -> str:
     return redact(text)[:200]
 
@@ -169,9 +179,7 @@ class HttpTextBotAdapter:
                 return check_url(url, self._config.policy)
             return check_url(url, self._config.policy, resolver=self._resolver)
         except OutboundTargetRefusedError as exc:
-            raise BotTargetRefusedError(
-                f"the bot URL was refused: {exc}", adapter=PROVIDER_NAME
-            ) from exc
+            raise target_refused(exc, PROVIDER_NAME) from exc
 
     def _auth(self) -> dict[str, str]:
         token = self._config.token.get_secret_value()
@@ -271,10 +279,17 @@ class HttpTextBotAdapter:
             client.stream(method, url, headers=headers, json=body) as response,
         ):
             if 300 <= response.status_code < 400:
-                raise BotProtocolError(
+                raise BotWrongAddressError(
                     f"the bot answered {response.status_code} (a redirect); redirects "
                     "are not followed",
                     adapter=PROVIDER_NAME,
+                )
+            status = response.status_code
+            is_page = "text/html" in response.headers.get("content-type", "").lower()
+            if is_page and status not in (401, 429) and status < 500:
+                # Said before reading it: a page's size is not what is wrong.
+                raise BotWrongAddressError(
+                    f"the link opens a web page ({status}), not a bot", adapter=PROVIDER_NAME
                 )
             chunks: list[bytes] = []
             size = 0
@@ -417,4 +432,5 @@ __all__ = [
     "HttpTextBotAdapter",
     "TextBotReply",
     "TextBotSession",
+    "target_refused",
 ]

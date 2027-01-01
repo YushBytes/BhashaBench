@@ -18,14 +18,23 @@ const SITUATIONS: [key: string, title: string, question: string, status: CaseSta
   ["missing_detail", "Caller has no phone number", "Can it carry on when a detail is missing?", "passed"],
 ];
 const PRACTICE_RESULT = SITUATIONS.flatMap(([key, title, question, status]) =>
-  ["en-IN", "hi-IN"].map((language) => ({ run_id: `${key}-${language}`, case: key, title, question, language, status })),
+  ["en-IN", "hi-IN"].map((language) => ({
+    run_id: `${key}-${language}`,
+    case: key,
+    title,
+    question,
+    language,
+    status,
+    category: null,
+  })),
 );
 
 const STEPS = [
-  ["Connect it", "Paste your bot's link, its API key and one example message. Your bot stays as it is."],
-  ["We talk to it", "We hold ten short conversations as a caller, in Hindi and English. You do nothing."],
-  ["Read what broke", "You get a list of problems. Open any one to read the exact conversation."],
-  ["Fix it and test again", "We show you what got fixed and what stopped working."],
+  ["Connect your bot", "Paste its link, its API key and one example message. Your bot stays as it is."],
+  ["Say what it does", "Describe it in your own words. We turn that into a list of tasks, facts and rules, and you correct it."],
+  ["Get tests made for it", "10, 25 or 50 conversations, each about something on your list. Change or remove any of them."],
+  ["Read what went wrong", "An AI customer talks to your bot. Every failure shows your bot's own words and what to try."],
+  ["Fix it and test again", "The same conversations run again, so you see what got fixed and what broke."],
 ];
 
 export default function HomePage() {
@@ -44,8 +53,8 @@ export default function HomePage() {
             Find out where your chatbot fails
           </h1>
           <p className="mt-5 max-w-xl text-pretty text-[18px] leading-relaxed text-text-2">
-            BhashaBench talks to your bot in Hindi and English, the way your customers do, and shows you every conversation that
-            went wrong.
+            Tell BhashaBench what your bot is for. It writes tests for exactly that, talks to your bot in Hindi and English, and
+            shows you every conversation that went wrong.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink tone="primary" href="/signup" className="h-12 px-6 text-[16px]">
@@ -91,8 +100,8 @@ export default function HomePage() {
             What you can test today
           </h2>
           <p className="mt-4 text-[16px] leading-relaxed text-text-2">
-            Chatbots that book appointments or restaurant tables, take complaints about an order, or collect enquiries for a call back. Your bot does not have to change: paste one message it accepts and one reply it
-            sends, and we work out the rest. Whoever built it can check{" "}
+            Any chatbot that answers over the web with JSON, whatever its job. Your bot does not have to change: paste one message
+            it accepts and one reply it sends, and we work out the rest. Whoever built it can check{" "}
             <a
               href="https://github.com/YushBytes/BhashaBench/blob/main/docs/CONNECT_YOUR_BOT.md"
               target="_blank"

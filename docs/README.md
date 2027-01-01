@@ -12,6 +12,7 @@
 
 **Working on the code**
 
+- [ENGINEERING_GUIDE.md](ENGINEERING_GUIDE.md): how work is organised (internal)
 - [DEVELOPMENT.md](DEVELOPMENT.md): setup, configuration, commands
 - [TESTING.md](TESTING.md): the test suite and CI
 - [ARCHITECTURE.md](ARCHITECTURE.md): design decisions
@@ -22,6 +23,7 @@
 
 - [CALLER.md](CALLER.md): the simulated caller
 - [PIPELINE.md](PIPELINE.md): how a conversation runs
+- [GENERATED_TESTS.md](GENERATED_TESTS.md): tests an AI writes for one bot, and how often they are right
 - [EVALUATION.md](EVALUATION.md): how a result is decided
 - [REPORTING.md](REPORTING.md): analytics, comparison and export
 - [PROVIDERS.md](PROVIDERS.md): speech to text and text to speech
@@ -37,8 +39,11 @@
 **Plans, status and reviews**
 
 - [PORTFOLIO.md](PORTFOLIO.md): describing this project on a resume or in an interview
+- [RELEASE_NOTES.md](RELEASE_NOTES.md): what the next version brings (draft)
 - [ONE_CLICK_TEST_PLAN.md](ONE_CLICK_TEST_PLAN.md): the current plan
 - [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md): the 15 phases
 - [EXECUTION_CHECKPOINT.md](EXECUTION_CHECKPOINT.md): the work log
 - [PHRASE_REVIEW.md](PHRASE_REVIEW.md): caller phrases awaiting a fluent speaker
+- [phrase-review/conversations-hi.md](phrase-review/conversations-hi.md): Hindi
+  and Hinglish conversations awaiting a fluent speaker
 - [JUDGE_VALIDATION.md](JUDGE_VALIDATION.md): checking the AI judge

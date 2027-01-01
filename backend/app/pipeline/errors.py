@@ -140,8 +140,18 @@ class BotProtocolError(BotAdapterError):
     repaired on its behalf."""
 
 
+class BotWrongAddressError(BotProtocolError):
+    """Something answered, but not a bot: a web page, a redirect, or nothing
+    at this exact path. The link is wrong, not the message format."""
+
+
 class BotTargetRefusedError(BotAdapterError):
     """The configured bot URL failed the outbound guard. Nothing was sent."""
+
+
+class BotHostNotFoundError(BotTargetRefusedError):
+    """Nothing has the name in the bot's URL: a typing mistake, or a bot that is
+    not running. Our safety rules did not refuse it."""
 
 
 class BotAudioPendingError(BotAdapterError):
@@ -158,10 +168,12 @@ __all__ = [
     "BotAdapterError",
     "BotAudioPendingError",
     "BotAuthenticationError",
+    "BotHostNotFoundError",
     "BotProtocolError",
     "BotTargetRefusedError",
     "BotTimeoutError",
     "BotUnavailableError",
+    "BotWrongAddressError",
     "DegradationError",
     "PipelineConfigurationError",
     "PipelineError",

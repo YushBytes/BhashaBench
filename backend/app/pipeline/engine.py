@@ -986,7 +986,9 @@ class RunEngine:
         # -- Caller leg: decide, and (for audio modes) synthesise -----------
         started = monotonic_seconds()
         try:
-            await self._orchestrator.next_caller_turn(conversation.id)
+            await self._orchestrator.next_caller_turn(
+                conversation.id, speak=config_mode is not ExecutionMode.TEXT_BOT_TEST
+            )
         except ConversationNotActiveError:
             # The caller finished on its previous turn. Not an error.
             self._close_from_caller(run, meta, conversation, events, artefacts, transitions)

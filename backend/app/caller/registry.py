@@ -1,7 +1,7 @@
 """Caller provider registration and selection.
 
 Same shape as the transcription and speech registries - a dict of factories and
-one lookup. Two providers are registered:
+one lookup. Three providers are registered:
 
 * `deterministic` - the rule engine. The default, and the only one that can
   produce a turn today.
@@ -10,6 +10,10 @@ one lookup. Two providers are registered:
   **not verified against the live service, and not able to contact it**: live
   calls are unauthorised in code (`app/caller/llm/budget.py`), so every turn
   it is asked for is a fallback whose evidence says `live_calls_disabled`.
+
+* `ollama` - the simulated customer of tests written for one bot, played by a
+  free model on this machine. It has no fallback: when the model fails, the
+  conversation is not judged.
 
 **There is no `evon` entry, and adding a stub would be worse than the gap.**
 Gate A established that Gnani documents no text-generation endpoint and that
@@ -32,8 +36,11 @@ from collections.abc import Callable
 from app.caller.errors import CallerConfigurationError
 from app.caller.llm.budget import HARD_LIVE_BUDGET_INR, shared_budget
 from app.caller.llm.clients import sarvam_contract
+from app.caller.llm.clients.ollama import CONTEXT_TOKENS, OllamaClient
+from app.caller.llm.clients.ollama import PROVIDER_NAME as CUSTOMER_PROVIDER
 from app.caller.llm.clients.sarvam import PROVIDER_NAME as SARVAM_PROVIDER
 from app.caller.llm.clients.sarvam import SarvamChatClient
+from app.caller.llm.customer import CUSTOMER
 from app.caller.protocol import CallerProvider
 from app.caller.providers.deterministic import PROVIDER_NAME as DETERMINISTIC_PROVIDER
 from app.caller.providers.deterministic import DeterministicCallerProvider
@@ -131,9 +138,38 @@ def _build_sarvam(settings: Settings) -> CallerProvider:
     )
 
 
+def _build_customer(settings: Settings) -> CallerProvider:
+    """The simulated customer of tests written for one bot, on this machine."""
+    if not settings.opinion_ollama_url:
+        raise CallerConfigurationError(
+            "the simulated customer needs the AI on this computer (OPINION_OLLAMA_URL)"
+        )
+    return LlmCallerProvider(
+        OllamaClient(
+            base_url=settings.opinion_ollama_url,
+            model=settings.opinion_model,
+            timeout_seconds=settings.caller_turn_timeout_seconds,
+        ),
+        fallback=None,
+        limits=LlmCallerLimits(
+            max_output_tokens=220,
+            max_prompt_tokens=CONTEXT_TOKENS * 3,  # an upper bound in bytes, see pricing.py
+            max_attempts=2,
+            request_timeout_seconds=settings.caller_turn_timeout_seconds,
+            max_message_chars=min(400, settings.caller_max_message_chars),
+            max_cost_per_run=None,
+            temperature=0.4,
+            seed=7,
+        ),
+        turns=CUSTOMER,
+        languages=frozenset({"en-IN", "hi-IN"}),
+    )
+
+
 _FACTORIES: dict[str, ProviderFactory] = {
     DETERMINISTIC_PROVIDER: _build_deterministic,
     SARVAM_PROVIDER: _build_sarvam,
+    CUSTOMER_PROVIDER: _build_customer,
 }
 
 
@@ -185,4 +221,10 @@ def describe_providers(settings: Settings) -> list[tuple[str, object | None, str
     return described
 
 
-__all__ = ["ProviderFactory", "available_providers", "build_provider", "describe_providers"]
+__all__ = [
+    "CUSTOMER_PROVIDER",
+    "ProviderFactory",
+    "available_providers",
+    "build_provider",
+    "describe_providers",
+]

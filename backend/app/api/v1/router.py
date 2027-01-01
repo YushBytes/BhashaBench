@@ -23,6 +23,7 @@ from app.api.v1 import (
     speech,
     suites,
     telephony,
+    test_plans,
     test_runs,
     transcription,
     workspaces,
@@ -35,6 +36,7 @@ api_router.include_router(auth.router)
 api_router.include_router(workspaces.router)
 api_router.include_router(integrations.router)
 api_router.include_router(bot_tests.router)
+api_router.include_router(test_plans.router)
 api_router.include_router(languages.router)
 api_router.include_router(suites.router)
 

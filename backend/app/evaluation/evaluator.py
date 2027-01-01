@@ -10,7 +10,11 @@ document first, fingerprinted with SHA-256, and every metric is a pure
 function of that document. Two evaluations with the same fingerprint and the
 same `EVALUATOR_VERSION` produce identical results; a test asserts it.
 
-**The verdict** is `task_completion`: `pass` when the caller achieved its
+**A test written for one bot** carries its own `checks`, decided beforehand
+(`app/evaluation/checks.py`) and stored with the run. They are its verdict; the
+simulated customer's own feeling of having been served is not.
+
+**Otherwise the verdict** is `task_completion`: `pass` when the caller achieved its
 objective, `fail` when the bot kept it from doing so, `undetermined` when the
 run is unfinished or ended for a reason that says nothing about the bot.
 Everything else is informational and never moves it - including
@@ -31,8 +35,9 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.caller.answers import states_answer
+from app.caller.answers import states_answer, undecided
 from app.evaluation import scripts
+from app.evaluation.checks import LOOK
 from app.evaluation.metrics import character_error_rate, word_error_rate
 from app.evaluation.registry import EVALUATOR_VERSION
 from app.evaluation.text import normalise, words
@@ -74,7 +79,10 @@ def gather_evidence(session: Session, run_id: uuid.UUID) -> dict[str, Any]:
     constraints = spec.get("constraints") or {}
     asked = FACT_QUESTION_TAG in (spec.get("tags") or [])
     look = (run.run_metadata or {}).get("booking_check")
+    # Only a scenario with checks has the key, so other fingerprints stay the same.
+    checked = (run.run_metadata or {}).get("check_results") or {}
     return {
+        **({"check_results": checked} if spec.get("checks") else {}),
         **({"expected_answer": spec["expected_outcomes"][0]} if asked else {}),
         **({"booking_check": look} if look else {}),
         "run_id": str(run.id),
@@ -160,20 +168,48 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
             "reason": f"the run ended with '{outcome}' before the objective was achieved",
         }
     metrics["task_completion"] = task
-    criteria.append({"name": "task_completion", "status": task["status"], "reason": task["reason"]})
+    checked = evidence.get("check_results")
+    broken = outcome == RunOutcome.BOT_PROTOCOL_ERROR.value
+    if checked is None or not finished or outcome is None or outcome in excused or broken:
+        criteria.append(
+            {"name": "task_completion", "status": task["status"], "reason": task["reason"]}
+        )
+    else:
+        # The caller only decided when to stop talking. These decide the verdict.
+        unheard = any(t["transcription_failed"] for t in evidence["bot_turns"])
+        results = [r for r in checked.get("results") or [] if r["status"] != LOOK]
+        if not results:
+            why = checked.get("problem") or "nobody has read this conversation yet"
+            criteria.append({"name": "checks", "status": UNDETERMINED, "reason": why})
+        for result in results:
+            status_of = {"pass": PASS, "fail": FAIL}.get(result["status"], UNDETERMINED)
+            if status_of == FAIL and unheard and result["kind"] != "must_not":
+                status_of = UNDETERMINED  # the words we missed may have been the right ones
+            criteria.append(
+                {
+                    "name": f"check:{result['kind']}",
+                    "status": status_of,
+                    "reason": f"{result['text']}: {result['reason']}",
+                }
+            )
+        metrics["checks"] = {
+            "value": sum(1 for c in criteria if c["status"] == PASS) if results else None,
+            "declared": len(results),
+            "decided_by_ai": sum(1 for r in results if r["decided_by"] == "ai"),
+        }
 
     # -- The answer the bot's owner told us to expect -----------------------
     answer = evidence.get("expected_answer")
     if answer is not None and task["status"] == PASS:
-        right = states_answer("\n".join(texts), answer)
-        metrics["expected_answer"] = {"value": int(right), "status": PASS if right else FAIL}
-        criteria.append(
-            {
-                "name": "expected_answer",
-                "status": PASS if right else FAIL,
-                "reason": f"the replies {'contain' if right else 'do not contain'} '{answer}'",
-            }
-        )
+        said = "\n".join(texts)
+        if states_answer(said, answer):
+            right, reason = PASS, f"the replies contain '{answer}'"
+        elif unsure := undecided(said, answer):
+            right, reason = UNDETERMINED, unsure
+        else:
+            right, reason = FAIL, f"the replies do not contain '{answer}'"
+        metrics["expected_answer"] = {"value": int(right == PASS), "status": right}
+        criteria.append({"name": "expected_answer", "status": right, "reason": reason})
 
     # -- The booking, in the owner's own list --------------------------------
     look = evidence.get("booking_check")
@@ -341,7 +377,9 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
 
     # -- Verdict -----------------------------------------------------------
     statuses = [c["status"] for c in criteria]
-    if UNDETERMINED in statuses:
+    if "checks" in metrics and FAIL in statuses:
+        verdict = Verdict.FAIL  # one proven failure stands, whatever else is unclear
+    elif UNDETERMINED in statuses:
         verdict = Verdict.UNDETERMINED
     elif FAIL in statuses:
         verdict = Verdict.FAIL

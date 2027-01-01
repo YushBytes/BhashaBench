@@ -463,13 +463,13 @@ class TestProviders:
         assert response.status_code == 200
         body = response.json()
         assert body["selected"] == "deterministic"
-        assert [p["name"] for p in body["providers"]] == ["deterministic", "sarvam"]
+        assert [p["name"] for p in body["providers"]] == ["deterministic", "ollama", "sarvam"]
 
     def test_the_unconfigured_model_provider_is_listed_as_unavailable(
         self, caller_client: TestClient
     ) -> None:
         """Registered, not selected, not usable - and it says why."""
-        sarvam = caller_client.get(f"{BASE}/providers").json()["providers"][1]
+        sarvam = caller_client.get(f"{BASE}/providers").json()["providers"][2]
         assert sarvam["selected"] is False
         assert sarvam["available"] is False
         assert "CALLER_LLM_MODEL" in sarvam["unavailable_reason"]

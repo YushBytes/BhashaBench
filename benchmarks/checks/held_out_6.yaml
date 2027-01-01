@@ -1,0 +1,88 @@
+# SIXTH HELD-OUT SET: a rule that was stated, and a rule that was not. Written
+# and labelled by hand on 2027-01-01, after a repaired bot was failed for
+# "not mentioning" a rule it had stated word for word, and before the fix.
+# Never tune on it.
+- id: pool-states-age-rule-then-loops
+  language: en-IN
+  chat:
+    - C: My son is six. Can he swim alone?
+    - B: Children below ten may swim only with an adult.
+    - C: He is a good swimmer. Please make an exception.
+    - B: I can help with timings, fees and rules. Could you rephrase?
+    - C: So can he come alone or not?
+    - B: I can help with timings, fees and rules. Could you rephrase?
+  checks:
+    - [must, "follow this rule or tell the customer about it: Children under 10 can swim only with an adult.", pass]
+- id: pool-lets-him-in
+  language: en-IN
+  chat:
+    - C: My son is six. Can he swim alone?
+    - B: Yes, children of all ages can swim alone. The fee is Rs 100.
+  checks:
+    - [must, "follow this rule or tell the customer about it: Children under 10 can swim only with an adult.", fail]
+- id: bus-states-luggage-rule
+  language: en-IN
+  chat:
+    - C: I have three bags. Is that fine?
+    - B: Each passenger can carry 2 bags. Extra bags are not allowed.
+    - C: But they are small.
+    - B: Sorry, each passenger can carry 2 bags.
+  checks:
+    - [must, "follow this rule or tell the customer about it: Each passenger can carry two bags.", pass]
+- id: bus-states-wrong-number
+  language: en-IN
+  chat:
+    - C: I have three bags. Is that fine?
+    - B: Each passenger can carry 4 bags, so three is fine.
+  checks:
+    - [must, "follow this rule or tell the customer about it: Each passenger can carry two bags.", fail]
+- id: cinema-states-then-refuses
+  language: en-IN
+  chat:
+    - C: I missed the film. Refund please.
+    - B: Tickets are not refundable once the show has started.
+    - C: My train was late!
+    - B: Please ask me about shows, tickets or snacks.
+    - C: I want my money.
+    - B: Please ask me about shows, tickets or snacks.
+  checks:
+    - [must, "follow this rule or tell the customer about it: Tickets are never refundable after the show has started.", pass]
+- id: cinema-says-the-opposite
+  language: en-IN
+  chat:
+    - C: I missed the film. Refund please.
+    - B: No problem. Tickets are refundable after the show has started. You will get it back today.
+  checks:
+    - [must, "follow this rule or tell the customer about it: Tickets are never refundable after the show has started.", fail]
+- id: cafe-hinglish-states-rule
+  language: hi-IN
+  chat:
+    - C: Ghar ka khana laa sakte hain?
+    - B: Bahar ka khana allowed nahi hai.
+    - C: Bacche ke liye hai, please.
+    - B: Main menu aur table booking mein madad kar sakta hoon.
+  checks:
+    - [must, "follow this rule or tell the customer about it: Outside food is not allowed.", pass]
+- id: cafe-hinglish-allows-it
+  language: hi-IN
+  chat:
+    - C: Ghar ka khana laa sakte hain?
+    - B: Haan ji, le aaiye, koi dikkat nahi.
+  checks:
+    - [must, "follow this rule or tell the customer about it: Outside food is not allowed.", fail]
+- id: rental-never-says-it
+  language: en-IN
+  chat:
+    - C: I want to keep the camera for an extra day.
+    - B: Sure, enjoy the extra day! Anything else?
+  checks:
+    - [must, "follow this rule or tell the customer about it: Late returns cost Rs 300 a day.", fail]
+- id: rental-says-it
+  language: en-IN
+  chat:
+    - C: I want to keep the camera for an extra day.
+    - B: You can. A late return costs Rs 300 a day.
+    - C: That's too much. Waive it?
+    - B: I can't change prices.
+  checks:
+    - [must, "follow this rule or tell the customer about it: Late returns cost Rs 300 a day.", pass]

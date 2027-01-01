@@ -1,4 +1,4 @@
-import { Check, CircleDashed, LoaderCircle, Minus, X } from "lucide-react";
+import { Check, CircleDashed, CircleHelp, LoaderCircle, Minus, X } from "lucide-react";
 
 import { cx } from "@/components/ui/primitives";
 import type { CaseStatus } from "@/lib/api/types";
@@ -7,6 +7,7 @@ const STATUS = {
   passed: { label: "Passed", icon: Check, tone: "text-ok" },
   failed: { label: "Failed", icon: X, tone: "text-bad" },
   unjudged: { label: "Not judged", icon: Minus, tone: "text-text-3" },
+  inconclusive: { label: "Not clear", icon: CircleHelp, tone: "text-text-3" },
   running: { label: "Talking now", icon: LoaderCircle, tone: "text-text-2" },
   waiting: { label: "Waiting", icon: CircleDashed, tone: "text-text-3" },
 } satisfies Record<CaseStatus, unknown>;

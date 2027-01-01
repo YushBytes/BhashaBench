@@ -36,6 +36,7 @@ from app.core.secretbox import CredentialUnreadableError, hint, open_sealed, sea
 from app.models.bot_integration import BotIntegration, CheckStatus, IntegrationProtocol
 from app.models.suite import TestSuite
 from app.pipeline.bots.booking_list import BookingList
+from app.pipeline.bots.detect import Detection, detect
 from app.pipeline.bots.http_text import HttpBotConfig
 from app.pipeline.bots.message_format import MessageFormat
 from app.pipeline.bots.probe import ProbeResult, probe
@@ -44,6 +45,7 @@ from app.pipeline.bots.registry import build_integration_adapter, integration_po
 from app.repositories import bot_integrations as repo
 from app.repositories import bot_tests as bot_test_repo
 from app.schemas.integration import BotFact
+from app.schemas.profile import BotProfile
 from app.services import access_service, account_service
 from app.services.auth_service import Principal
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
@@ -63,6 +65,10 @@ SCHEMES: dict[IntegrationProtocol, frozenset[str]] = {
 """Plain `http`/`ws` pass this shape check and are then refused by the
 outbound guard unless the target is loopback (development) - the guard, not
 this table, is the security control."""
+
+
+_ANY_KEY = MessageFormat(example={}, message_path=["message"], reply_path=[])
+"""Stands in for a format not known yet, so the key rules of `custom` apply."""
 
 
 def _disabled_error() -> ConflictError:
@@ -324,6 +330,7 @@ def update(
     facts: Sequence[BotFact] | None = None,
     bookings_url: str | None = None,
     bookings_token: SecretStr | None = None,
+    profile: BotProfile | None = None,
 ) -> BotIntegration:
     """Change what is given and keep the rest.
 
@@ -367,6 +374,8 @@ def update(
         integration.default_language = _language(default_language)
     if facts is not None:  # a running test already made its conversations
         integration.facts = [fact.model_dump() for fact in facts]
+    if profile is not None:
+        integration.profile = profile.model_dump(mode="json")
     if bookings_url is not None or bookings_token is not None:
         # The key goes wherever the link points, so neither may move mid-test.
         _refuse_while_testing(session, integration)
@@ -450,6 +459,34 @@ def check(
     session.add(integration)
     session.flush()
     return integration, result
+
+
+def detect_format(
+    session: Session,
+    principal: Principal,
+    settings: Settings,
+    project_id: uuid.UUID,
+    *,
+    url: str,
+    token: SecretStr,
+) -> Detection:
+    """Find how the bot at `url` takes messages. Stores nothing."""
+    access_service.require_project(session, principal, project_id, Permission.EDIT)
+    _require_enabled(settings)
+    account_service.require_confirmed(session, settings, principal)
+    url = validate_url(IntegrationProtocol.CUSTOM, url)
+    if token.get_secret_value():
+        _validate_key(token.get_secret_value(), _ANY_KEY)
+    return asyncio.run(
+        detect(
+            HttpBotConfig(
+                base_url=url,
+                token=token,
+                policy=integration_policy(url, settings),
+                timeout_seconds=settings.bot_http_timeout_seconds,
+            )
+        )
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -551,6 +588,7 @@ __all__ = [
     "check",
     "create",
     "delete",
+    "detect_format",
     "for_new_run",
     "list_for_project",
     "require",

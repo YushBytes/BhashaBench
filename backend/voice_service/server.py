@@ -1,7 +1,7 @@
 """A small speech server for this computer: `python -m voice_service --models DIR`.
 
     GET  /health                       {"status": "ok", "languages": [...], "models": {...}}
-    POST /speak   {"text", "language", "sample_rate_hz"}      -> audio/wav
+    POST /speak   {"text", "language", "sample_rate_hz", "speed"} -> audio/wav
     POST /listen?language=en-IN        a 16-bit WAV           -> {"text", "model"}
 
 It runs in its own process and its own environment (docs/VOICE.md), because
@@ -34,7 +34,7 @@ SENTENCE_PAUSE_SECONDS = 0.4
 MAX_BODY_BYTES = 10 * 1024 * 1024
 MAX_TEXT_CHARS = 2000
 
-Speak = Callable[[str, str, int], bytes]
+Speak = Callable[[str, str, int, float], bytes]
 Listen = Callable[[bytes, str], str]
 
 
@@ -79,8 +79,11 @@ def load(models: Path) -> tuple[Speak, Listen]:
     voices = {
         tag: PiperVoice.load(models / "piper" / f"{VOICES[tag]}.onnx") for tag in installed(models)
     }
+
     # No sampling noise, so the same words always give the same audio.
-    steady = SynthesisConfig(noise_scale=0.0, noise_w_scale=0.0)
+    def steady(speed: float) -> Any:
+        return SynthesisConfig(noise_scale=0.0, noise_w_scale=0.0, length_scale=1 / speed)
+
     whisper = WhisperModel(
         str(models / MODELS["en-IN"]), device="cpu", compute_type="int8", local_files_only=True
     )
@@ -110,9 +113,10 @@ def load(models: Path) -> tuple[Speak, Listen]:
         spectrum[: len(found)] = found
         return np.fft.irfft(spectrum, size) * size / len(samples)
 
-    def speak(text: str, language: str, rate: int) -> bytes:
+    def speak(text: str, language: str, rate: int, speed: float) -> bytes:
         voice = voices[language]
-        chunks = [c.audio_int16_array for c in voice.synthesize(as_said(text), syn_config=steady)]
+        said = voice.synthesize(as_said(text), syn_config=steady(speed))
+        chunks = [c.audio_int16_array for c in said]
         if not chunks:
             raise ValueError("there is nothing to say in this text")
         samples = resample(np.concatenate(chunks) / 32768, voice.config.sample_rate, rate)
@@ -184,11 +188,14 @@ def build_server(
                     asked = json.loads(body)
                     text, language = str(asked["text"]).strip(), str(asked["language"])
                     rate = int(asked.get("sample_rate_hz", 16_000))
+                    speed = float(asked.get("speed", 1))
+                    if not 0.5 <= speed <= 2:
+                        raise ValueError("the speed is out of range")
                     if not 8_000 <= rate <= 48_000 or not 0 < len(text) <= MAX_TEXT_CHARS:
                         raise ValueError("the text or the sample rate is out of range")
                     self._known(language)
                     with one_at_a_time:
-                        audio = speak(text, language, rate)
+                        audio = speak(text, language, rate, speed)
                     return self._send(200, audio, "audio/wav")
                 if where.path == "/listen":
                     language = parse_qs(where.query).get("language", [""])[0]

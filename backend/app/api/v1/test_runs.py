@@ -119,10 +119,11 @@ from app.utils.timing import utc_now
 
 router = APIRouter(prefix="/test-runs", tags=["test-runs"])
 
+EngineFactory = Callable[..., Iterator[RunEngine]]
+"""`(bot adapter, caller, speaking speed)`, each `None` for the configured one."""
 
-def get_engine_factory(
-    settings: SettingsDep, session: DbSession
-) -> Callable[[str | None], Iterator[RunEngine]]:
+
+def get_engine_factory(settings: SettingsDep, session: DbSession) -> EngineFactory:
     """Return a factory that builds a run engine and tears it down.
 
     A factory taking the adapter name, because which bot adapter a run uses is
@@ -131,7 +132,9 @@ def get_engine_factory(
     be closed - the leak Phase 4 shipped once.
     """
 
-    def build(adapter_name: str | None) -> Iterator[RunEngine]:
+    def build(
+        adapter_name: str | None, caller_name: str | None = None, speed: float | None = None
+    ) -> Iterator[RunEngine]:
         speech_provider = build_speech_provider(settings)
         transcription_provider = build_transcription_provider(settings)
         speech = SpeechService(speech_provider, settings=settings)
@@ -141,9 +144,10 @@ def get_engine_factory(
         # without it, and the setting exists to stop Phase 6's *text*
         # conversations billing a provider per turn.
         caller = CallerService(
-            build_caller_provider(settings),
+            build_caller_provider(settings, caller_name),
             settings=settings.model_copy(update={"caller_synthesise_audio": True}),
             speech=speech,
+            speed=speed,
         )
         artefacts = AudioArtefactStore(blobs=settings.artefact_store_blobs())
         # A scripted run started through the API used to have no replies at
@@ -230,10 +234,8 @@ class BackgroundExecutor:
         session = self.session_factory()
         try:
             run = pipeline_repo.get_run(session, run_id)
-            adapter = (
-                None if run is None else _adapter_spec(pipeline_repo.pipeline_metadata_of(run))
-            )
-            built = get_engine_factory(self.settings, session)(adapter)
+            meta = {} if run is None else pipeline_repo.pipeline_metadata_of(run)
+            built = get_engine_factory(self.settings, session)(*engine_args(meta))
             engine = next(built)
             try:
                 await engine.run_to_completion(run_id)
@@ -251,9 +253,7 @@ def get_background_executor(settings: SettingsDep) -> BackgroundExecutor:
 BackgroundExecutorDep = Annotated[BackgroundExecutor, Depends(get_background_executor)]
 
 
-EngineFactoryDep = Annotated[
-    Callable[[str | None], Iterator[RunEngine]], Depends(get_engine_factory)
-]
+EngineFactoryDep = Annotated[EngineFactory, Depends(get_engine_factory)]
 
 
 def _adapter_spec(meta: dict[str, object]) -> str | None:
@@ -270,16 +270,9 @@ def _adapter_spec(meta: dict[str, object]) -> str | None:
     return str(name) if name else None
 
 
-def _recorded_adapter(session: DbSession, run_id: uuid.UUID) -> str | None:
-    """The bot adapter this run recorded when it was created, if any.
-
-    `None` for an unknown run: the route then raises its usual 404 from the
-    engine, so this lookup never invents a status of its own.
-    """
-    run = pipeline_repo.get_run(session, run_id)
-    if run is None:
-        return None
-    return _adapter_spec(pipeline_repo.pipeline_metadata_of(run))
+def engine_args(meta: dict[str, Any]) -> tuple[str | None, str | None, float | None]:
+    """An `EngineFactory`'s arguments, as the run recorded them when it was created."""
+    return _adapter_spec(meta), meta.get("caller"), meta.get("caller_speed")
 
 
 def get_engine(
@@ -294,8 +287,10 @@ def get_engine(
     then ignored. A recorded name that is no longer registered is refused
     with a message naming it, never silently swapped for the default.
     """
-    recorded = _recorded_adapter(session, run_id)
-    built = factory(recorded)
+    # An unknown run gets the default engine, which raises the usual 404.
+    run = pipeline_repo.get_run(session, run_id)
+    recorded, *rest = engine_args(pipeline_repo.pipeline_metadata_of(run) if run else {})
+    built = factory(recorded, *rest)
     # Only construction is wrapped. Exceptions from the route body are thrown
     # back into this generator at the `yield`, and an unrelated configuration
     # error there ("not waiting for audio") must not be relabelled as an
@@ -324,7 +319,8 @@ def get_reading_engine(
     paths, and a run whose adapter has since been removed must stay readable
     and cancellable rather than locking its own evidence away.
     """
-    recorded = _recorded_adapter(session, run_id)
+    run = pipeline_repo.get_run(session, run_id)
+    recorded = _adapter_spec(pipeline_repo.pipeline_metadata_of(run)) if run else None
     # A connected bot is never contacted on these paths, and it may have been
     # deleted or demoted since: such a run is read with the default adapter.
     usable = recorded if recorded in available_adapters() else None

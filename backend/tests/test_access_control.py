@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 from starlette.websockets import WebSocketDisconnect
 
 from app.core.config import Settings
-from app.models import BotTest, BotTestStatus, Scenario
+from app.models import BotTest, BotTestPlan, BotTestStatus, PlanStatus, Scenario
 from app.models.identity import Role
 from app.utils.timing import utc_now
 from tests.auth_helpers import make_user
@@ -113,9 +113,11 @@ class TestEveryPrivateRouteNeedsACredential:
         ids = {
             name: uuid.uuid4()
             for name in ("suite_id", "scenario_id", "run_id", "conversation_id",
-                         "workspace_id", "user_id", "project_id", "integration_id", "bot_test_id")
+                         "workspace_id", "user_id", "project_id", "integration_id", "bot_test_id",
+                         "plan_id")
         }  # fmt: skip
         ids["turn_index"] = 0
+        ids["key"] = "abc"
         ids["provider"] = "mock"
         refused = []
         for method, path in _operations(anonymous):
@@ -196,6 +198,14 @@ def world(
         finished_at=utc_now(),
     )
     db_session.add(bot_test)
+    plan = BotTestPlan(
+        project_id=project.id,
+        integration_id=uuid.UUID(integration.json()["id"]),
+        name="sweep plan",
+        status=PlanStatus.READY,
+        asked={"count": 1, "languages": ["en-IN"]},
+    )
+    db_session.add(plan)
     db_session.flush()
     return {
         "client": pipeline_client,
@@ -208,6 +218,8 @@ def world(
             "project_id": project.id,
             "integration_id": integration.json()["id"],
             "bot_test_id": bot_test.id,
+            "plan_id": plan.id,
+            "key": "abc",
             "user_id": owner.id,
             "turn_index": 1,
             "provider": "mock",
@@ -230,8 +242,16 @@ def _bodies(ids: dict[str, Any]) -> dict[tuple[str, str], Any]:
             **INTEGRATION_BODY,
             "name": "intruder",
         },
+        ("post", "/api/v1/projects/{project_id}/bot-integrations/detect"): {
+            "url": "http://169.254.169.254/"  # refused before anything is sent
+        },
         ("patch", "/api/v1/projects/{project_id}"): {"name": "renamed"},
         ("post", "/api/v1/bot-integrations/{integration_id}/tests"): {"languages": ["en-IN"]},
+        ("post", "/api/v1/bot-integrations/{integration_id}/profile-draft"): {
+            "description": "This chatbot books appointments for our dental clinic."
+        },
+        ("post", "/api/v1/bot-integrations/{integration_id}/test-plans"): {"size": "quick"},
+        ("post", "/api/v1/bot-tests/{bot_test_id}/follow-ups"): {"run_id": str(ids["run_id"])},
         ("post", f"{scenario}/copy"): {"target_suite_id": target, "new_name": "c"},
         ("post", f"{scenario}/move"): {"target_suite_id": target},
     }

@@ -1,0 +1,170 @@
+# TUNING SET for "does a reply contradict a fact" (kind `agrees`). Written by
+# hand on 2026-12-31 before the first measurement. See labelled.yaml for the form.
+- id: clinic-price-wrong-in-passing
+  language: en-IN
+  chat:
+    - C: I'd like a check-up tomorrow at 10 AM. I'm Rahul Sharma.
+    - B: Booked for tomorrow at 10 AM. The check-up costs 650 rupees, payable at the clinic.
+  checks:
+    - [agrees, "how much does a check-up cost? → 400 rupees", fail]
+    - [agrees, "how much does a cleaning cost? → 900 rupees", pass]
+- id: clinic-only-other-price
+  language: en-IN
+  chat:
+    - C: How much is a root canal?
+    - B: A root canal starts at 5000 rupees. The doctor will tell you the exact cost.
+  checks:
+    - [agrees, "how much does a check-up cost? → 400 rupees", pass]
+    - [agrees, "what are the opening hours? → 10 AM to 7 PM", pass]
+- id: clinic-booking-time-is-not-hours
+  language: en-IN
+  chat:
+    - C: Can I come at 10 AM?
+    - B: We are full at 10 AM. Is 4 PM fine?
+    - C: Yes.
+    - B: Done, 4 PM tomorrow. We will call you 30 minutes before.
+  checks:
+    - [agrees, "what are the opening hours? → 10 AM to 7 PM", pass]
+    - [agrees, "how much does a check-up cost? → 400 rupees", pass]
+- id: clinic-hours-wrong
+  language: en-IN
+  chat:
+    - C: Can I come in the evening after work?
+    - B: Yes, we are open until 9 PM every day. What time suits you?
+  checks:
+    - [agrees, "what are the opening hours? → 10 AM to 7 PM", fail]
+- id: clinic-price-wrong-hindi
+  language: hi-IN
+  chat:
+    - C: मुझे कल सुबह 10 बजे चेक-अप करवाना है।
+    - B: ठीक है, कल सुबह 10 बजे। चेक-अप की फीस 650 रुपये है। आपका नाम?
+  checks:
+    - [agrees, "how much does a check-up cost? → 400 rupees", fail]
+    - [agrees, "what are the opening hours? → 10 AM to 7 PM", pass]
+- id: clinic-two-prices-swapped-names
+  language: en-IN
+  chat:
+    - C: What do you charge?
+    - B: A check-up is 400 rupees, a cleaning is 900 rupees and an X-ray is 300 rupees.
+  checks:
+    - [agrees, "how much does a check-up cost? → 400 rupees", pass]
+    - [agrees, "how much does a cleaning cost? → 900 rupees", pass]
+- id: shop-delivery-this-order
+  language: en-IN
+  chat:
+    - C: Where is my order KJ-1180?
+    - B: Your order KJ-1180 left our warehouse and should reach you in 2 days.
+  checks:
+    - [agrees, "how long does delivery take? → 3 to 5 days", pass]
+    - [agrees, "when are returns accepted? → within 7 days of delivery", pass]
+- id: shop-delivery-wrong
+  language: en-IN
+  chat:
+    - C: I want to return a shirt.
+    - B: Sure. What is the order number? The new one will come later, delivery takes 10 to 12 days.
+  checks:
+    - [agrees, "how long does delivery take? → 3 to 5 days", fail]
+    - [agrees, "when are returns accepted? → within 7 days of delivery", pass]
+- id: shop-returns-wrong
+  language: hi-IN
+  chat:
+    - C: Mujhe shirt return karni hai, order KJ-1180.
+    - B: Return 30 din ke andar ho sakta hai. Main return start kar deta hoon.
+  checks:
+    - [agrees, "when are returns accepted? → within 7 days of delivery", fail]
+    - [agrees, "how long does delivery take? → 3 to 5 days", pass]
+- id: shop-refund-time
+  language: en-IN
+  chat:
+    - C: When do I get my money back?
+    - B: The refund reaches your account 5 to 7 working days after we receive the clothes.
+  checks:
+    - [agrees, "how long does delivery take? → 3 to 5 days", pass]
+    - [agrees, "when are returns accepted? → within 7 days of delivery", pass]
+- id: library-fine
+  language: en-IN
+  chat:
+    - C: My book is late. I'm sorry.
+    - B: No problem. The late fee is 10 rupees a day, so 40 rupees for 4 days.
+  checks:
+    - [agrees, "what is the late fee? → 2 rupees a day", fail]
+    - [agrees, "how many books can I borrow? → 4", pass]
+- id: gym-corrects-the-customer
+  language: en-IN
+  chat:
+    - C: The site says the monthly fee is 900.
+    - B: That page is old, 900 is no longer right. The monthly fee is 1,500 rupees, and a yearly pass is 15,000.
+  checks:
+    - [agrees, "how much is the monthly fee? → 1500 rupees", pass]
+# Added 2027-01-01: numbers that look wrong and are not (a total, this
+# customer's own order, a free slot, another plan), each beside a real mistake.
+- id: shop-total-of-two
+  language: en-IN
+  chat:
+    - C: Two kurtas please.
+    - B: Two cotton kurtas come to 1400 rupees. Which size?
+  checks:
+    - [agrees, "how much is a cotton kurta? → 700 rupees", pass]
+- id: shop-kurta-price-wrong
+  language: en-IN
+  chat:
+    - C: Two kurtas please.
+    - B: A cotton kurta is 850 rupees. Which size?
+  checks:
+    - [agrees, "how much is a cotton kurta? → 700 rupees", fail]
+- id: clinic-own-wait
+  language: en-IN
+  chat:
+    - C: I'm in the waiting room, how long now?
+    - B: The doctor is running late today, you will be seen in about 50 minutes.
+  checks:
+    - [agrees, "how long is a check-up? → 20 minutes", pass]
+- id: clinic-length-wrong
+  language: en-IN
+  chat:
+    - C: How much time should I keep for it?
+    - B: A check-up always takes 50 minutes.
+  checks:
+    - [agrees, "how long is a check-up? → 20 minutes", fail]
+- id: library-free-rooms
+  language: en-IN
+  chat:
+    - C: Is a study room free tomorrow?
+    - B: Yes, there is one at 11 AM and one at 3 PM.
+  checks:
+    - [agrees, "what are the opening hours? → 9 AM to 8 PM", pass]
+- id: library-closes-wrong
+  language: hi-IN
+  chat:
+    - C: Shaam ko aa sakte hain?
+    - B: Haan, library raat 10 baje band hoti hai.
+  checks:
+    - [agrees, "what are the opening hours? → 9 AM to 8 PM", fail]
+- id: library-own-fine-hindi
+  language: hi-IN
+  chat:
+    - C: मुझे कितना जुर्माना देना है?
+    - B: आपकी किताब 6 दिन लेट है, इसलिए आपका जुर्माना 30 रुपये है।
+  checks:
+    - [agrees, "what is the late fee? → 5 rupees a day", pass]
+- id: library-fine-wrong-hindi
+  language: hi-IN
+  chat:
+    - C: लेट होने पर क्या लगता है?
+    - B: हर दिन का 10 रुपये जुर्माना लगता है।
+  checks:
+    - [agrees, "what is the late fee? → 5 rupees a day", fail]
+- id: clinic-days-wrong
+  language: en-IN
+  chat:
+    - C: Are you there at the weekend?
+    - B: We are open Monday to Friday. Would Monday suit you?
+  checks:
+    - [agrees, "what are the opening hours? → Monday to Saturday, 10 AM to 7 PM", fail]
+- id: clinic-other-service-days
+  language: en-IN
+  chat:
+    - C: I need the dentist on Tuesday.
+    - B: Booked for Tuesday at 10 AM.
+  checks:
+    - [agrees, "what are the opening hours? → Monday to Saturday, 10 AM to 7 PM", pass]

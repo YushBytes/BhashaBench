@@ -49,10 +49,12 @@ from app.pipeline.bots.ws_voice import connect_pinned
 from app.pipeline.errors import (
     BotAdapterError,
     BotAuthenticationError,
+    BotHostNotFoundError,
     BotProtocolError,
     BotTargetRefusedError,
     BotTimeoutError,
     BotUnavailableError,
+    BotWrongAddressError,
 )
 from app.pipeline.streaming import FRAME_MS, SAMPLE_RATE_HZ
 from app.transcription.redaction import redact
@@ -67,6 +69,10 @@ class ProbeOutcome(StrEnum):
     AUTHENTICATION_FAILED = "authentication_failed"
     TARGET_REFUSED = "target_refused"
     """BhashaBench's own safety rules refused the URL before connecting."""
+    HOST_NOT_FOUND = "host_not_found"
+    """No computer has the name in the URL. Not a safety rule."""
+    NOT_A_BOT = "not_a_bot"
+    """A web page, a redirect or a missing path answered: the link is wrong."""
     UNREACHABLE = "unreachable"
     TIMEOUT = "timeout"
     PROTOCOL_ERROR = "protocol_error"
@@ -107,7 +113,11 @@ def _message(exc: Exception) -> str:
     return redact(str(exc))[:300]
 
 
-def _classify(exc: Exception) -> ProbeOutcome:
+def classify_failure(exc: Exception) -> ProbeOutcome:
+    if isinstance(exc, BotHostNotFoundError):
+        return ProbeOutcome.HOST_NOT_FOUND
+    if isinstance(exc, BotWrongAddressError):
+        return ProbeOutcome.NOT_A_BOT
     if isinstance(exc, BotTargetRefusedError):
         return ProbeOutcome.TARGET_REFUSED
     if isinstance(exc, BotAuthenticationError):
@@ -173,7 +183,7 @@ async def probe_http(
         if message_format is None:
             verified["session_lifecycle"] = True
     except BotAdapterError as exc:
-        outcome = _classify(exc)
+        outcome = classify_failure(exc)
         if outcome is ProbeOutcome.AUTHENTICATION_FAILED:
             verified.update(reachable=True, authenticated=False)
         return ProbeResult(
@@ -244,7 +254,7 @@ async def probe_ws_voice(
             resolver=resolver,
         )
     except BotTargetRefusedError as exc:
-        return fail(ProbeOutcome.TARGET_REFUSED, _message(exc))
+        return fail(classify_failure(exc), _message(exc))
     except websockets.InvalidStatus as exc:
         code = exc.response.status_code
         verified["reachable"] = True
@@ -339,4 +349,4 @@ async def probe(
     raise ValueError(f"unknown protocol '{protocol}'")
 
 
-__all__ = ["PROBE_TEXT", "ProbeOutcome", "ProbeResult", "probe"]
+__all__ = ["PROBE_TEXT", "ProbeOutcome", "ProbeResult", "classify_failure", "probe"]

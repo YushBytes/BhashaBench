@@ -21,6 +21,8 @@ from app.schemas.common import ErrorResponse
 from app.schemas.integration import (
     BotFact,
     CapabilityRead,
+    FormatDetectRequest,
+    FormatDetectResponse,
     IntegrationCheckRequest,
     IntegrationCheckResponse,
     IntegrationCreate,
@@ -61,6 +63,7 @@ def _read(integration: BotIntegration) -> IntegrationRead:
         facts=[BotFact(**fact) for fact in integration.facts],
         bookings_url=integration.bookings_url,
         bookings_credential_hint=integration.bookings_credential_hint,
+        profile=integration.profile,
         check_status=integration.check_status,
         last_checked_at=integration.last_checked_at,
         last_check=LastCheckRead(**integration.last_check) if integration.last_check else None,
@@ -125,6 +128,36 @@ def create_integration(
     return _read(integration)
 
 
+@router.post(
+    "/projects/{project_id}/bot-integrations/detect",
+    summary="Work out how a chatbot takes messages",
+    description=(
+        "Sends the bot at `url` at most ten short messages in common JSON formats, under the "
+        "same outbound rules as a connection check, and returns the first it answered with its "
+        "answer. Saves nothing. `unknown_format` means the owner has to paste one example."
+    ),
+    responses=_ERRORS,
+)
+def detect_format(
+    project_id: uuid.UUID,
+    payload: FormatDetectRequest,
+    principal: CurrentPrincipal,
+    session: DbSession,
+    settings: SettingsDep,
+) -> FormatDetectResponse:
+    found = integration_service.detect_format(
+        session, principal, settings, project_id, url=payload.url, token=payload.token
+    )
+    return FormatDetectResponse(
+        outcome=str(found.outcome),
+        message=found.message,
+        example=found.example,
+        reply=found.reply,
+        key_in=found.key_in,
+        key_header=found.key_header,
+    )
+
+
 @router.get("/bot-integrations/{integration_id}", summary="One connected bot", responses=_ERRORS)
 def get_integration(
     integration_id: uuid.UUID, principal: CurrentPrincipal, session: DbSession
@@ -152,6 +185,7 @@ def update_integration(
         principal,
         settings,
         integration_id,
+        profile=payload.profile,
         name=payload.name,
         protocol=payload.protocol,
         url=payload.url,

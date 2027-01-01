@@ -209,7 +209,7 @@ def main() -> int:
     )
     check(call(f"{be}/api/v1/test-runs").status == 401, "private route refuses an anonymous caller")
     check(
-        call(f"{be}/api/v1/auth/options").json() == {"signup_enabled": True},
+        call(f"{be}/api/v1/auth/options").json().get("signup_enabled") is True,
         "sign-up is open on the local stack",
     )
 

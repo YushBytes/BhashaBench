@@ -38,6 +38,8 @@ export interface ReadFormat {
   forgets: boolean;
   /** The example names a language, which we cannot vary per conversation. */
   fixedLanguage: boolean;
+  /** The reply holds several texts and none has a name we know. */
+  unsure: boolean;
   problems: { example?: string; reply?: string; keyHeader?: string };
   /** `null` while anything is missing. */
   format: MessageFormat | null;
@@ -147,9 +149,8 @@ export function readFormat(draft: FormatDraft, saved?: MessageFormat | null): Re
   else if (!keeps && reply.failed) problems.reply = NOT_JSON;
   const answered = keeps || problems.reply ? [] : fieldsOf(reply.value, { reply: true });
   const replyFields = answered.filter((f) => typeof f.value === "string");
-  const answer = keeps
-    ? keeps.reply_path
-    : choose(draft.answer, replyFields, byName(replyFields, REPLY_NAMES) ?? replyFields[0]?.path ?? null);
+  const named = byName(replyFields, REPLY_NAMES);
+  const answer = keeps ? keeps.reply_path : choose(draft.answer, replyFields, named ?? replyFields[0]?.path ?? null);
   if (!problems.reply && !answer) problems.reply = "There is no text in this reply.";
   const replySessionFields = session ? answered.filter((f) => JSON.stringify(f.path) !== JSON.stringify(answer)) : [];
   const replySession = !session
@@ -172,6 +173,7 @@ export function readFormat(draft: FormatDraft, saved?: MessageFormat | null): Re
     replySession,
     forgets: Boolean(message && !session && !sendsHistory(body, message)),
     fixedLanguage: all.some((f) => LANGUAGE.test(nameOf(f.path))),
+    unsure: draft.answer === null && named === null && replyFields.length > 1,
     problems,
     format:
       Object.keys(problems).length > 0 || !message || !answer

@@ -30,7 +30,7 @@ from app.pipeline.bots.http_text import (
 )
 from app.pipeline.bots.message_format import Conversation, FormatError, MessageFormat
 from app.pipeline.bots.protocol import BotCapabilities
-from app.pipeline.errors import BotAdapterError, BotProtocolError
+from app.pipeline.errors import BotAdapterError, BotProtocolError, BotWrongAddressError
 from app.transcription.redaction import PLACEHOLDER, redact
 
 PROVIDER_NAME = "custom"
@@ -81,9 +81,20 @@ class CustomTextBotAdapter(HttpTextBotAdapter):
 
     def _failure(self, status: int, payload: Any, action: str) -> BotAdapterError:
         error = super()._failure(status, None, action)
+        if status in (404, 405):
+            error = BotWrongAddressError(
+                f"nothing takes messages at this exact address ({status})", adapter=PROVIDER_NAME
+            )
         if payload is None:
             return error
         return type(error)(f"{error}: {self._shown(payload)}", adapter=PROVIDER_NAME)
+
+    async def post(self, body: dict[str, Any], *, correlation_id: str) -> tuple[int, Any]:
+        """One raw message, for finding out the format (`detect.py`)."""
+        status, payload, _, _ = await self._request(
+            "POST", "", correlation_id=correlation_id, body=body, retry_on_transient_status=False
+        )
+        return status, payload
 
     async def open_session(self, *, run_id: uuid.UUID, language: str) -> TextBotSession:
         session_id = str(uuid.uuid4())

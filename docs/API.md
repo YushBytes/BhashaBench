@@ -1,6 +1,6 @@
 # API reference
 
-The API exposes **80 paths and 101 HTTP operations**, plus one WebSocket route
+The API exposes **87 paths and 112 HTTP operations**, plus one WebSocket route
 that OpenAPI 3.1 cannot describe (`/api/v1/transcription/stream`), which is
 counted separately.
 
@@ -66,8 +66,9 @@ can be named by a run (`bot_integration_id`).
 | Method | Path | Returns |
 |--------|------|---------|
 | `GET` / `POST` | `/api/v1/projects/{id}/bot-integrations` | The project's connected bots / save one (`unverified`; member or above) |
+| `POST` | `/api/v1/projects/{id}/bot-integrations/detect` | `{url, token?}`. Sends the bot at most ten short messages to work out its message format, and saves nothing. `connected` comes with the `example` it accepted, its `reply` and how it takes its key; any other outcome of a check, or `unknown_format`, comes with a `message` saying why |
 | `GET` / `PATCH` / `DELETE` | `/api/v1/bot-integrations/{id}` | One / change it (a new URL, token or `message_format` resets it to `unverified`; `facts` replaces the list of up to five `{question, answer}` every test also asks; `bookings_url` and its optional `bookings_token` name the owner's booking list, read around each booking conversation, an empty value removes it, and only the key's hint is returned) / remove it (admin or owner) |
-| `POST` | `/api/v1/bot-integrations/{id}/check` | Contacts the bot through the run's own adapter and records the outcome: `connected`, `authentication_failed`, `target_refused`, `unreachable`, `timeout`, `protocol_error` or `session_rejected`, with each capability verified, failed or not exercised |
+| `POST` | `/api/v1/bot-integrations/{id}/check` | Contacts the bot through the run's own adapter and records the outcome: `connected`, `authentication_failed`, `target_refused`, `host_not_found`, `not_a_bot` (the link opens a web page, or nothing), `unreachable`, `timeout`, `protocol_error` or `session_rejected`, with each capability verified, failed or not exercised |
 
 ## Bot tests ("Test my bot")
 
@@ -79,9 +80,26 @@ one is reported as not judged.
 |--------|------|---------|
 | `GET` | `/api/v1/test-packs` | The packs, their languages and situations |
 | `POST` | `/api/v1/bot-integrations/{id}/tests` | 202. Checks the connection, then starts the test: `{"pack": "appointment", "languages": ["en-IN", "hi-IN"]}`. 409 with the reason when the bot cannot be reached or is already being tested; 422 for a language the pack lacks, or a voice bot when Hindi is asked for or the speech tools are off (`VOICE.md`) |
+| | the same, for tests written for the bot | `{"plan_id": "..."}`. To repeat an earlier test on the same conversations: `{"retest_of": "...", "only_not_passed": true}`. A voice bot also takes `condition`: `clean`, `phone_line`, `noisy_line`, `fast_speech` or `slow_speech` |
 | `GET` | `/api/v1/projects/{id}/bot-tests` | The project's tests, newest first (`integration_id`, `latest=true` for one per bot) |
 | `GET` | `/api/v1/bot-tests/{id}` | Progress, findings, each conversation's result, whether it was spoken (`voice`), reply times, and what changed since the previous test |
 | `POST` | `/api/v1/bot-tests/{id}/cancel` | Stops the test; finished conversations keep their results |
+
+## Tests written for one bot
+
+How they are made and how often they are right:
+[GENERATED_TESTS.md](GENERATED_TESTS.md). Each `POST` that asks the AI for
+something answers 202 and works in the background; ask again with `GET`. All
+are 409 with the reason when no AI is configured.
+
+| Method | Path | Returns |
+|--------|------|---------|
+| `POST` / `GET` | `/api/v1/bot-integrations/{id}/profile-draft` | Have a description turned into a proposed profile / the proposal, with what was left out because the description does not say it. Save the corrected one as `profile` with `PATCH` on the bot |
+| `POST` / `GET` | `/api/v1/bot-integrations/{id}/test-plans` | Have up to 50 tests written, `{"count": 10}` / the bot's sets, newest first |
+| `GET` / `DELETE` | `/api/v1/test-plans/{id}` | One set / delete it; results of tests that ran are kept |
+| `PATCH` / `DELETE` | `/api/v1/test-plans/{id}/tests/{key}` | Change one test / remove it |
+| `POST` | `/api/v1/test-plans/{id}/tests/{key}/rewrite` | Have one test worded again |
+| `POST` | `/api/v1/bot-tests/{id}/follow-ups` | Have a few more tests written around one that did not pass |
 
 ## Telephony (mocked provider only)
 

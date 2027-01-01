@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/primitives";
 import type { BotFact } from "@/lib/api/types";
 
 /** The server's limit: `Facts` in backend/app/schemas/integration.py. */
-const MAX_FACTS = 5;
+const MAX_FACTS = 12;
 
 export function factProblem(facts: BotFact[], index: number): string | null {
   const question = facts[index].question.trim();
@@ -17,7 +17,7 @@ export function factProblem(facts: BotFact[], index: number): string | null {
   return same < index ? "This question is already in the list." : null;
 }
 
-/** Optional questions the bot must get right, each asked in every test. */
+/** Optional questions the bot must get right. */
 export function FactFields({
   facts,
   showProblems,

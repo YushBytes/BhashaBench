@@ -63,10 +63,12 @@ class CallerService:
         *,
         settings: Settings,
         speech: SpeechService | None = None,
+        speed: float | None = None,
     ) -> None:
         self._provider = provider
         self._settings = settings
         self._speech = speech
+        self._speed = speed
 
     @property
     def capabilities(self) -> CallerCapabilities:
@@ -95,8 +97,10 @@ class CallerService:
 
     # -- Turn production ----------------------------------------------------
 
-    async def produce_turn(self, context: CallerContext) -> CallerTurn:
+    async def produce_turn(self, context: CallerContext, *, speak: bool = True) -> CallerTurn:
         """Decide the next utterance, validate it, and synthesise if enabled.
+
+        `speak=False` when nobody will hear it: a text bot only reads.
 
         Raises:
             InvalidCallerDecisionError: the provider's decision was unusable.
@@ -113,7 +117,7 @@ class CallerService:
         synthesis_ms: float | None = None
         synthesis_error: str | None = None
 
-        if self._settings.caller_synthesise_audio and self._speech is not None:
+        if speak and self._settings.caller_synthesise_audio and self._speech is not None:
             audio, synthesis_ms, synthesis_error = await self._synthesise(decision, context)
 
         logger.info(
@@ -164,6 +168,7 @@ class CallerService:
                 decision.message,
                 language=context.persona.language,
                 audio=AudioConfig(),
+                speed=self._speed,
                 correlation_id=f"caller-{context.scenario_name}-{context.turn_index}",
             )
         except SpeechError as exc:

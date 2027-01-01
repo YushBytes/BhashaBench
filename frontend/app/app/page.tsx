@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { TestAgain } from "@/components/tests/test-again";
+import { StartTest } from "@/components/tests/start-test";
 import { RefreshWhile } from "@/components/ui/interactive";
 import { ButtonLink, ErrorState, Page, PageSkeleton, linkClass } from "@/components/ui/primitives";
 import { ApiError, api } from "@/lib/api/client";
 import { canEdit, loadContext } from "@/lib/api/context";
 import { signInAgainIfExpired } from "@/lib/api/server";
 import type { BotTestSummary } from "@/lib/api/types";
+import { again } from "@/lib/bot";
 import { formatDate, plural } from "@/lib/format";
 
 export default function BotsPage() {
@@ -47,7 +48,7 @@ async function Bots() {
     return (
       <Page
         title="Test your first bot"
-        lead="Give us your bot's link and API key. We talk to it like a real caller and show you what went wrong."
+        lead="Connect it, tell us what it does, and we write tests that fit it. Then we talk to it like your customers do and show you what went wrong."
       >
         {mayConnect ? (
           <ButtonLink tone="primary" href="/app/bots/connect">
@@ -76,7 +77,11 @@ async function Bots() {
         {rows.map(({ bot, test, mayEdit }) => (
           <li key={bot.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-5">
             <div className="min-w-0">
-              <h2 className="truncate text-[17px] font-semibold">{bot.name}</h2>
+              <h2 className="truncate text-[17px] font-semibold">
+                <Link href={`/app/bots/${bot.id}`} className="rounded hover:underline hover:decoration-line-strong hover:underline-offset-4">
+                  {bot.name}
+                </Link>
+              </h2>
               <p className="mt-0.5 text-[15px] text-text-2">
                 <LatestResult test={test} />
               </p>
@@ -86,17 +91,15 @@ async function Bots() {
                     See results
                   </Link>
                 ) : null}
-                {mayEdit ? (
-                  <Link href={`/app/bots/connect?bot=${bot.id}`} className={linkClass} aria-label={`Change details of ${bot.name}`}>
-                    Change details
-                  </Link>
-                ) : null}
+                <Link href={`/app/bots/${bot.id}`} className={linkClass} aria-label={`Open ${bot.name}`}>
+                  Open
+                </Link>
               </p>
             </div>
             {!mayEdit || test?.status === "running" ? null : test ? (
-              <TestAgain botId={bot.id} pack={test.pack} languages={test.languages} tone="secondary" />
+              <StartTest botId={bot.id} what={again(test)} tone="secondary" />
             ) : (
-              <ButtonLink href={`/app/bots/connect?bot=${bot.id}`}>Test my bot</ButtonLink>
+              <ButtonLink href={`/app/bots/${bot.id}`}>Test my bot</ButtonLink>
             )}
           </li>
         ))}
@@ -109,7 +112,7 @@ function LatestResult({ test }: { test: BotTestSummary | undefined }) {
   if (!test) return "Not tested yet";
   const judged = test.passed + test.failed;
   if (test.status === "running") {
-    return `Testing now, ${judged + test.unjudged} of ${test.total} conversations done`;
+    return `Testing now, ${judged + test.unjudged + test.inconclusive} of ${test.total} conversations done`;
   }
   const result =
     judged === 0

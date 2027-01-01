@@ -19,10 +19,15 @@ from dataclasses import asdict, dataclass
 
 from app.evaluation.text import NORMALISATION_VERSION
 
-EVALUATOR_VERSION = "bb-eval-6"
+EVALUATOR_VERSION = "bb-eval-8"
 """Bumped whenever a definition, a formula or a criterion changes, so two
 evaluations are comparable only when their versions match.
 
+bb-eval-7 -> bb-eval-8 compares weekdays in an expected answer: "Tuesday to
+Sunday" no longer passes for "Monday to Saturday", and a reply that leaves the
+days out is undetermined. A booking that names two times is undetermined too.
+bb-eval-6 -> bb-eval-7 added `checks` for scenarios that declare them. Every
+other scenario scores as before.
 bb-eval-5 -> bb-eval-6 stopped failing a bot when we could not hear one of its
 replies. A run that moves text scores as before.
 bb-eval-4 -> bb-eval-5 added the `booking_saved` criterion for runs whose bot's
@@ -107,6 +112,24 @@ METRICS: tuple[MetricDefinition, ...] = (
             "A name is matched by any one of its words. The phone number is not compared.",
         ),
         unit="boolean",
+    ),
+    MetricDefinition(
+        name="checks",
+        title="Checks of a test written for this bot",
+        definition="How many of the scenario's own checks the bot's replies passed.",
+        formula="Right answers and bookings are compared by rules. The others are one yes-or-no "
+        "question each to a local language model, and a yes must point at the reply that "
+        "shows it. One failed check fails the conversation.",
+        evidence="The conversation's text, and the checks the bot's owner approved.",
+        normalisation="None for the model; clock times and numbers by their value for rules.",
+        better="pass",
+        missing_data="Undetermined when the model could not answer or was unsure; absent for "
+        "scenarios that declare no checks.",
+        limitations=(
+            "The model can be wrong. Its measured agreement with hand-written labels is in "
+            "docs/GENERATED_TESTS.md, and it comes from a small set.",
+        ),
+        unit="count",
     ),
     MetricDefinition(
         name="required_phrases",

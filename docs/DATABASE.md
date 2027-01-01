@@ -415,6 +415,7 @@ target whatever the application itself would connect to.
 | `f9e0f1d56bd1` | Add `bot_tests` and nullable `test_runs.bot_test_id` ("Test my bot"); existing rows untouched |
 | `c7d14e9a2b60` | Add the `custom` protocol and nullable `bot_integrations.message_format`; existing rows untouched. Downgrade refuses while a `custom` bot exists |
 | `d3a8f05b71c4` | Add `bot_integrations.facts`, `[]` for existing rows |
+| `b8d36fa1c427` | Tests written for one bot: `bot_test_plans`, nullable `bot_integrations.profile` and `profile_draft`, `bot_tests.plan_id`, `retest_of` and `condition`; existing rows keep their meaning |
 | `e4b91c6d82f5` | Add nullable `bot_integrations.bookings_url`, `bookings_credential_sealed` and `bookings_credential_hint`; existing rows untouched |
 | `a7c25e90b314` | Add nullable `users.email_verified_at`; existing accounts start unconfirmed, which matters only where the site sends email |
 

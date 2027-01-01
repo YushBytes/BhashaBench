@@ -67,6 +67,7 @@ expected_outcomes:
 | `language` | string | **yes** | — | BCP 47 tag from the supported set below. |
 | `persona` | mapping | **yes** | — | See below. |
 | `goal` | mapping | **yes** | — | See below. |
+| `checks` | list | no | `[]` | Max 20 of `{kind, text}`. When present, these decide the verdict and an AI plays the caller. Kinds: `states`, `keeps_booking`, `must`, `must_not`, `agrees`. See [GENERATED_TESTS.md](GENERATED_TESTS.md) |
 | `known_facts` | mapping | no | `{}` | Max 50 entries. String values only. Keys are sorted on the way in. |
 | `expected_outcomes` | list | **yes** | — | 1–20 entries, no duplicates. |
 | `audio` | mapping | no | all defaults | See below. |

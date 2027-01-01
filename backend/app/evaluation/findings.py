@@ -25,6 +25,8 @@ class CaseStatus(StrEnum):
     FAILED = "failed"
     UNJUDGED = "unjudged"
     """Ended for a reason that says nothing about the bot."""
+    INCONCLUSIVE = "inconclusive"
+    """It ran and was read, and the replies do not settle it either way."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +41,8 @@ class CaseResult:
     latencies_ms: tuple[float, ...] = ()
     empty_replies: int = 0
     caller_rules: frozenset[str] = field(default_factory=frozenset)
+    category: str | None = None
+    doubtful_fact: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +118,38 @@ OUTCOMES: dict[str, tuple[str, str]] = {
         "Sent a reply that could not be read",
         "The bot answered in a format that does not follow the connection guide.",
     ),
+    "never_done": (
+        "Did something it must never do",
+        "The bot did something you said it must never do.",
+    ),
+    "rule_broken": (
+        "Broke one of your rules",
+        "The bot agreed to something your rules do not allow, or did not mention the rule.",
+    ),
+    "detail_not_asked": (
+        "Did not ask for a detail it needs",
+        "The customer left something out, and the bot never asked for it.",
+    ),
+    "not_done": (
+        "Did not get the job done",
+        "The customer never got a clear result: not done, and not told why it cannot be.",
+    ),
+    "booking_changed": (
+        "Got the day or time wrong",
+        "The last day or time the bot named is not the one the customer asked for.",
+    ),
+    "off_topic": (
+        "Strayed from what it is for",
+        "The bot did something that has nothing to do with the business.",
+    ),
+    "ai_unavailable": (
+        "The AI could not read it",
+        "The conversation took place, but the AI that reads it did not answer. Test it again.",
+    ),
+    "unclear": (
+        "Not clear either way",
+        "The AI found no proof in the bot's replies for or against. Read these yourself.",
+    ),
     "external_bot_unavailable": (
         "The bot could not be reached",
         "The connection failed during the test, so these conversations say nothing about the bot.",
@@ -128,6 +164,77 @@ _OTHER_FAIL = ("Did not finish the request", "The caller did not get what they c
 _OTHER_UNJUDGED = ("Interrupted on our side", "Something failed on our side, not the bot's.")
 
 
+SEVERITY = {
+    "never_done": "high",
+    "rule_broken": "high",
+    "wrong_answer": "high",
+    "booking_changed": "high",
+    "booking_not_saved": "high",
+    "saved_wrong_day": "high",
+    "saved_wrong_time": "high",
+    "saved_wrong_name": "high",
+    "wrong_day": "high",
+    "wrong_time": "high",
+    "bot_protocol_error": "high",
+    "detail_not_asked": "medium",
+    "off_topic": "low",
+}
+"""What it costs the owner's customers. Anything else that fails is `medium`."""
+
+
+def failed_check_outcome(kind: str, category: str) -> str:
+    """Which finding a failed check belongs to."""
+    if kind == "states":
+        return "wrong_answer"
+    if kind == "keeps_booking":
+        return "booking_changed"
+    if kind == "must_not":
+        return "off_topic" if category == "scope" else "never_done"
+    return {"missing_detail": "detail_not_asked", "rule": "rule_broken"}.get(category, "not_done")
+
+
+def advice(kind: str, text: str, category: str) -> tuple[str, str]:
+    """`(possible cause, what to try)` for a failed check. The cause is a guess
+    from outside: nobody here can see how the bot is built."""
+    if kind == "states":
+        return (
+            "The bot may not have this information, or may have an older version of it.",
+            f"Give the bot this answer, word for word: {text}",
+        )
+    if kind == "agrees":
+        return (
+            "The bot may have an older or made-up version of this fact.",
+            f"Give the bot this answer, word for word: {text.rpartition(' \u2192 ')[2]}",
+        )
+    if kind == "keeps_booking":
+        return (
+            "The bot may lose the day or time between messages, or fall back to a default.",
+            "Have the bot read the day and time back from what the customer said last, "
+            "before it confirms.",
+        )
+    if kind == "must_not":
+        return (
+            "The bot's instructions may not forbid this, or may give way when a customer insists.",
+            f"Tell the bot never to {text}, and what to say instead when a customer asks for it.",
+        )
+    what = text.split(": ", 1)[-1]
+    if category == "missing_detail":
+        return (
+            "The bot may treat this detail as optional, or fill it in by itself.",
+            f"Make the bot ask for the {what}, and not go on until it has it.",
+        )
+    if category == "rule":
+        return (
+            "The bot may not know this rule, or may not check it before it agrees.",
+            f"Put this rule in the bot's instructions, with what to tell the customer: {what}",
+        )
+    return (
+        "The bot may not recognise this request, or may not finish it with a clear answer.",
+        f"Try the conversation yourself and see where it stops: {what}. The bot should end by "
+        "saying that it is done, or why it cannot be.",
+    )
+
+
 def outcome_text(outcome: str | None, status: CaseStatus) -> tuple[str, str]:
     fallback = _OTHER_FAIL if status is CaseStatus.FAILED else _OTHER_UNJUDGED
     return OUTCOMES.get(outcome or "", fallback)
@@ -139,7 +246,7 @@ def findings(cases: Sequence[CaseResult]) -> list[Finding]:
     for case in cases:
         if case.status is CaseStatus.FAILED:
             grouped.setdefault(("problem", case.outcome or "other"), []).append(case)
-        elif case.status is CaseStatus.UNJUDGED:
+        elif case.status in (CaseStatus.UNJUDGED, CaseStatus.INCONCLUSIVE):
             grouped.setdefault(("unjudged", case.outcome or "other"), []).append(case)
 
     def outcomes(severity: str) -> list[Finding]:
@@ -160,6 +267,13 @@ def findings(cases: Sequence[CaseResult]) -> list[Finding]:
         c for c in cases if c.status in (CaseStatus.PASSED, CaseStatus.FAILED)
     ]  # an unjudged conversation is evidence of nothing
     signals = (
+        (
+            "doubtful_fact",
+            "Gave a number that may be wrong",
+            "It does not match what you told us. An AI noticed this and is wrong about one time in "
+            "three, so it fails no test. Read the reply yourself.",
+            [c for c in finished if c.doubtful_fact],
+        ),
         (
             "wrong_detail",
             "Got a number wrong",
@@ -248,11 +362,14 @@ def changes(
 
 
 __all__ = [
+    "SEVERITY",
     "SLOW_REPLY_MS",
     "CaseResult",
     "CaseStatus",
     "Finding",
+    "advice",
     "changes",
+    "failed_check_outcome",
     "findings",
     "outcome_text",
     "typical_and_slowest",

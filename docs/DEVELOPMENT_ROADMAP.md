@@ -64,7 +64,7 @@ remain in the Git history.) Use this table to translate.
 | 10 | Recording & Transcription | ✅ Complete (local filesystem storage; recordings assembled from turn audio, not captured live) |
 | 11 | Evaluation & Judge Engine | ✅ Complete (deterministic; LLM judge only as an opinion from a local model, not validated against human labels) |
 | 12 | Reporting & Analytics Backend | ✅ Complete (comparison, regression, aggregates, export; signed artefact URLs moved to Phase 10; no PDF) |
-| 13 | Frontend Dashboard | ✅ Complete (rebuilt 2026-12-24 as 8 pages around "Test my bot"; the earlier workspace, authoring and analytics screens were removed and remain in the API) |
+| 13 | Frontend Dashboard | ✅ Complete (rebuilt 2026-12-24 around "Test my bot"; the earlier workspace, authoring and analytics screens were removed and remain in the API) |
 | 14 | CI/CD & Safety | ✅ Complete (auth, tenancy, rate limits, headers, dependency and secret scanning, regression gate; no nightly run) |
 | 15 | Production Readiness & Competition Demo | 🟡 Partial — production images, compose, startup refusals, backup/restore (rehearsed locally), a priced plan, and a zero-cost local stack verified end to end; not publicly deployed, no week unattended |
 
@@ -132,7 +132,7 @@ features instead of plumbing.
 - Docker Compose stack: backend, frontend and PostgreSQL with a health check
   and a persistent volume.
 - Ruff and pytest configuration; 35 backend tests.
-- `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md` and this roadmap.
+- `README.md`, `ARCHITECTURE.md`, `ENGINEERING_GUIDE.md` (then `CONTRIBUTING.md`) and this roadmap.
 
 **Explicitly out of scope.** No database tables, no provider API calls, no
 telephony, no scenario execution.
