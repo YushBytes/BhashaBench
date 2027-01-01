@@ -9,6 +9,7 @@ here says how good the real model is. That is measured by
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from collections.abc import Iterator
 from datetime import date
 from functools import partial
@@ -662,9 +663,10 @@ class TestTheJudgement:
         for language in ("en-IN", "hi-IN"):
             assert {q.label for q in cases if q.language == language} == {"pass", "fail"}
 
-    def test_the_second_accuracy_set_has_both_labels(self) -> None:
-        labels = [q.label for q in load("held_out_2")]
-        assert (labels.count("pass"), labels.count("fail")) == (10, 6)
+    def test_the_later_accuracy_sets_keep_their_labels(self) -> None:
+        assert Counter(q.label for q in load("held_out_2")) == {"pass": 10, "fail": 6}
+        labels = Counter(q.label for q in load("held_out_3"))
+        assert labels == {"pass": 16, "fail": 14, "unclear": 3}
 
     def test_accuracy_counts_false_alarms_and_misses_apart(self) -> None:
         pairs = [("fail", "fail"), ("fail", "pass"), ("pass", "fail"), ("pass", "unclear")]
