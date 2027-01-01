@@ -153,7 +153,7 @@ their reasons are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | `backend/practice_bots/` | Three small AI chatbots, each with a broken twin |
 | `backend/reference_bot/`, `backend/clinic_bot/` | A scripted practice bot, and a demo clinic website |
 | `backend/voice_service/` | The free speech tools for voice bots |
-| `backend/tests/` | 3600 tests across 88 modules |
+| `backend/tests/` | 3608 tests across 88 modules |
 | `scenarios/` | The ready-made conversations |
 | `benchmarks/` | Labelled sets that measure the judge, and the baseline that stops a change from making results worse |
 | `scripts/` | Acceptance test, backup, restore, load test and stack check |

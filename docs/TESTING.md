@@ -1,9 +1,9 @@
 # Testing
 
-The backend suite **collects 3600 tests** across eighty-eight modules.
-**3559 run by default and pass**; the 41 live provider tests are *collected
+The backend suite **collects 3608 tests** across eighty-eight modules.
+**3567 run by default and pass**; the 41 live provider tests are *collected
 and skipped* unless you opt in. They are skipped, not deselected — which is
-why the collected total (3600) exceeds the number that run (3559). On
+why the collected total (3608) exceeds the number that run (3567). On
 Windows one more is skipped (a symlink test the OS refuses without
 developer mode), so a local run there reports 3503 passed, 42 skipped:
 
@@ -64,7 +64,7 @@ developer mode), so a local run there reports 3503 passed, 42 skipped:
 | `test_speech_core.py` | 121 | The Timbre contract constants, voice catalogue, domain models, registry and service rules - including that a tag the model ignores is refused rather than spoken aloud |
 | `test_speech_api.py` | 77 | The real FastAPI speech routes: binary response and its media types, `X-Speech-*` headers, error mapping, provider capabilities, cleanup on every exit path, security |
 | `test_caller_core.py` | 88 | The caller state machine, the transcript analyser (Indic digits, code-switched keywords), the decision schema and the provider registry |
-| `test_caller_answers.py` | 44 | Reading clock times in English and Hindi, and whether a reply contains the expected answer: prices, hours, opening days, names, and near misses |
+| `test_caller_answers.py` | 52 | Reading clock times in English and Hindi, and whether a reply contains the expected answer: prices, hours, opening days, names, near misses, and replies the rule cannot read |
 | `test_caller_rules.py` | 236 | Every rule of the deterministic caller; that five different bot replies produce five different turns; a legality sweep of every state against every shape of reply; a booking for the wrong day or time, and what is not one; a caller with one question |
 | `test_caller_service.py` | 34 | Decision validation, instruction-leak and invented-identifier rejection, synthesis, credential redaction in an error |
 | `test_caller_orchestrator.py` | 39 | Multi-turn conversations against real PostgreSQL: success, every failure reason, determinism, persistence, transcription failure, audio artefacts |
@@ -124,7 +124,7 @@ they were skipped and not passed. They never silently pass.
 Point them elsewhere with `BHASHABENCH_TEST_DATABASE_URL`.
 
 ```
-================ 3559 passed, 41 skipped ================
+================ 3567 passed, 41 skipped ================
 ```
 
 pytest is configured in `pyproject.toml` with `filterwarnings = ["error"]`,
