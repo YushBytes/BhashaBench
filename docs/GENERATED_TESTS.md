@@ -177,5 +177,8 @@ faster graphics card helps; changing the code hardly does.
 One waste was found and removed. With voice testing switched on, each customer
 message to a *text* bot was also sent to the speech tools: 0.8 seconds a message,
 about 28 seconds in ten tests. It is now 0.02. In the normal setup there was no
-such waste, and the same ten tests take as long as before (396 seconds before,
-382 to 402 after).
+such waste, so nothing there was made faster on purpose: the same ten tests took
+396 seconds before and 382 to 402 after. In the real app the correct clinic took
+349 seconds before and 307 after, but most of that is the model running faster
+that hour. What did change there is the result: the old rules passed all ten, and
+the new ones caught both of that bot's mistakes.

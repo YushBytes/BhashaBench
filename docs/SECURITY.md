@@ -46,7 +46,7 @@ without opening `.env` or printing any value:
 
 | Where | Result |
 |-------|--------|
-| Git, all 261 commits on every branch (Gitleaks 8.24.2) | No credential |
+| Git, all 270 commits on every branch (Gitleaks 8.24.2) | No credential |
 | Tracked files | Only the variable's *name*, in `.env.example`, settings, adapters, tests and documents |
 | The running local stack | The variable is not set; `docker-compose.local.yml` reads no `.env` |
 | Website code | Never mentions it. The browser is only given the backend's address |
