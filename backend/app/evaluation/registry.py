@@ -19,10 +19,13 @@ from dataclasses import asdict, dataclass
 
 from app.evaluation.text import NORMALISATION_VERSION
 
-EVALUATOR_VERSION = "bb-eval-7"
+EVALUATOR_VERSION = "bb-eval-8"
 """Bumped whenever a definition, a formula or a criterion changes, so two
 evaluations are comparable only when their versions match.
 
+bb-eval-7 -> bb-eval-8 compares weekdays in an expected answer: "Tuesday to
+Sunday" no longer passes for "Monday to Saturday", and a reply that leaves the
+days out is undetermined. A booking that names two times is undetermined too.
 bb-eval-6 -> bb-eval-7 added `checks` for scenarios that declare them. Every
 other scenario scores as before.
 bb-eval-5 -> bb-eval-6 stopped failing a bot when we could not hear one of its

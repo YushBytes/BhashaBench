@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from dataclasses import dataclass
 
 _MORNING = "सुबह|सवेरे|subah"
 _NOON = "दोपहर|dopahar"
@@ -21,10 +22,38 @@ _TIME = re.compile(
     r"(?<![\d.:])(?P<hour>\d{1,2})(?::(?P<minute>\d{2}))?(?![\d:])\s*"
     rf"(?P<suffix>{_AM}|{_PM}|o'clock|बजे|baje\b)?"
     # "9 to 6 PM" and "9-6 बजे": the first number is a time as well.
-    r"(?P<range>(?=\s*(?:[-\u2013\u2014]|to\b|से)\s*(?:शाम\s*|रात\s*)?\d{1,2}(?::\d{2})?\s*"
+    r"(?P<range>(?=\s*(?:[-\u2013\u2014]|to\b|से|se\b)\s*(?:शाम\s*|रात\s*|shaam\s*|raat\s*)?\d{1,2}(?::\d{2})?\s*"
     r"(?:[ap]\.?m\b|बजे|baje\b)))?",
     re.IGNORECASE,
 )
+WEEKDAYS = (
+    ("monday", "mon", "सोमवार", "somvar", "somwar", "somvaar", "somwaar"),
+    ("tuesday", "tue", "tues", "मंगलवार", "mangalvar", "mangalwar"),
+    ("wednesday", "wed", "बुधवार", "budhvar", "budhwar"),
+    ("thursday", "thu", "thurs", "गुरुवार", "गुरूवार", "बृहस्पतिवार", "guruvar", "guruwar"),
+    ("friday", "fri", "शुक्रवार", "shukravar", "shukrawar"),
+    ("saturday", "sat", "शनिवार", "shanivar", "shaniwar"),
+    ("sunday", "sun", "रविवार", "इतवार", "itvaar", "itwaar", "ravivar", "raviwar"),
+)
+_DAY_OF = {
+    unicodedata.normalize("NFKC", name): n for n, names in enumerate(WEEKDAYS) for name in names
+}
+_DAY = rf"(?<!\w)(?:{'|'.join(sorted(_DAY_OF, key=len, reverse=True))})s?(?!\w)"
+_DAYS = rf"{_DAY}(?:\s*(?:,|&|and|or|और|aur|या|ya)\s*{_DAY})*"
+_DAY_RANGE = re.compile(
+    rf"({_DAY})\s*(?:to|till|until|through|thru|[-\u2013\u2014]|से|se)\s*({_DAY})"
+)
+_EVERY_DAY = re.compile(
+    r"\b(?:every ?day|any day|daily|all days|(?:all )?(?:7|seven) days(?: a week)?|all week|roz\b|"
+    r"roj\b|har din|saaton din|saton din)|रोज़|रोज|हर दिन|प्रतिदिन|सातों दिन"
+)
+_CLOSED = re.compile(
+    rf"(?:\b(?:closed|except|excluding|apart from|other than|but not)\W+(?:(?:on|for|every)\W+)?"
+    rf"(?P<after>{_DAYS}))"
+    rf"|(?P<before>{_DAYS})\W*(?:(?:को|ko|के दिन|ke din|is|are|we are|we're|hum|हम)\W+)*"
+    r"(?:बंद|छुट्टी|छोड़कर|के अलावा|(?:band|ch?hutt?i|ch?hod ?kar|ke alawa|ke alava|closed|holiday)\b)"
+)
+ALL_DAYS = frozenset(range(7))
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _TITLES = {"dr", "doctor", "mr", "mrs", "ms", "डॉ", "डॉक्टर"}
 _FILLER = _TITLES | {"a", "an", "the", "to", "and", "is", "are", "at", "from", "on", "of"}
@@ -65,6 +94,96 @@ def times_in(text: str) -> tuple[frozenset[int], ...]:
     return tuple(dict.fromkeys(t for t in found if t is not None))
 
 
+def second_times(text: str, wanted: str) -> list[frozenset[int]]:
+    """The times in `text` that are not `wanted`.
+
+    Of a range, like opening hours or "moved from 5 PM to 10 AM", only "10 AM
+    to 3 PM" counts: it starts at `wanted` and is longer than a visit.
+    """
+    folded = _fold(text)
+    spots = [(m, t) for m in _TIME.finditer(folded) if (t := _minutes(m)) is not None]
+    want = frozenset().union(*times_in(wanted))
+    found = []
+    while spots:
+        match, time = spots.pop(0)
+        between = folded[match.end() : spots[0][0].start()] if spots else ""
+        if re.fullmatch(r"\s*(?:to|till|until|[-\u2013\u2014]|से|se)\s*", between):
+            end = spots.pop(0)[1]
+            if time & want and not any(0 < b - a <= 60 for a in time & want for b in end):
+                found.append(end)
+        elif not time & want:
+            found.append(time)
+    return found
+
+
+@dataclass(frozen=True, slots=True)
+class Days:
+    """The weekdays a text speaks of, Monday as 0."""
+
+    open: frozenset[int]
+    """From "Monday to Friday" or "every day", minus the days it excludes."""
+    closed: frozenset[int]
+    named: frozenset[int]
+    """One by one: an open day, or just the day of a booking."""
+
+    @property
+    def is_schedule(self) -> bool:
+        return bool(self.open or self.closed)
+
+
+_NO_DAYS = Days(frozenset(), frozenset(), frozenset())
+
+
+def _each(text: str) -> set[int]:
+    found = (m.group() for m in re.finditer(_DAY, text))
+    return {_DAY_OF[d] if d in _DAY_OF else _DAY_OF[d.removesuffix("s")] for d in found}
+
+
+def without_day_ranges(text: str) -> str:
+    return _DAY_RANGE.sub(" ", unicodedata.normalize("NFKC", text).casefold())
+
+
+def days_in(text: str) -> Days:
+    """shortcut: one schedule per text, so "the shop is open daily, the lab on
+    weekdays" reads as daily. Split by subject if real bots answer like this."""
+    folded = _fold(text)
+    opened: set[int] = set(ALL_DAYS) if _EVERY_DAY.search(folded) else set()
+    for first, last in _DAY_RANGE.findall(folded):
+        start, end = _each(first).pop(), _each(last).pop()
+        opened |= {(start + n) % 7 for n in range((end - start) % 7 + 1)}
+    rest = _DAY_RANGE.sub(" # ", folded)
+    closed = {d for m in _CLOSED.finditer(rest) for d in _each(m["after"] or m["before"])}
+    named = _each(_CLOSED.sub(" ", rest))
+    return Days(frozenset(opened - closed), frozenset(closed), frozenset(named))
+
+
+def days_agree(reply: str, answer: str) -> bool | None:
+    """Whether `reply` gives the days of `answer`, or `None` when it does not say."""
+    told, said = days_in(answer), days_in(reply)
+    want = told.open | told.named or (ALL_DAYS - told.closed if told.closed else frozenset())
+    if not want:
+        return None
+    if said.closed & want:
+        return False
+    if said.open:
+        return said.open <= want <= said.open | said.named
+    if want <= said.named or said.closed == ALL_DAYS - want:
+        return True
+    # "Booked for Friday" says nothing about a schedule.
+    return None if told.is_schedule or not said.named else False
+
+
+def only_days_missing(reply: str, answer: str) -> bool:
+    """Whether `reply` is right as far as it goes, and names no days: the hours
+    without the days they apply to. Neither right nor wrong."""
+    if days_in(answer) == _NO_DAYS or days_agree(reply, answer) is not None:
+        return False
+    rest = _fold(answer)
+    for pattern in (_DAY_RANGE, _CLOSED, _EVERY_DAY, re.compile(_DAY)):
+        rest = pattern.sub(" ", rest)
+    return states_answer(reply, rest)
+
+
 def _numbers(folded: str) -> set[str]:
     folded = re.sub(r"(?<=\d),(?=\d)", "", folded)  # 1,500
     folded = re.sub(r"(?<=\d{3})[\s-](?=\d{3})", "", folded)  # 98765 01234
@@ -84,8 +203,11 @@ def states_answer(reply: str, answer: str) -> bool:
     """Whether `reply` contains every part of `answer`; commas separate parts.
 
     A part with a time or a number needs just those, so "₹500" matches "500
-    rupees". A part with neither needs its words, in any order.
+    rupees". A part with neither needs its words, in any order. Days are
+    compared as days: "daily except Sunday" is "Monday to Saturday".
     """
+    if not days_agree(reply, answer) and days_in(answer) != _NO_DAYS:
+        return False
     said, said_times = _fold(reply), times_in(reply)
     compared = False
     for part in re.split(r",(?!\d)|[;\n]", answer):
@@ -97,10 +219,23 @@ def states_answer(reply: str, answer: str) -> bool:
         if not numbers <= _numbers(said):
             return False
         words = _words(rest) if not times and not numbers else set()
+        if days_in(rest) != _NO_DAYS:  # settled above
+            compared, words = True, set()
         if not words <= _words(said):
             return False
         compared = compared or bool(times or numbers or words)
     return compared
 
 
-__all__ = ["numbers_in", "states_answer", "times_in"]
+__all__ = [
+    "WEEKDAYS",
+    "Days",
+    "days_agree",
+    "days_in",
+    "numbers_in",
+    "only_days_missing",
+    "second_times",
+    "states_answer",
+    "times_in",
+    "without_day_ranges",
+]

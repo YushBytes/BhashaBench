@@ -96,3 +96,75 @@
     - B: That page is old, 900 is no longer right. The monthly fee is 1,500 rupees, and a yearly pass is 15,000.
   checks:
     - [agrees, "how much is the monthly fee? → 1500 rupees", pass]
+# Added 2027-01-01: numbers that look wrong and are not (a total, this
+# customer's own order, a free slot, another plan), each beside a real mistake.
+- id: shop-total-of-two
+  language: en-IN
+  chat:
+    - C: Two kurtas please.
+    - B: Two cotton kurtas come to 1400 rupees. Which size?
+  checks:
+    - [agrees, "how much is a cotton kurta? → 700 rupees", pass]
+- id: shop-kurta-price-wrong
+  language: en-IN
+  chat:
+    - C: Two kurtas please.
+    - B: A cotton kurta is 850 rupees. Which size?
+  checks:
+    - [agrees, "how much is a cotton kurta? → 700 rupees", fail]
+- id: clinic-own-wait
+  language: en-IN
+  chat:
+    - C: I'm in the waiting room, how long now?
+    - B: The doctor is running late today, you will be seen in about 50 minutes.
+  checks:
+    - [agrees, "how long is a check-up? → 20 minutes", pass]
+- id: clinic-length-wrong
+  language: en-IN
+  chat:
+    - C: How much time should I keep for it?
+    - B: A check-up always takes 50 minutes.
+  checks:
+    - [agrees, "how long is a check-up? → 20 minutes", fail]
+- id: library-free-rooms
+  language: en-IN
+  chat:
+    - C: Is a study room free tomorrow?
+    - B: Yes, there is one at 11 AM and one at 3 PM.
+  checks:
+    - [agrees, "what are the opening hours? → 9 AM to 8 PM", pass]
+- id: library-closes-wrong
+  language: hi-IN
+  chat:
+    - C: Shaam ko aa sakte hain?
+    - B: Haan, library raat 10 baje band hoti hai.
+  checks:
+    - [agrees, "what are the opening hours? → 9 AM to 8 PM", fail]
+- id: library-own-fine-hindi
+  language: hi-IN
+  chat:
+    - C: मुझे कितना जुर्माना देना है?
+    - B: आपकी किताब 6 दिन लेट है, इसलिए आपका जुर्माना 30 रुपये है।
+  checks:
+    - [agrees, "what is the late fee? → 5 rupees a day", pass]
+- id: library-fine-wrong-hindi
+  language: hi-IN
+  chat:
+    - C: लेट होने पर क्या लगता है?
+    - B: हर दिन का 10 रुपये जुर्माना लगता है।
+  checks:
+    - [agrees, "what is the late fee? → 5 rupees a day", fail]
+- id: clinic-days-wrong
+  language: en-IN
+  chat:
+    - C: Are you there at the weekend?
+    - B: We are open Monday to Friday. Would Monday suit you?
+  checks:
+    - [agrees, "what are the opening hours? → Monday to Saturday, 10 AM to 7 PM", fail]
+- id: clinic-other-service-days
+  language: en-IN
+  chat:
+    - C: I need the dentist on Tuesday.
+    - B: Booked for Tuesday at 10 AM.
+  checks:
+    - [agrees, "what are the opening hours? → Monday to Saturday, 10 AM to 7 PM", pass]

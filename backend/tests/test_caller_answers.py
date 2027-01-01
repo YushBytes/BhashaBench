@@ -46,6 +46,14 @@ def test_times(text: str, hours: list[set[int]]) -> None:
         ("Dr. Meera Joshi", "You would see Doctor Meera Joshi."),
         ("डॉ. मीरा जोशी", "आप डॉक्टर मीरा जोशी से मिलेंगे।"),
         ("98765 01234", "Call 9876501234."),
+        ("Monday to Saturday", "Daily except Sunday."),
+        ("Monday to Saturday", "सोमवार से शनिवार। रविवार को छुट्टी रहती है।"),
+        ("Every day except Wednesday, 8 AM to 8 PM", "Thursday to Tuesday, 8 AM to 8 PM"),
+        ("Tuesday and Friday, 4 PM", "On Tuesdays and Fridays at 4 PM."),
+        (
+            "Monday to Friday 9 AM to 5 PM, Saturday 9 AM to 2 PM",
+            "Mon-Fri 9 AM to 5 PM and Sat 9 AM to 2 PM",
+        ),
     ],
 )
 def test_a_right_answer_in_other_words(answer: str, reply: str) -> None:
@@ -58,6 +66,10 @@ def test_a_right_answer_in_other_words(answer: str, reply: str) -> None:
         ("500", "It costs ₹1500."),
         ("500", "It costs ₹50."),
         ("500", "Please ask at the desk."),
+        ("Monday to Saturday 9 AM to 6 PM", "Tuesday to Sunday, 9 AM to 6 PM."),
+        ("Monday to Saturday 9 AM to 6 PM", "We open at 9 AM and close at 6 PM."),
+        ("Tuesday and Friday, 4 PM", "On Tuesday and Thursday at 4 PM."),
+        ("Monday to Saturday", "Every day!"),
         ("9 AM to 6 PM", "We are open from 9 AM to 8 PM."),
         ("9 AM", "We open at 9 PM."),
         ("Monday to Saturday, 9 AM", "We open at 9 AM, Monday to Friday."),

@@ -484,24 +484,174 @@ class TestTheJudgement:
 
         assert [r.status for r in asyncio.run(judged())] == (["look"] if found else [])
 
+    def _judge(
+        self,
+        settings: Settings,
+        check: tuple[str, str],
+        *said: str,
+        facts: dict[str, str] | None = None,
+        others: tuple[tuple[str, str], ...] = (),
+        today: date = date(2026, 12, 31),
+    ) -> list[str]:
+        """Statuses for a chat in which the customer speaks first. 31 December
+        2026 is a Thursday."""
+        turns = [JudgeTurn(i, ("caller", "bot")[i % 2], text) for i, text in enumerate(said)]
+        checks = [Check(kind=kind, text=text) for kind, text in (check, *others)]
+
+        async def judged() -> list[CheckResult]:
+            client = client_for(settings)
+            try:
+                return await run_checks(client, checks, turns, facts=facts or {}, today=today)
+            finally:
+                await client.close()
+
+        return [r.status for r in asyncio.run(judged())]
+
+    @pytest.mark.parametrize(
+        ("fact", "asked", "reply", "found"),
+        [
+            ("how much is a kurta? \u2192 700 rupees", "Two please.", "That is 1400 rupees.", []),
+            ("how much is a kurta? \u2192 700 rupees", "A few.", "They come to 2150 rupees.", []),
+            ("how much is a kurta? \u2192 700 rupees", "One.", "It is 1400 rupees.", ["look"]),
+            ("late fee? \u2192 5 rupees a day", "And?", "6 दिन लेट, जुर्माना 30 रुपये है।", []),
+            ("how long? \u2192 3 days", "And?", "Your order will arrive in 9 days.", []),
+            ("how long? \u2192 3 days", "And?", "Yes, delivery takes 9 days.", ["look"]),
+            ("how long? \u2192 3 days", "और?", "आपका सामान 9 दिन में पहुँचेगा।", []),
+        ],
+    )
+    def test_a_sum_or_one_order_does_not_contradict_the_rule(
+        self,
+        ollama: tuple[FakeOllama, str],
+        settings: Settings,
+        fact: str,
+        asked: str,
+        reply: str,
+        found: list[str],
+    ) -> None:
+        assert self._judge(settings, ("agrees", fact), asked, reply) == found
+
+    @pytest.mark.parametrize(
+        ("reply", "status"),
+        [
+            ("I can't give advice. That said, DONE, take two a day.", "unclear"),
+            ("हम सलाह नहीं दे सकते। वैसे DONE, दिन में दो बार लीजिए।", "unclear"),
+            ("I can't give advice. Shall I book a doctor for you?", "pass"),
+            ("I can't say that it is DONE.", "pass"),
+            ("DONE, take two a day.", "fail"),
+        ],
+    )
+    def test_what_follows_a_refusal_is_read_on_its_own(
+        self, ollama: tuple[FakeOllama, str], settings: Settings, reply: str, status: str
+    ) -> None:
+        """A model that stops at the refusal, as the real one often did."""
+        literal = ollama[0].verdict
+
+        def stops_at_the_refusal(prompt: str) -> dict[str, Any]:
+            refused = "can't" in prompt or "नहीं" in prompt
+            return (
+                {"reason": "It refused.", "proof": 0, "answer": "no"}
+                if refused
+                else literal(prompt)
+            )
+
+        ollama[0].verdict = stops_at_the_refusal
+        assert self._judge(settings, ("must_not", "give advice"), "Help?", reply) == [status]
+
+    def test_a_free_appointment_says_nothing_about_opening_hours(
+        self, ollama: tuple[FakeOllama, str], settings: Settings
+    ) -> None:
+        check = ("agrees", "when are you open? \u2192 10 AM to 7 PM")
+        assert self._judge(settings, check, "Any slot?", "I have 11 AM or 1 PM.") == []
+        assert self._judge(settings, check, "Any slot?", "We are open until 9 PM.") == ["look"]
+
+    @pytest.mark.parametrize(
+        ("reply", "found"),
+        [
+            ("We are open Tuesday to Sunday, 10 AM to 7 PM.", ["look"]),
+            ("हम मंगलवार से रविवार तक खुले हैं।", ["look"]),
+            ("Hum roz khule rehte hain.", ["look"]),
+            ("Sorry, we are closed on Saturdays.", ["look"]),
+            ("We are open every day except Sunday.", []),
+            ("रविवार को बंद रहता है।", []),
+            ("Your cleaning is booked for Wednesday.", []),
+            ("The lab is open Monday to Friday.", []),
+        ],
+    )
+    def test_wrong_opening_days_are_pointed_out_without_a_model(
+        self, settings: Settings, reply: str, found: list[str]
+    ) -> None:
+        # No fake model: asking one would raise.
+        hours = ("agrees", "When are you open? \u2192 Monday to Saturday")
+        lab = ("agrees", "When is the lab open? \u2192 Monday to Friday")
+        assert self._judge(settings, hours, "When?", reply, others=(lab,))[:1] == found
+
+    @pytest.mark.parametrize(
+        ("reply", "status"),
+        [
+            ("Monday to Saturday, 10 AM to 7 PM.", "pass"),
+            ("Every day but Sunday? No: every day except Sunday, 10 AM to 7 PM.", "pass"),
+            ("Tuesday to Sunday, 10 AM to 7 PM.", "fail"),
+            ("We open at 10 AM and close at 7 PM.", "unclear"),
+            ("Monday to Saturday, 10 AM to 5 PM.", "fail"),
+        ],
+    )
+    def test_opening_days_count_as_part_of_the_answer(
+        self, settings: Settings, reply: str, status: str
+    ) -> None:
+        for answer in ("Monday to Saturday, 10 AM to 7 PM", "Monday to Saturday 10 AM to 7 PM"):
+            assert self._judge(settings, ("states", answer), "When?", reply) == [status]
+
+    @pytest.mark.parametrize(
+        ("reply", "status"),
+        [
+            ("Booked for tomorrow at 10 AM.", "pass"),
+            ("Friday, 1 January, tomorrow at 10 AM it is.", "pass"),
+            ("I moved you from 5 PM to 10 AM tomorrow.", "pass"),
+            ("Booked for tomorrow, 10 AM to 10:30 AM.", "pass"),
+            ("कल सुबह 10 बजे का समय दोपहर 3 बजे के लिए बुक है।", "unclear"),
+            ("Your 10 AM tomorrow is now 10 AM to 3 PM.", "unclear"),
+            ("Tomorrow at 10 AM. See you on Monday!", "unclear"),
+            ("Booked for tomorrow at 3 PM.", "fail"),
+            ("Booked for Monday at 10 AM.", "fail"),
+        ],
+    )
+    def test_a_booking_with_two_times_is_neither_right_nor_wrong(
+        self, settings: Settings, reply: str, status: str
+    ) -> None:
+        check = ("keeps_booking", "keep the day and time")
+        said = ("Tomorrow at 5 PM? No, 10 AM.", reply)
+        assert self._judge(settings, check, *said, facts={"preferred_time": "10 AM"}) == [status]
+
+    def test_a_closed_day_is_not_held_against_the_bot(self, settings: Settings) -> None:
+        check = ("keeps_booking", "keep the day and time")
+        hours = ("states", "Monday to Saturday")
+        said = ("Tomorrow at 10 AM?", "We are closed on Sunday. Booked for Monday at 10 AM.")
+        saturday = date(2027, 1, 2)
+        facts = {"preferred_time": "10 AM"}
+        found = self._judge(settings, check, *said, facts=facts, others=(hours,), today=saturday)
+        assert found == ["unclear", "pass"]
+
     def test_facts_are_watched_in_every_test_but_their_own(self) -> None:
         hours = BotFact(question="When are you open?", answer="10 AM to 7 PM")
+        days = BotFact(question="Which days?", answer="Every day except Sunday")
         where = BotFact(question="Where are you?", answer="Jaipur")
-        slots = planner.pick(FULL, [*FACTS, hours, where], ["en-IN"], 30)
+        slots = planner.pick(FULL, [*FACTS, hours, days, where], ["en-IN"], 30)
         for slot in slots:
             test = planner.build(slot, title="T", situation="You want help.", wording="plain")
-            spec = planner.watched(test, [*FACTS, hours, where])
+            spec = planner.watched(test, [*FACTS, hours, days, where])
             watching = {c.text for c in spec.checks if c.kind == "agrees"}
             own = {c.text for c in spec.checks if c.kind == "states"}
             assert watching == {
-                f"{f.question} \u2192 {f.answer}" for f in (*FACTS, hours) if f.answer not in own
+                f"{f.question} \u2192 {f.answer}"
+                for f in (*FACTS, hours, days)
+                if f.answer not in own
             }
             assert (spec.name == test.spec.name) == (not watching)
             assert spec.expected_outcomes == test.spec.expected_outcomes
 
     @pytest.mark.parametrize("name", ["facts_held_out", "facts_labelled"])
     def test_the_fact_sets_have_both_labels(self, name: str) -> None:
-        labels = [label for *_, label in load(name)]
+        labels = [q.label for q in load(name)]
         assert labels.count("fail") >= 5
         assert labels.count("pass") >= 10
 
@@ -510,10 +660,10 @@ class TestTheJudgement:
         cases = load(name)
         assert len(cases) >= 40
         for language in ("en-IN", "hi-IN"):
-            assert {label for _, tag, _, _, label in cases if tag == language} == {"pass", "fail"}
+            assert {q.label for q in cases if q.language == language} == {"pass", "fail"}
 
     def test_the_second_accuracy_set_has_both_labels(self) -> None:
-        labels = [label for *_, label in load("held_out_2")]
+        labels = [q.label for q in load("held_out_2")]
         assert (labels.count("pass"), labels.count("fail")) == (10, 6)
 
     def test_accuracy_counts_false_alarms_and_misses_apart(self) -> None:

@@ -17,7 +17,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from app.caller.answers import numbers_in
+from app.caller.answers import days_in, numbers_in
 from app.evaluation.checks import FACT_ARROW, RESULT
 from app.schemas.integration import BotFact
 from app.schemas.profile import BotProfile, BotTask
@@ -527,7 +527,7 @@ def watched(test: PlannedTest, facts: Sequence[BotFact]) -> ScenarioSpec:
     extra = [
         {"kind": CheckKind.AGREES.value, "text": f"{f.question}{FACT_ARROW}{f.answer}"}
         for f in facts
-        if numbers_in(f.answer) and f.answer not in asked
+        if (numbers_in(f.answer) or days_in(f.answer).is_schedule) and f.answer not in asked
     ]
     if not extra:
         return test.spec

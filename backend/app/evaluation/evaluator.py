@@ -35,7 +35,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.caller.answers import states_answer
+from app.caller.answers import only_days_missing, states_answer
 from app.evaluation import scripts
 from app.evaluation.checks import LOOK
 from app.evaluation.metrics import character_error_rate, word_error_rate
@@ -201,15 +201,15 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
     # -- The answer the bot's owner told us to expect -----------------------
     answer = evidence.get("expected_answer")
     if answer is not None and task["status"] == PASS:
-        right = states_answer("\n".join(texts), answer)
-        metrics["expected_answer"] = {"value": int(right), "status": PASS if right else FAIL}
-        criteria.append(
-            {
-                "name": "expected_answer",
-                "status": PASS if right else FAIL,
-                "reason": f"the replies {'contain' if right else 'do not contain'} '{answer}'",
-            }
-        )
+        said = "\n".join(texts)
+        if states_answer(said, answer):
+            right, reason = PASS, f"the replies contain '{answer}'"
+        elif only_days_missing(said, answer):
+            right, reason = UNDETERMINED, f"the replies leave out the days of '{answer}'"
+        else:
+            right, reason = FAIL, f"the replies do not contain '{answer}'"
+        metrics["expected_answer"] = {"value": int(right == PASS), "status": right}
+        criteria.append({"name": "expected_answer", "status": right, "reason": reason})
 
     # -- The booking, in the owner's own list --------------------------------
     look = evidence.get("booking_check")

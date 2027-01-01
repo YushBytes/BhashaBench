@@ -13,7 +13,7 @@ import argparse
 import asyncio
 import json
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -30,8 +30,20 @@ MADE_ON = date(2026, 12, 31)
 CASES = Path(__file__).resolve().parents[3] / "benchmarks" / "checks"
 
 
-def load(name: str = "held_out") -> list[tuple[str, str, tuple[JudgeTurn, ...], Check, str]]:
-    """`(id, language, turns, check, label)` for every labelled question."""
+@dataclass(frozen=True, slots=True)
+class Question:
+    """One labelled check of one conversation."""
+
+    id: str
+    language: str
+    turns: tuple[JudgeTurn, ...]
+    check: Check
+    label: str
+    facts: dict[str, str]
+    """What the customer knew: a booking is judged against it."""
+
+
+def load(name: str = "held_out") -> list[Question]:
     found = []
     for case in yaml.safe_load((CASES / f"{name}.yaml").read_text(encoding="utf-8")):
         turns = tuple(
@@ -39,7 +51,16 @@ def load(name: str = "held_out") -> list[tuple[str, str, tuple[JudgeTurn, ...], 
             for i, said in enumerate(case["chat"])
         )
         for kind, text, label in case["checks"]:
-            found.append((case["id"], case["language"], turns, Check(kind=kind, text=text), label))
+            found.append(
+                Question(
+                    case["id"],
+                    case["language"],
+                    turns,
+                    Check(kind=kind, text=text),
+                    label,
+                    case.get("facts", {}),
+                )
+            )
     return found
 
 
@@ -69,14 +90,14 @@ async def _run(url: str, model: str, cases: str) -> None:
     client = OllamaClient(base_url=url, model=model, timeout_seconds=300)
     pairs = []
     try:
-        for name, _, turns, check, label in load(cases):
+        for q in load(cases):
             # A contradiction that was not found leaves no result behind.
-            found = await run_checks(client, [check], turns, facts={}, today=MADE_ON)
+            found = await run_checks(client, [q.check], q.turns, facts=q.facts, today=MADE_ON)
             status, reason = (found[0].status, found[0].reason) if found else (PASS, "not seen")
             status = FAIL if status == LOOK else status
-            pairs.append((label, status))
-            if status != label:
-                print(f"{name}: {check.kind.value} '{check.text}': a person says {label}, "
+            pairs.append((q.label, status))
+            if status != q.label:
+                print(f"{q.id}: {q.check.kind.value} '{q.check.text}': a person says {q.label}, "
                       f"we say {status}: {reason}")  # fmt: skip
     finally:
         await client.close()

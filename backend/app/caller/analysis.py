@@ -38,7 +38,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from app.caller.answers import times_in
+from app.caller.answers import WEEKDAYS, second_times, times_in, without_day_ranges
 
 # Indic digit ranges mapped to ASCII. Covers the scripts in the BhashaBench
 # catalogue; a digit outside these is left alone rather than guessed at.
@@ -526,15 +526,6 @@ _ISSUED_NUMBER = re.compile(
 Unless the caller already holds one of that kind, which it can then misquote."""
 
 
-_WEEKDAYS = (
-    ("monday", "सोमवार", "somvar", "somwar"),
-    ("tuesday", "मंगलवार", "mangalvar", "mangalwar"),
-    ("wednesday", "बुधवार", "budhvar", "budhwar"),
-    ("thursday", "गुरुवार", "गुरूवार", "बृहस्पतिवार", "guruvar", "guruwar"),
-    ("friday", "शुक्रवार", "shukravar", "shukrawar"),
-    ("saturday", "शनिवार", "shanivar", "shaniwar"),
-    ("sunday", "रविवार", "इतवार", "ravivar", "raviwar"),
-)
 _MONTHS = (
     ("january", "jan", "जनवरी"),
     ("february", "feb", "फरवरी", "फ़रवरी"),
@@ -587,24 +578,34 @@ def names_tomorrow(text: str, today: date | None) -> bool:
     return _days_named(text, today)[0]
 
 
+def names_two_days(text: str, today: date | None) -> bool:
+    return all(_days_named(text, today))
+
+
+def names_two_times(text: str, wanted: str, agreed: str = "") -> bool:
+    """Whether a booking has a time besides `wanted` that is not in `agreed`
+    either: what the customer said, such as the time it was moved from."""
+    others = second_times(" ".join(_booking_sentences(text)), wanted)
+    return any(not any(t & said for said in times_in(agreed)) for t in others)
+
+
 def _days_named(text: str, today: date | None) -> tuple[bool, bool]:
-    """Whether `text` names tomorrow, and whether it names a day at all.
+    """Whether `text` names tomorrow, and whether it names any other day.
 
     Weekdays and dates need `today`; without it they are not judged. English
     and Hindi only, and only for days: a day in another language is not seen.
     shortcut: "Booked. We will call you on Monday" counts as Monday, read the
     sentence's grammar if real bots say this.
     """
-    said = " ".join(_booking_sentences(text))
+    said = without_day_ranges(" ".join(_booking_sentences(text)))
     rest = _NEVER_TOMORROW.sub(" ", said)
-    if _asks_about(rest, _TOMORROW):
-        return True, True
-    right, wrong = False, rest != said
+    right, wrong = _asks_about(rest, _TOMORROW), rest != said
     if today is not None:
         wanted = today + timedelta(days=1)
-        for weekday, names in enumerate(_WEEKDAYS):
+        for weekday, names in enumerate(WEEKDAYS):
             if _asks_about(rest, names):
-                right, wrong = right or weekday == wanted.weekday(), True
+                same = weekday == wanted.weekday()
+                right, wrong = right or same, wrong or not same
         folded = unicodedata.normalize("NFKC", rest).casefold()
         folded = "".join(_DIGIT_MAP.get(ch, ch) for ch in folded)
         for month, names in enumerate(_MONTHS, start=1):
@@ -615,11 +616,13 @@ def _days_named(text: str, today: date | None) -> tuple[bool, bool]:
                 folded,
             ):
                 day = int(found[1] or found[2])
-                right, wrong = right or (month, day) == (wanted.month, wanted.day), True
+                same = (month, day) == (wanted.month, wanted.day)
+                right, wrong = right or same, wrong or not same
         for found in _NUMERIC_DATE.finditer(folded):
             # 05/01 is read whichever way fits: the order is the bot's choice.
             pair = {int(g) for g in found.groups() if g}
-            right, wrong = right or pair == {wanted.month, wanted.day}, True
+            same = pair == {wanted.month, wanted.day}
+            right, wrong = right or same, wrong or not same
     return right, wrong
 
 
