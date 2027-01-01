@@ -44,4 +44,6 @@
 - [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md): the 15 phases
 - [EXECUTION_CHECKPOINT.md](EXECUTION_CHECKPOINT.md): the work log
 - [PHRASE_REVIEW.md](PHRASE_REVIEW.md): caller phrases awaiting a fluent speaker
+- [phrase-review/conversations-hi.md](phrase-review/conversations-hi.md): Hindi
+  and Hinglish conversations awaiting a fluent speaker
 - [JUDGE_VALIDATION.md](JUDGE_VALIDATION.md): checking the AI judge

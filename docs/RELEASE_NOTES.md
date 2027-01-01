@@ -27,6 +27,17 @@ Not released. Waiting for the owner's review and approval.
 - Each bot has its own page.
 - `bb-eval-7`: a written test is judged by its own checks. Results of the
   ready-made tests do not change.
+- `bb-eval-8`: wrong opening days are noticed, and a booking for two times in
+  one reply, or a refusal that may not have been kept, is "not clear" instead
+  of passed. Results from before and after are not comparable for those.
+- With voice testing switched on, a text bot is no longer sent through the speech
+  tools too. That cost about 28 seconds in ten tests.
+
+**Fixed**
+
+- The server's log no longer holds a bot's cookies or its full address
+  ([SECURITY.md](SECURITY.md)).
+- An unreachable database is given up on after 10 seconds, not 130.
 
 **Upgrade**
 

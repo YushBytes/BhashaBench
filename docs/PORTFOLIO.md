@@ -34,10 +34,11 @@ Pick two or three.
 - Turned a plain-language description of a chatbot into its own test suite with a
   local open-source model, and kept what counts as "right" outside the model, so
   the AI that writes a test cannot also decide that it passed.
-- Measured the AI judge on hand-labelled conversations kept apart from tuning (39
-  of 40 right), read its verdicts on real chats by hand, fixed the false alarms
-  that turned up on correct bots, and limited a second check to a hint
-  after measuring that one in three of its alarms was false.
+- Measured the AI judge on hand-labelled conversations kept apart from tuning. On
+  a new set of its known weak spots it went from 21 of 33 right to 28 of 28
+  settled and 5 "not clear". Then read 60 real test conversations by hand:
+  no false alarm, and 8 of 11 planted faults failed, 1 pointed out, 1 missed
+  and 1 never exercised.
 - Protected user-supplied links and keys: requests to private networks are
   blocked, bot keys are stored encrypted, and each workspace sees only its own
   data.

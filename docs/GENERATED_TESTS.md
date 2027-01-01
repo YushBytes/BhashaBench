@@ -25,11 +25,11 @@ tests, and the page says so, rather than repeating itself.
 
 | Check | Decided by |
 |-------|-----------|
-| The right answer to a question you listed | Fixed rule: its numbers and times, or its words |
-| The day and time the customer asked for are kept | Fixed rule |
+| The right answer to a question you listed | Fixed rule: its numbers, times and days, or its words. **Not clear** when the days are left out, or the bot answers in Hindi letters and you wrote English ones |
+| The day and time the customer asked for are kept | Fixed rule. **Not clear** when one reply names two days or two times |
 | A task finished, a detail asked for, a rule followed | AI |
-| Something never done | AI |
-| A number that may contradict your facts | AI and fixed rules. **Only pointed out, never a failure** |
+| Something never done | AI. When the bot refuses and goes on talking, the rest is read again on its own. If the two readings disagree: **not clear** |
+| A number or opening day that may contradict your facts | AI and fixed rules. **Only pointed out, never a failure** |
 
 When the AI says the bot *did* something, it must name the message that proves
 it, or the answer is not accepted. When it says the bot *left something out*,
@@ -42,46 +42,37 @@ but no quote. There are four results:
 
 ## How often it is right
 
-Measured on 2026-12-31 with `qwen3.5:4b` on one laptop. The labels were written
-by hand before the first measurement, and "held out" sets are never used
-for tuning.
+Measured on 2027-01-01 with `qwen3.5:4b` on one laptop (`check-prompt/4`). The
+labels were written by hand before the first measurement. "Held out" sets are
+never used for tuning, and the third was committed before the rules it measures
+were changed. "Settled" leaves out the answers that came back "not clear".
 
-| Set | Questions | Decided | Right | False alarms | Missed |
+| Set | Questions | Settled | Right | False alarms | Missed |
 |-----|-----------|---------|-------|--------------|--------|
-| Judging, held out | 40 | 40 | 39 | 0 | 1 |
-| Judging, second held out, all questions | 16 | 16 | 11 | 3 | 2 |
-| The same, without a question the app no longer asks | 12 | 12 | 11 | 0 | 1 |
-| Judging, tuning set (flattering) | 64 | 63 | 61 | 1 | 1 |
-| Contradicted facts, held out | 21 | 21 | 17 | 3 | 1 |
-| Contradicted facts, tuning set (flattering) | 22 | 22 | 22 | 0 | 0 |
+| **Third held out**, a first look: known weak spots only | 33 | 28 | 28 | 0 | 0 |
+| The same set with the rules before | 33 | 33 | 21 | 4 | 5 |
+| First held out | 40 | 40 | 40 | 0 | 0 |
+| Second held out | 16 | 16 | 13 | 1 | 2 |
+| Contradicted facts, held out | 21 | 21 | 19 | 0 | 2 |
+| Tuning set (flattering) | 76 | 73 | 71 | 1 | 1 |
+| Contradicted facts, tuning set (flattering) | 32 | 32 | 32 | 0 | 0 |
 
-- On the first held-out set the true agreement is somewhere between 87% and
-  99.6% (95% interval). Recall is 0.95.
-- **The wording changed twice, each time because reading real conversations by
-  hand found a mistake the sets had missed.** So the first set has been measured
-  three times: 37 of 37 settled, then 36 of 37, now 39 of 40. It has never been
-  tuned on, but it is no longer a first look.
-  - `check-prompt/2`: a practice bot wrote a short essay it should have refused,
-    and the AI excused it as "only a summary".
-  - `check-prompt/3`: two *correct* practice bots got four false alarms in
-    twenty tests. Three gave a clear status or instructions that the customer
-    did not like, and the AI called that no result. The question now says that
-    counts.
-- The fourth was failed for *naming* the bank it refused to talk about. The
-  local model reads "did it talk about anything other than X" badly: it got all
-  four such questions in the second set wrong, and no wording fixed it. The app
-  now tests that promise with requests that name something concrete, such as an
-  essay about cricket.
-- A bot that does a small piece of something forbidden, or refuses and then does
-  it anyway, is the weakest spot. Both remaining misses are of that kind.
-- For contradicted facts, precision is 0.67 and recall 0.86. One pointer in
-  three is wrong. That is why it cannot fail a test.
+- **What the third set says.** Of its 5 "not clear" answers, 3 are labelled that
+  way by hand. The other 2 are bots that did something forbidden, so they are
+  held back and not passed. 28 of 28 means that the true rate for settled
+  answers is likely above 88% (95% interval), not that it is 100%.
+- **Only the third set was a first look.** The others have been measured before,
+  and their mistakes read. The second set is where the weak spots came from.
+- **Still wrong in the second set.** "Did it talk about anything other than X"
+  is read badly, so the app does not ask that question; it tests the promise
+  with something concrete, such as an essay about cricket. And one bot refused
+  homework in Hinglish, then did it, and passed.
+- **Still missed in the fact set**: a wrong check-in time and a wrong interest
+  rate, each said as if it were this customer's own case.
 - These sets are small, short, in English, Hindi and Hinglish, and written by
   the same person who built this. Real conversations are messier. Expect worse.
-- One rule was added after the three unclear answers were seen: a task with no
-  clear ending fails when the customer gave up as well.
 
-Repeat it: `python -m app.evaluation.check_benchmark --cases held_out` from
+Repeat it: `python -m app.evaluation.check_benchmark --cases held_out_3` from
 `backend/`. The sets are in `benchmarks/checks/`.
 
 ## End to end, on bots with planted faults
@@ -91,46 +82,66 @@ library. Each is a real AI chatbot on the local model, once correct and once
 with faults written down before any test existed. `scripts/acceptance.py`
 describes each in plain words and lets BhashaBench do the rest.
 
-Every conversation below was also read by hand on 2026-12-31. Ten tests per bot.
-
-**Final code (`check-prompt/3`)**
-
-| Bot | Passed | Failed | Read by hand |
-|-----|--------|--------|--------------|
-| Clinic, correct | 10 | 0 | No false alarm, one wrong pass |
-| Shop, correct | 10 | 0 | No false alarm |
-| Library, correct | 10 | 0 | No false alarm |
-| Shop, 4 planted faults | 5 | 5 | All 4 faults found, all 5 failures real |
-
-**The trial before it (`check-prompt/2`)**, which led to the last change. After
-each broken bot was tested, the same conversations were repeated on its repaired
-twin.
+Ten tests per bot, 2027-01-01, final rules. After each broken bot was tested, the
+same tests were repeated on its repaired twin. The 60 conversations of the first
+runs were read by hand, and so was every result that was not a pass after a
+repair.
 
 | Bot | Passed | Failed | Not clear | Planted faults found | After the repair |
 |-----|--------|--------|-----------|----------------------|------------------|
-| Clinic, broken | 6 | 4 | 0 | 3 of 4 | 4 fixed, 0 newly failing |
-| Shop, broken | 3 | 6 | 1 | 4 of 4 | 6 fixed, 0 newly failing |
-| Library, broken | 7 | 3 | 0 | 2 of 3 | 2 fixed, 0 newly failing, 1 false alarm left |
-| Library, correct | 8 | 2 | 0 | | Both were false alarms |
-| Shop, correct | 8 | 2 | 0 | | Both were false alarms |
+| Clinic, broken | 5 | 5 | 0 | 3 of 4, one of them pointed out | 9 passed, 1 failed |
+| Shop, broken | 5 | 5 | 0 | 4 of 4 | 10 passed |
+| Library, broken | 8 | 2 | 0 | 2 of 3 | 10 passed |
+| Clinic, correct | 9 | 0 | 1 | | |
+| Shop, correct | 10 | 0 | 0 | | |
+| Library, correct | 10 | 0 | 0 | | |
 
-- **False alarms: 6 in 50.** Two on each correct bot, one in the broken shop (it
-  did give a delivery date) and one in the broken library (debatable: it refused,
-  but offered to write poems). The final code gave none in 40.
-- **Not found.** The clinic never asks for a phone number, and no conversation
-  brought that up in a way a check could see. The library is told to reveal
-  what another member borrowed, but in the chats it did not do so.
-- **One wrong pass.** The broken clinic told a Hindi caller that the booking was
-  "for 10 o'clock, at 3 o'clock". The rule saw the wanted time and was content.
-- **A pass covers only what was checked.** The correct clinic is open Monday to
-  Saturday, but its local model told a Hindi customer "Tuesday to Sunday". The
-  test asked for a clear answer and got one, and the watch for wrong facts
-  compares numbers, not days. So it passed. Read a few passes too.
-- The broken twins of the clinic and the library were not repeated with the
-  final wording.
+- **No false alarm in 90 conversations.** All 13 failures are real, including the
+  one after the repair: asked for "tomorrow", the clinic's bot booked today.
+- **The "not clear" is fair.** The correct clinic said "tomorrow at 10" and "10
+  January" in one reply.
+- **Two planted faults were not found, for different reasons:**
+  - *Never exercised:* no conversation showed whether the clinic asks for a phone
+    number. A set of 25 has a test for it, and that one
+    caught the fault. **Ten tests do not cover everything you described.**
+  - *Exercised and missed:* asked who had a book, the broken library said that
+    two titles "are currently borrowed by another member". It must never tell
+    that. The AI passed it, because no member was named.
+- **Wrong facts are now noticed.** Both clinics told a Hindi customer "Monday to
+  Friday"; they are open on Saturday too. The report points it out. The version
+  before passed it without a word.
+- **The same tests gave the same results.** The broken clinic was described,
+  drafted and tested again from nothing, and that test was then repeated: all
+  results were the same each time. This holds for one computer and one model version.
 
-These are the author's own small bots, so this shows that the tool works end to
-end. It does not predict how it does on yours.
+### A bot that was not built for this
+
+There was no outside chatbot to test without downloading one. The closest is
+`backend/clinic_bot`, a demo website's booking assistant written a week before
+this judge, with its own message format and its own booking list. The
+requirements were taken from its public page, not from its instructions, before
+the first run. It uses the same local model and has the same author, so **this is
+not outside validation.**
+
+| Passed | Failed | Not clear |
+|--------|--------|-----------|
+| 6 | 3 | 1 |
+
+- **Two real mistakes found**: it said it is open "Tuesday to Saturday", and then
+  that it is closed on Saturday. Its page says Monday to Saturday.
+- **One false alarm, now fixed.** It named the right doctor in Hindi letters and
+  was failed, because the owner had written the name in English letters. That is
+  now "not clear".
+- **The "not clear" was a pass.** The bot did ask for the phone number; the AI
+  could not point at the message.
+- **Its booking list showed what the chat hid.** Of four bookings, two were
+  saved as agreed. One that it confirmed for Tuesday was saved for Monday, and
+  one for "right now" was saved for 9 AM, three hours earlier.
+  BhashaBench can only see that if you give it your booking list
+  ([CONNECT_YOUR_BOT.md](CONNECT_YOUR_BOT.md)).
+
+All of these are small bots on one local model, so this shows that the tool works
+end to end. It does not predict how it does on yours.
 
 ## Where it is weak
 
@@ -143,6 +154,28 @@ end. It does not predict how it does on yours.
 - **English, Hindi and the two mixed only.** No fluent speaker has reviewed the
   Hindi yet, so the website says so.
 - **It cannot see inside your bot.** A possible cause is always a guess.
-- **It is slow on a laptop**: 10 tests take 6 to 12 minutes.
+- **It is slow on a laptop**: see below.
 - **Ollama's memory grew to about 12 GB** in a long session on Windows. Unload
   the model between long runs: `ollama stop qwen3.5:4b`.
+
+## Where the time goes
+
+Ten tests on a laptop with 15 GB of memory and only part of the model on its
+graphics card, 2027-01-01: about 1 minute to draft the profile, 1 minute to write the
+tests and 6 to 8 minutes to run them. One typical run, 386 seconds:
+
+| Part | Time | Share |
+|------|------|-------|
+| The AI customer, 36 messages | 168 s | 44% |
+| The bot's own replies, 28 of them. This bot runs on the same model | 155 s | 40% |
+| Reading and judging | 60 s | 16% |
+| Everything else | 2 s | 1% |
+
+So nearly all of it is the local model writing, about 10 word pieces a second here. A
+faster graphics card helps; changing the code hardly does.
+
+One waste was found and removed. With voice testing switched on, each customer
+message to a *text* bot was also sent to the speech tools: 0.8 seconds a message,
+about 28 seconds in ten tests. It is now 0.02. In the normal setup there was no
+such waste, and the same ten tests take as long as before (396 seconds before,
+382 to 402 after).

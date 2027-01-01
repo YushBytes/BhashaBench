@@ -613,7 +613,7 @@ Both are used through the services Phases 4 and 5 built. There is no second
 adapter, no second client and no new vendor constant.
 
 **Timbre** synthesises the caller's turn, inside Phase 6's `CallerService`. The
-pipeline forces synthesis on regardless of `CALLER_SYNTHESISE_AUDIO`: a run
+pipeline (except in a `text_bot_test`, where nothing is spoken) forces synthesis on regardless of `CALLER_SYNTHESISE_AUDIO`: a run
 that moves audio has nothing to send without it, and that setting exists to
 stop Phase 6's *text* conversations billing a provider per turn.
 

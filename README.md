@@ -115,7 +115,7 @@ Describe it like this:
 That bot is broken on purpose. Change its link to
 `http://practice-bots:8097/clinic/chat` to "repair" it, then choose **Test
 again**. There is also a `shop` and a `library`, each with a `-faulty` twin.
-Ten tests take 6 to 10 minutes on a laptop.
+Ten tests take 8 to 10 minutes on a laptop, nearly all of it the AI writing.
 
 No Ollama? The ready-made tests still work. To stop, keeping every account and
 result:
@@ -153,7 +153,7 @@ their reasons are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | `backend/practice_bots/` | Three small AI chatbots, each with a broken twin |
 | `backend/reference_bot/`, `backend/clinic_bot/` | A scripted practice bot, and a demo clinic website |
 | `backend/voice_service/` | The free speech tools for voice bots |
-| `backend/tests/` | 3553 tests across 88 modules |
+| `backend/tests/` | 3600 tests across 88 modules |
 | `scenarios/` | The ready-made conversations |
 | `benchmarks/` | Labelled sets that measure the judge, and the baseline that stops a change from making results worse |
 | `scripts/` | Acceptance test, backup, restore, load test and stack check |

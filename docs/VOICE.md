@@ -95,7 +95,8 @@ The Hindi model writes "दस बजे", not "10 बजे", and no punctuatio
 turn its words into digits, sentences and questions before anything is scored
 (`backend/voice_service/hindi.py`).
 
-The practice bot on each kind of line, 2026-12-31, 4 conversations each. It
+The practice bot on each kind of line, 4 conversations each. Run on 2026-12-31 and
+again on 2027-01-01 with the same result in all ten. It
 fails the unclear request on purpose, so 3 of 4 is its best:
 
 | Line | English | Hindi |
@@ -106,10 +107,29 @@ fails the unclear request on purpose, so 3 of 4 is its best:
 | Faster speech | 2 passed | 3 passed |
 | Slower speech | 3 passed | 2 passed |
 
-Four of the five extra failures came when the caller gave a phone number, and
-one when the caller asked for the booking. The same words worked on the clear
-line, so the practice bot most likely misheard them. Each line was tried once, so this shows that the
-choices work, not how much harder each line is.
+**Why it did worse on some lines.** The recordings were played back to the
+listening tool on 2027-01-01. The caller was mostly heard well, but spelled
+differently: "987-650-1234" for "9876501234", or "अप्पॉइंटमेंट" for
+"अपॉइंटमेंट". The practice bot compares exact phrases, so it gave up. A real bot
+would likely cope, so this shows that the choices work, not how hard each line is.
+
+**Is the line really changed?** Measured in the saved recordings, not taken from
+the settings:
+
+| Line | What the recordings show |
+|------|--------------------------|
+| Phone line | 33 to 47% less sound outside the telephone range. A mild change for this bot, because it takes telephone-rate sound (8 kHz) on every line |
+| Noisy line | Speech is 24 to 40 dB louder than the pauses, down from 44 to 79 |
+| Faster speech | 1.16 to 1.20 times as fast. The setting says 1.3; the voice does not go that far |
+| Slower speech | 0.79 to 0.82 times as fast. The setting says 0.75 |
+
+**Does the report match the recording?** 73 bot replies from both languages and
+all five lines were listened to again, and all 73 had the same words. This is the
+same listening tool twice, so it proves that the report belongs to the recording,
+not that every word was heard right.
+
+In a Hindi call the practice bot's "I did not understand" is an English sentence,
+and the Hindi listener writes it as Hindi sounds that mean nothing.
 
 Other limits:
 

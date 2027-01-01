@@ -98,6 +98,11 @@ apply to the run:
   undetermined, unless another one failed. A `look` result, a number that may
   contradict the owner's facts, is left out of the verdict. How often the AI's
   readings are right: [GENERATED_TESTS.md](GENERATED_TESTS.md).
+- `bb-eval-8`: weekdays in an expected answer are compared as days, so "Tuesday
+  to Sunday" no longer matches "Monday to Saturday". Days left out make the
+  result `undetermined`. In a written test, a booking confirmed for two days or
+  two times in one reply, and a refusal the bot may not have kept, are
+  undetermined as well.
 - **`undetermined`** — the run is unfinished, or ended with `provider_error`,
   `audio_validation_failed`, `external_bot_unavailable`, `abandoned` or
   `cancelled`. Never counted as a failure.
