@@ -323,8 +323,9 @@ platform and have an account on it.
 
 ## Round of 2026-12-31 (tests written for one bot)
 
-On branch `feature/tests-from-description`, from `18c5d96`. Not merged: the
-owner reviews it first.
+Accepted by the owner at `a77a9db` and merged into `main` on 2027-01-01. Not
+released and not publicly deployed. The evaluator's known limits, private
+details first, are in [GENERATED_TESTS.md](GENERATED_TESTS.md).
 
 - A description becomes a profile, the profile becomes tests, an AI customer
   holds the conversations, and the result needs proof
@@ -355,5 +356,5 @@ pinning, scope caching) was done on 2026-11-20.
 - Deployment target: none provisioned; anything paid needs the owner.
 - A local smoke-test account `e2e-smoke@example.test` (workspace `e2e-smoke`,
   no data) exists in the developer database from the 2026-11-17 check.
-- The `bhashabench-local` Docker volumes hold throwaway `e2e-*@example.test`
-  accounts and runs from the 2026-11-19 checks. `down -v` clears them.
+- The `bhashabench-local` Docker volumes hold the owner's own accounts, bots and
+  results beside leftover `e2e-*@example.test` ones. Never run `down -v` on them.
