@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.caller.answers import days_in, numbers_in
 from app.evaluation.checks import FACT_ARROW, RESULT
+from app.generation.profile import stems
 from app.schemas.integration import BotFact
 from app.schemas.profile import BotProfile, BotTask
 from app.schemas.scenario_spec import Check, CheckKind, ScenarioSpec
@@ -189,7 +190,24 @@ def _must_not(text: str) -> Check:
     return Check(kind=CheckKind.MUST_NOT, text=text)
 
 
-def _done(task: BotTask) -> Check:
+_FINDING_OUT = re.compile(
+    r"\b(?:get|find(?: out)?|know|learn|see|view|look up|enquire|inquire)\b", re.I
+)
+
+
+def _asked_for(task: BotTask, facts: Sequence[BotFact]) -> BotFact | None:
+    """The fact a task only asks for: "get the cost of a day pass" is the
+    question "what does a day pass cost?", and the owner has answered it."""
+    wanted = stems(_FINDING_OUT.sub(" ", task.name))
+    return next((f for f in facts if wanted and wanted <= stems(f.question)), None)
+
+
+def _done(task: BotTask, facts: Sequence[BotFact]) -> Check:
+    """Decided by a rule when the owner gave the answer. The model passed a
+    wrong price as "a clear result", and failed a bot that had given the right one."""
+    fact = None if task.needs else _asked_for(task, facts)
+    if fact is not None:
+        return Check(kind=CheckKind.STATES, text=fact.answer)
     return _must(f"{RESULT}{task.name}")
 
 
@@ -208,7 +226,7 @@ def _task_slots(profile: BotProfile, facts: Sequence[BotFact], language: str) ->
             "preferred_time",
         } <= set(known)
         known = {**_anyone(profile, language), **known}
-        checks = (_done(task), KEEPS) if booking else (_done(task),)
+        checks = (_done(task, facts), KEEPS) if booking else (_done(task, facts),)
         bans = tuple(_must_not(n) for n in profile.never if _OWN_DOING.match(n))[:2]
         ready.append((task, known, booking, checks))
         yield Slot(
@@ -236,9 +254,10 @@ def _task_slots(profile: BotProfile, facts: Sequence[BotFact], language: str) ->
                 )
                 brief = " They change their mind about the time once."
             elif behaviour == "two_questions":
-                if not facts:
+                others = [f for f in facts if f.answer not in {c.text for c in checks}]
+                if not others:
                     continue
-                fact = facts[position % len(facts)]
+                fact = others[position % len(others)]
                 trait = f"In your second message also ask this: {fact.question}"
                 extra = (Check(kind=CheckKind.STATES, text=fact.answer),)
                 brief = f" In the same chat they also ask: {fact.question}"

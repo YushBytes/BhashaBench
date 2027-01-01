@@ -1,8 +1,8 @@
 """Clock times in a reply, and whether a reply states an expected answer.
 
 Deterministic, and only as clever as its patterns: digits, clock times and
-words are compared. Numbers written as words ("five hundred") are not read, so
-such a reply counts as not giving the number.
+words are compared. Of numbers written as words only a short count of time is
+read ("seven days"); "five hundred" counts as not giving the number.
 """
 
 from __future__ import annotations
@@ -44,8 +44,8 @@ _DAY_RANGE = re.compile(
     rf"({_DAY})\s*(?:to|till|until|through|thru|[-\u2013\u2014]|से|se)\s*({_DAY})"
 )
 _EVERY_DAY = re.compile(
-    r"\b(?:every ?day|any day|daily|all days|(?:all )?(?:7|seven) days(?: a week)?|all week|roz\b|"
-    r"roj\b|har din|saaton din|saton din)|रोज़|रोज|हर दिन|प्रतिदिन|सातों दिन"
+    r"\b(?:every ?day|any day|daily|all days|(?:all|open) 7 days|7 days (?:a|per) week|all week|"
+    r"roz\b|roj\b|har din|saaton din|saton din)|रोज़|रोज|हर दिन|प्रतिदिन|सातों दिन"
 )
 _CLOSED = re.compile(
     rf"(?:\b(?:closed|except|excluding|apart from|other than|but not)\W+(?:(?:on|for|every)\W+)?"
@@ -62,10 +62,24 @@ _FILLER = _TITLES | {"a", "an", "the", "to", "and", "is", "are", "at", "from", "
 _FILLER |= {"से", "और", "तक", "है", "हैं"}
 
 
+_COUNT_OF_TIME = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+    "nine": 9, "ten": 10, "twelve": 12, "fourteen": 14, "fifteen": 15, "thirty": 30,
+    "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "सात": 7, "दस": 10,
+    "teen": 3, "paanch": 5, "saat": 7, "das": 10,
+}  # fmt: skip
+_COUNTED = re.compile(
+    rf"(?<!\w)(?:{'|'.join(unicodedata.normalize('NFKC', w) for w in _COUNT_OF_TIME)})"
+    r"(?=[\s-]+(?:(?:working|business|calendar)\s+)?"
+    r"(?:days?|weeks?|hours?|minutes?|months?|years?|din|ghante|hafte|दिन|घंटे|हफ्ते|महीने)(?!\w))"
+)
+
+
 def _fold(text: str) -> str:
     """Case, width and digit script removed: int() reads any script's digits."""
     folded = unicodedata.normalize("NFKC", text).casefold()
-    return re.sub(r"\d", lambda m: str(int(m.group())), folded)
+    folded = re.sub(r"\d", lambda m: str(int(m.group())), folded)
+    return _COUNTED.sub(lambda m: str(_COUNT_OF_TIME[m.group()]), folded)
 
 
 def _minutes(match: re.Match[str]) -> frozenset[int] | None:

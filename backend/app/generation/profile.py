@@ -69,7 +69,7 @@ def _ban(text: str) -> str:
     return bare[:1].lower() + bare[1:] if bare[1:2].islower() else bare
 
 
-def _stems(text: str) -> set[str]:
+def stems(text: str) -> set[str]:
     """Words cut to four letters, so "booking" matches "books"; numbers whole."""
     text = re.sub(r"(?<=\d),(?=\d)", "", text.casefold())
     return {w if w.isdigit() else w[:4] for w in _WORD.findall(text) if w not in _COMMON}
@@ -81,7 +81,7 @@ def is_said(item: str, description: str) -> bool:
     shortcut: compares words, so a reversed meaning ("open Sundays" for "closed
     Sundays") passes; that is why the owner approves the profile.
     """
-    said, claimed = _stems(description), _stems(item)
+    said, claimed = stems(description), stems(item)
     if any(w.isdigit() and w not in said for w in claimed):
         return False
     return not claimed or 2 * len(claimed & said) >= len(claimed)
@@ -133,7 +133,7 @@ def _checked(data: Any, description: str) -> Draft:
         if not keep(rule) or re.search(r"\bspeaks?\b.*\b(?:english|hindi)\b", rule, re.I):
             continue  # which languages to test is its own field
         if _BANS.match(rule.strip()):  # "The bot must not ..." is a never
-            if not _stems(ban := _ban(rule.strip())) <= _stems(" ".join(never)):
+            if not stems(ban := _ban(rule.strip())) <= stems(" ".join(never)):
                 never.append(ban)
         else:
             rules.append(rule.strip()[:200])
@@ -168,4 +168,4 @@ async def draft(client: LlmClient, description: str) -> Draft:
     )
 
 
-__all__ = ["Draft", "draft", "is_said"]
+__all__ = ["Draft", "draft", "is_said", "stems"]

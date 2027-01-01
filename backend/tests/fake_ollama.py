@@ -42,6 +42,8 @@ class FakeOllama:
             else {"message": "Thank you, bye.", "status": "done"}
         )  # fmt: skip
         self.verdict: Callable[[str], dict[str, Any]] = _reads_literally
+        self.leak: Callable[[str], int] = lambda prompt: 0
+        """The number of the sentence that gives something away."""
         self.claim: Callable[[str], dict[str, str]] = _last_words
         self.situation: Callable[[int, str], dict[str, str]] = lambda n, brief: {
             "title": f"Customer number {_letters(n)}",
@@ -61,6 +63,9 @@ class FakeOllama:
                 self._written += 1
                 out.append(self.situation(self._written, brief))
             return {"tests": out}
+        if "breaks" in wanted:
+            number = self.leak(prompt)
+            return {"told": "?", "sentence": number, "breaks": "yes" if number else "no"}
         if "words" in wanted:
             return self.claim(prompt)
         if "status" in wanted:
