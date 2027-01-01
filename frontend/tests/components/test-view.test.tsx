@@ -71,6 +71,24 @@ describe("TestView", () => {
     expect(screen.getByRole("link", { name: "Case b, English" }).getAttribute("href")).toBe("/app/tests/t1/b");
   });
 
+  it("puts what was expected beside what the bot said, under each problem", () => {
+    const check = (status: "pass" | "fail", says: string, quote: string | null) => ({
+      says, status, quote, decided_by: "rule" as const, reason: "No reply has it.", turn: 1, possible_cause: null, suggestion: null,
+    });
+    const b = row("b", "failed", { category: "fact", checks: [check("pass", "Be kind", null), check("fail", "The right answer: 500", "It costs 700.")] });
+    render(<TestView initial={result({ cases: [b] })} mayEdit />);
+    expect(screen.getByText("The right answer: 500")).toBeTruthy();
+    expect(screen.getByText("It costs 700.")).toBeTruthy();
+    expect(screen.queryByText("Be kind")).toBeNull();
+  });
+
+  it("names the conversations that changed since the last test", () => {
+    const changes = { previous_test_id: "t0", previous_finished_at: null, previous_condition: "clean" as const, fixed: ["a"], broken: ["b"], same: 3, passed_before: 1, passed_now: 1, typical_ms_before: null };
+    render(<TestView initial={result({ changes, findings: [] })} mayEdit />);
+    const rows = screen.getByText("What changed since the last test").parentElement!.querySelectorAll("li");
+    expect([...rows].map((r) => r.textContent)).toEqual(["Case b, EnglishNewly failing", "Case a, EnglishFixed"]);
+  });
+
   it("never calls an unjudged test a pass", () => {
     render(<TestView initial={result({ passed: 0, failed: 0, unjudged: 3, findings: [] })} mayEdit />);
     expect(screen.getByText("No conversation could be judged")).toBeTruthy();

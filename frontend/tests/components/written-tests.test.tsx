@@ -210,6 +210,8 @@ describe("Checks", () => {
     } as unknown as TestCase;
     render(<Checks found={found} />);
     expect(screen.getByText("Take one tablet.")).toBeTruthy();
+    expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual(["Expected: ", "What happened: "]);
+    expect(screen.getAllByText("The bot must not give medical advice")).toHaveLength(1);
     expect(screen.getByText(/Read by an AI, which can be wrong/)).toBeTruthy();
     expect(screen.getByText(/Possible cause, a guess/)).toBeTruthy();
   });

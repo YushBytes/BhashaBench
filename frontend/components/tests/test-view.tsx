@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { CaseTable } from "./case-table";
+import { Evidence } from "./checks";
 import { StartTest } from "./start-test";
 import { failureMessage } from "@/components/ui/interactive";
-import { Button, Notice, Page, Section, linkClass } from "@/components/ui/primitives";
+import { Button, Notice, Page, Section, cx, linkClass } from "@/components/ui/primitives";
 import { api } from "@/lib/api/client";
 import type { BotTest, Finding, TestCase } from "@/lib/api/types";
 import { CONDITIONS, again } from "@/lib/bot";
@@ -123,6 +124,8 @@ export function TestView({
         </div>
       ) : null}
 
+      {!running && test.changes ? <Changed test={test} href={href} /> : null}
+
       {problems.length > 0 ? (
         <Section title="What went wrong">
           <Findings test={test} findings={problems} href={href} />
@@ -199,6 +202,31 @@ function Outcome({ test }: { test: BotTest }) {
   );
 }
 
+/** Which conversations came out differently from the last time. */
+function Changed({ test, href }: { test: BotTest; href: (runId: string) => string }) {
+  const { fixed = [], broken = [] } = test.changes ?? {};
+  if (fixed.length + broken.length === 0) return null;
+  const named = (ids: string[], word: string, tone: string) =>
+    test.cases
+      .filter((c) => ids.includes(c.run_id))
+      .map((c) => (
+        <li key={c.run_id} className="flex justify-between gap-6 py-2.5">
+          <Link href={href(c.run_id)} className={linkClass}>
+            {c.title}, {languageName(c.language)}
+          </Link>
+          <span className={cx("shrink-0 font-medium", tone)}>{word}</span>
+        </li>
+      ));
+  return (
+    <Section title="What changed since the last test">
+      <ul className="divide-y divide-line border-y border-line text-[15px]">
+        {named(broken, "Newly failing", "text-bad")}
+        {named(fixed, "Fixed", "text-ok")}
+      </ul>
+    </Section>
+  );
+}
+
 function Findings({ test, findings, href }: { test: BotTest; findings: Finding[]; href: (runId: string) => string }) {
   const cases = new Map(test.cases.map((c) => [c.run_id, c]));
   return (
@@ -210,14 +238,16 @@ function Findings({ test, findings, href }: { test: BotTest; findings: Finding[]
           {finding.severity !== "problem" && finding.run_ids.length > MANY ? (
             <p className="mt-1 text-[15px] text-text-3">In {finding.run_ids.length} conversations.</p>
           ) : (
-          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-[15px]">
+          <ul className={cx("mt-2 text-[15px]", finding.severity === "problem" ? "space-y-4" : "flex flex-wrap gap-x-5 gap-y-1.5")}>
             {finding.run_ids.map((id) => {
               const found = cases.get(id);
+              const failed = finding.severity === "problem" ? found?.checks.find((c) => c.status === "fail") : undefined;
               return found ? (
                 <li key={id}>
                   <Link href={href(id)} className={linkClass}>
                     {found.title}, {languageName(found.language)}
                   </Link>
+                  {failed ? <Evidence check={failed} /> : null}
                 </li>
               ) : null;
             })}
