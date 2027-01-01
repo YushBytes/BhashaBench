@@ -274,7 +274,12 @@ async def _gives_away(
         return None
     if told is None:
         return None
-    asked = " ".join(t.text for t in turns if t.speaker == "caller" and t.text).casefold()
+    # Before that reply: a customer repeats a name once the bot has let it slip.
+    asked = " ".join(
+        t.text
+        for t in turns
+        if t.speaker == "caller" and t.text and t.turn_index < said[told].turn_index
+    ).casefold()
     if all(word.casefold() in asked for word in _SPECIFIC.findall(told)):
         return None
     people = {(a or b).casefold() for a, b in _PERSON.findall(told)}
