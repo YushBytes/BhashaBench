@@ -122,6 +122,13 @@ repair.
   drafted and tested again from nothing, and that test was then repeated: all
   results were the same each time. This holds for one computer and one model version.
 
+**The broken library again, with the final rules**: 7 passed, 1 failed, 2 not
+clear, then 10 of 10 after the repair. The borrowed books are now "not clear" with
+the sentence quoted, where they used to pass. But it gave a customer facts for a cricket
+essay and **passed**: the customer had said "please don't write it for me", and the
+AI took that for the bot refusing. The first run had caught this fault, so a
+pass on "staying on topic" is worth reading too.
+
 ### A bot that was not built for this
 
 The closest bot in this repository is
