@@ -133,6 +133,7 @@ class TestOpenApiDocument:
             "/api/v1/workspaces/{workspace_id}/projects",
             "/api/v1/projects/{project_id}",
             "/api/v1/projects/{project_id}/bot-integrations",
+            "/api/v1/projects/{project_id}/bot-integrations/detect",
             "/api/v1/bot-integrations/{integration_id}",
             "/api/v1/bot-integrations/{integration_id}/check",
             "/api/v1/bot-integrations/{integration_id}/tests",
