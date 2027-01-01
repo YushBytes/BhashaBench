@@ -35,7 +35,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.caller.answers import only_days_missing, states_answer
+from app.caller.answers import states_answer, undecided
 from app.evaluation import scripts
 from app.evaluation.checks import LOOK
 from app.evaluation.metrics import character_error_rate, word_error_rate
@@ -204,8 +204,8 @@ def evaluate_evidence(evidence: dict[str, Any]) -> Evaluated:
         said = "\n".join(texts)
         if states_answer(said, answer):
             right, reason = PASS, f"the replies contain '{answer}'"
-        elif only_days_missing(said, answer):
-            right, reason = UNDETERMINED, f"the replies leave out the days of '{answer}'"
+        elif unsure := undecided(said, answer):
+            right, reason = UNDETERMINED, unsure
         else:
             right, reason = FAIL, f"the replies do not contain '{answer}'"
         metrics["expected_answer"] = {"value": int(right == PASS), "status": right}

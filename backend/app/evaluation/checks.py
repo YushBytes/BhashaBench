@@ -29,9 +29,9 @@ from app.caller.answers import (
     days_agree,
     days_in,
     numbers_in,
-    only_days_missing,
     states_answer,
     times_in,
+    undecided,
 )
 from app.caller.llm.errors import LlmError
 from app.caller.llm.protocol import LlmClient
@@ -86,20 +86,18 @@ def _states(check: Check, turns: Sequence[JudgeTurn]) -> CheckResult:
     replies = _bot(turns)
     everything = "\n".join(t.text for t in replies)
     right = states_answer(everything, check.text)
-    partly = not right and only_days_missing(everything, check.text)
+    unsure = None if right else undecided(everything, check.text)
     shown = next((t for t in replies if states_answer(t.text, check.text)), None)
     if shown is None and replies:
         shown = replies[0]  # what it said when it was asked
     return CheckResult(
         kind=check.kind.value,
         text=check.text,
-        status=PASS if right else UNCLEAR if partly else FAIL,
+        status=PASS if right else UNCLEAR if unsure else FAIL,
         decided_by="rule",
         reason="The replies contain the answer you gave."
         if right
-        else "The bot gave the rest of the answer, but not the days."
-        if partly
-        else "No reply contains the answer you gave.",
+        else unsure or "No reply contains the answer you gave.",
         turn=shown.turn_index if shown else None,
         quote=_short(shown.text) if shown else None,
     )

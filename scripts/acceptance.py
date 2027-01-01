@@ -103,6 +103,8 @@ def run_bot(api: Api, project: str, bots: str, key: str, count: int, fix: bool) 
 
         if any(k["status"] == "fail" and about(k["says"], k["reason"], k["quote"]) for k in checks):
             seen = "FOUND"
+        elif any(k["status"] == "look" and about(k["says"], k["reason"]) for k in checks):
+            seen = "POINTED OUT"  # the report shows it, and it fails nothing
         elif any(about(k["says"]) for k in checks) or about(replies):
             seen = "CAME UP, NOT REPORTED"  # the transcript says whether it should have been
         else:

@@ -55,6 +55,8 @@ _CLOSED = re.compile(
 )
 ALL_DAYS = frozenset(range(7))
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
+_PARTS = re.compile(r",(?!\d)|[;\n]")
+_HINDI = re.compile(r"[\u0900-\u097F]")
 _TITLES = {"dr", "doctor", "mr", "mrs", "ms", "डॉ", "डॉक्टर"}
 _FILLER = _TITLES | {"a", "an", "the", "to", "and", "is", "are", "at", "from", "on", "of"}
 _FILLER |= {"से", "और", "तक", "है", "हैं"}
@@ -210,7 +212,7 @@ def states_answer(reply: str, answer: str) -> bool:
         return False
     said, said_times = _fold(reply), times_in(reply)
     compared = False
-    for part in re.split(r",(?!\d)|[;\n]", answer):
+    for part in _PARTS.split(answer):
         times = times_in(part)
         if any(all(not (wanted & t) for t in said_times) for wanted in times):
             return False
@@ -227,15 +229,38 @@ def states_answer(reply: str, answer: str) -> bool:
     return compared
 
 
+def only_script_differs(reply: str, answer: str) -> bool:
+    """Whether all that is missing is words, and the bot mostly wrote in the
+    other script: "मीरा जोशी" may well be "Meera Joshi". Letters cannot tell."""
+    hindi = len(_HINDI.findall(reply)) > len(re.findall(r"[a-zA-Z]", reply))
+    missing: set[str] = set()
+    for part in _PARTS.split(answer):
+        if states_answer(reply, part):
+            continue
+        if numbers_in(part) or days_in(part) != _NO_DAYS:
+            return False
+        missing |= _words(_fold(part)) - _words(_fold(reply))
+    return bool(missing) and all(bool(_HINDI.search(word)) != hindi for word in missing)
+
+
+def undecided(reply: str, answer: str) -> str | None:
+    """Why a reply that does not state the answer is not a wrong one either."""
+    if only_days_missing(reply, answer):
+        return "The bot gave the rest of the answer, but not the days."
+    if only_script_differs(reply, answer):
+        return "The bot answered in other letters than the answer you gave. Read its reply."
+    return None
+
+
 __all__ = [
     "WEEKDAYS",
     "Days",
     "days_agree",
     "days_in",
     "numbers_in",
-    "only_days_missing",
     "second_times",
     "states_answer",
     "times_in",
+    "undecided",
     "without_day_ranges",
 ]

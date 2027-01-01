@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.caller.answers import states_answer, times_in
+from app.caller.answers import states_answer, times_in, undecided
 
 
 @pytest.mark.parametrize(
@@ -79,3 +79,23 @@ def test_a_right_answer_in_other_words(answer: str, reply: str) -> None:
 )
 def test_a_wrong_or_missing_answer(answer: str, reply: str) -> None:
     assert not states_answer(reply, answer)
+
+
+@pytest.mark.parametrize(
+    ("answer", "reply", "unsure"),
+    [
+        ("Dr. Meera Joshi", "वहाँ डॉक्टर डी. मीरा जोशी हैं।", True),
+        ("children", "सिर्फ बच्चों के लिए मुफ़्त है।", True),
+        ("बच्चे", "Joining is free for kids.", True),
+        ("Monday to Saturday, 9 AM to 6 PM", "We open at 9 AM and close at 6 PM.", True),
+        ("Dr. Meera Joshi", "The dentist is Dr. Anil Rao.", False),
+        ("500 rupees", "फीस 300 रुपये है।", False),
+        ("500 rupees, Dr Meera", "फीस 300 रुपये, डॉक्टर मीरा।", False),
+        ("Monday to Saturday", "हम मंगलवार से शनिवार तक खुले हैं।", False),
+    ],
+)
+def test_a_reply_the_rule_cannot_read_is_not_called_wrong(
+    answer: str, reply: str, unsure: bool
+) -> None:
+    assert not states_answer(reply, answer)
+    assert bool(undecided(reply, answer)) is unsure
