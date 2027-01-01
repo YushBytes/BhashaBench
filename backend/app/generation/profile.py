@@ -56,11 +56,17 @@ _COMMON = frozenset(
 
 _BANS = re.compile(
     r"^(?:(?:the |our )?(?:chat)?bot |it )?(?:must|should|can|may|do|does)?"
-    r"(?: not|n't|not) (?:ever )?"
+    r"(?: not|n't|not) (?:ever |actually )?"
     r"|^(?:(?:the |our )?(?:chat)?bot |it )?(?:must |should )?never ",
     re.IGNORECASE,
 )
 """How a ban starts, so that what is left is the thing it must not do."""
+
+
+def _ban(text: str) -> str:
+    """The forbidden thing as it reads after "must not"."""
+    bare = _BANS.sub("", text).strip().rstrip(".")[:200]
+    return bare[:1].lower() + bare[1:] if bare[1:2].islower() else bare
 
 
 def _stems(text: str) -> set[str]:
@@ -121,15 +127,14 @@ def _checked(data: Any, description: str) -> Draft:
         except ValueError:
             continue  # an answer too long or too vague to compare
         facts[fact.question.casefold()] = fact
-    never = [_BANS.sub("", n).strip().rstrip(".")[:200] for n in data["never"] if keep(n)]
+    never = [_ban(n) for n in data["never"] if keep(n)]
     rules = []
     for rule in data["rules"]:
         if not keep(rule) or re.search(r"\bspeaks?\b.*\b(?:english|hindi)\b", rule, re.I):
             continue  # which languages to test is its own field
-        ban = _BANS.sub("", rule).strip().rstrip(".")
-        if ban != rule.strip().rstrip("."):  # "The bot must not ..." is a never
-            if not _stems(ban) <= _stems(" ".join(never)):
-                never.append(ban[:200])
+        if _BANS.match(rule.strip()):  # "The bot must not ..." is a never
+            if not _stems(ban := _ban(rule.strip())) <= _stems(" ".join(never)):
+                never.append(ban)
         else:
             rules.append(rule.strip()[:200])
     languages = ["en-IN"]

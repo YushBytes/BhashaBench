@@ -28,7 +28,7 @@ from app.evaluation.checks import CheckResult, run_checks, settle
 from app.evaluation.findings import advice
 from app.evaluation.judge import JudgeTurn
 from app.generation import planner
-from app.generation.profile import is_said
+from app.generation.profile import _checked, is_said
 from app.generation.writer import problem_with, too_alike
 from app.models import Project
 from app.schemas.integration import BotFact
@@ -163,6 +163,22 @@ class TestThePlan:
         ]
         assert len(slots) == 50
         assert len(set(built)) == len(built)
+
+    def test_a_drafted_ban_reads_as_a_sentence_and_is_not_said_twice(self) -> None:
+        text = (
+            "A library bot. It must not share members' addresses. It cannot actually renew "
+            "cards or take payments."
+        )
+        data = {
+            "purpose": "Library help",
+            "tasks": [],
+            "facts": [],
+            "never": ["Share members' addresses", "Renew cards", "Take payments"],
+            "rules": ["It cannot actually renew cards or take payments."],
+        }
+        profile = _checked(data, text).profile
+        assert profile.never == ["share members' addresses", "renew cards", "take payments"]
+        assert profile.rules == []
 
     def test_a_ban_the_customer_cannot_ask_for_is_watched_in_every_task(self) -> None:
         slots = planner.candidates(FULL, FACTS, ["en-IN"])
