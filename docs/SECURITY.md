@@ -19,9 +19,17 @@ against the code.
   before it reaches the database or an API response.
 - Every log line passes through the same redactor, in both formats: the
   JSON formatter redacts each field, the text formatter the whole line
-  including the traceback. The wire-level loggers (`websockets`, `httpcore`,
+  including the traceback. The wire-level loggers (`websockets`, `httpcore2`,
   `hpack`) are held at INFO or above whatever the process level, because at
-  DEBUG `websockets` logs each handshake header.
+  DEBUG they log headers. `httpx2` is held at WARNING, because at INFO it logs
+  the whole address of a customer's bot, and some hosts put a key in it.
+
+**Finding, 2027-01-01.** The rule above named `httpcore`, but the installed
+package is `httpcore2`, so it matched nothing. At DEBUG (the local Docker
+stack) the log held each reply's headers, including a bot's `Set-Cookie`, and
+at INFO the full address of every bot request. Keys sent in a request header
+were not logged. Fixed, with a test that sends a real request through the
+installed library.
 
 **Finding, 2026-11-19.** The local Docker stack runs at DEBUG in text
 format, and its backend log carried the voice bot's
@@ -32,8 +40,38 @@ non-secret default, and nothing deployed was affected (production logs at
 INFO). Both causes are fixed above, and each has a test.
 
 **Incident, 2026-11-16.** A failing test compared the Gnani key directly and
-pytest printed it in a session transcript. Both causes are fixed (above); the
-key is treated as compromised and its rotation is the owner's manual task.
+pytest printed it in a session transcript. Both causes are fixed (above).
+**Treat the key as stolen until it is replaced.** Checked again on 2027-01-01,
+without opening `.env` or printing any value:
+
+| Where | Result |
+|-------|--------|
+| Git, all 261 commits on every branch (Gitleaks 8.24.2) | No credential |
+| Tracked files | Only the variable's *name*, in `.env.example`, settings, adapters, tests and documents |
+| The running local stack | The variable is not set; `docker-compose.local.yml` reads no `.env` |
+| Website code | Never mentions it. The browser is only given the backend's address |
+| The session transcript of 2026-11-16 | No longer on the machine where it was made. Copies elsewhere cannot be ruled out |
+
+Git was scanned for anything shaped like a credential. It was not searched for
+the key itself, because that would mean reading `.env`. No history needs
+rewriting.
+
+**To replace the key** (only the owner can):
+
+1. Sign in at `app.gnani.ai` and open the page with the API keys.
+2. Create a new key. Gnani documents
+   [creating one](https://docs.gnani.ai/vachana/introduction/quick-start), but
+   not deleting one.
+3. Delete or disable the old key. If there is no such button, write to Gnani's
+   support and ask them to revoke it. A new key alone may leave the old one
+   working.
+4. Look at the account's usage since 2026-11-16 for calls that are not yours.
+5. Put the new key in your own `.env` as `GNANI_API_KEY=`. Never paste it into a
+   chat, a test, a commit or a screenshot.
+6. Restart the backend. Nothing stores the old value.
+
+Nothing in the local setup uses this key, so it can be revoked at any time
+without breaking anything.
 
 ## Authentication and authorisation (Phase 14)
 

@@ -16,8 +16,10 @@ the whole formatted line, traceback included.
 Wire-level libraries are held at INFO or above whatever the process level
 (`WIRE_LOGGERS`). At DEBUG, `websockets` logs every handshake header,
 including the voice bot's `Authorization: Bearer ...`, and a hex dump of
-every audio frame; `httpcore` and `hpack` log request internals. None of
-that is diagnostic for this application and some of it is a credential.
+every audio frame; `httpcore2` logs every response's headers, cookies
+included, and `hpack` the HTTP/2 ones. `httpx2` is held at WARNING, because at
+INFO it logs the whole address of a customer's bot, and some hosts put the key
+in it (`?code=...`). None of that is diagnostic for this application.
 """
 
 from __future__ import annotations
@@ -36,8 +38,15 @@ REQUEST_ID_HEADER = "X-Request-ID"
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _request_id: contextvars.ContextVar[str | None] = contextvars.ContextVar("request_id", default=None)
 
-WIRE_LOGGERS = ("websockets", "httpcore", "hpack")
-"""Never below INFO: at DEBUG they log headers (credentials) and payloads."""
+WIRE_LOGGERS = {
+    "websockets": logging.INFO,
+    "httpcore2": logging.INFO,
+    "hpack": logging.INFO,
+    "httpx2": logging.WARNING,
+}
+"""The lowest level each may log at: below it they print headers, payloads or
+full addresses. The names must match the installed packages: `httpcore` became
+`httpcore2` and the old name silently matched nothing."""
 
 # Attributes every LogRecord has; anything else came from `extra=`.
 _STANDARD = set(logging.LogRecord("", 0, "", 0, "", None, None).__dict__) | {"message", "asctime"}
@@ -103,8 +112,8 @@ def configure(*, json_format: bool, level: int) -> None:
     root.handlers[:] = [h for h in root.handlers if not getattr(h, "_bhashabench", False)]
     root.addHandler(handler)
     root.setLevel(level)
-    for name in WIRE_LOGGERS:
-        logging.getLogger(name).setLevel(max(level, logging.INFO))
+    for name, lowest in WIRE_LOGGERS.items():
+        logging.getLogger(name).setLevel(max(level, lowest))
 
 
 __all__ = [

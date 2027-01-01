@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import json
 import logging
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
@@ -109,6 +112,35 @@ class TestJsonLogs:
             for name, level in saved.items():
                 logging.getLogger(name).setLevel(level)
             logging.getLogger().setLevel(root_level)
+
+    def test_a_real_request_logs_no_cookie_and_no_address(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Through the installed library, so a renamed logger fails here."""
+
+        class Answers(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                self.send_response(200)
+                self.send_header("Set-Cookie", "sid=cookie-value-from-the-bot")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *args: object) -> None:
+                pass
+
+        saved = {name: logging.getLogger(name).level for name in ("", *WIRE_LOGGERS)}
+        server = HTTPServer(("127.0.0.1", 0), Answers)
+        Thread(target=server.handle_request, daemon=True).start()
+        try:
+            configure(json_format=False, level=logging.DEBUG)
+            with httpx2.Client() as client:
+                client.get(f"http://127.0.0.1:{server.server_port}/chat?code=key-in-the-address")
+        finally:
+            server.server_close()
+            for name, level in saved.items():
+                logging.getLogger(name).setLevel(level)
+        assert "cookie-value" not in caplog.text
+        assert "key-in-the-address" not in caplog.text
 
     def test_configure_never_removes_another_handler(self) -> None:
         root = logging.getLogger()
