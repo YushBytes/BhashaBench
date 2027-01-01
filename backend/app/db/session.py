@@ -42,6 +42,9 @@ def get_engine() -> Engine:
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=10,
+        # The driver waits 130 seconds by default, so a database that is gone
+        # would freeze every request instead of failing it.
+        connect_args={"connect_timeout": 10},
         # `echo` stays off in every environment: SQLAlchemy's echo output
         # includes bound parameters, which is a route for data to reach logs.
         echo=False,
