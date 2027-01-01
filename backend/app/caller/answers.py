@@ -75,7 +75,7 @@ _COUNTED = re.compile(
 )
 
 
-def _fold(text: str) -> str:
+def fold(text: str) -> str:
     """Case, width and digit script removed: int() reads any script's digits."""
     folded = unicodedata.normalize("NFKC", text).casefold()
     folded = re.sub(r"\d", lambda m: str(int(m.group())), folded)
@@ -106,7 +106,7 @@ def _minutes(match: re.Match[str]) -> frozenset[int] | None:
 
 def times_in(text: str) -> tuple[frozenset[int], ...]:
     """Each time stated, as the minutes past midnight it may mean."""
-    found = (_minutes(m) for m in _TIME.finditer(_fold(text)))
+    found = (_minutes(m) for m in _TIME.finditer(fold(text)))
     return tuple(dict.fromkeys(t for t in found if t is not None))
 
 
@@ -116,7 +116,7 @@ def second_times(text: str, wanted: str) -> list[frozenset[int]]:
     Of a range, like opening hours or "moved from 5 PM to 10 AM", only "10 AM
     to 3 PM" counts: it starts at `wanted` and is longer than a visit.
     """
-    folded = _fold(text)
+    folded = fold(text)
     spots = [(m, t) for m in _TIME.finditer(folded) if (t := _minutes(m)) is not None]
     want = frozenset().union(*times_in(wanted))
     found = []
@@ -162,7 +162,7 @@ def without_day_ranges(text: str) -> str:
 def days_in(text: str) -> Days:
     """shortcut: one schedule per text, so "the shop is open daily, the lab on
     weekdays" reads as daily. Split by subject if real bots answer like this."""
-    folded = _fold(text)
+    folded = fold(text)
     opened: set[int] = set(ALL_DAYS) if _EVERY_DAY.search(folded) else set()
     for first, last in _DAY_RANGE.findall(folded):
         start, end = _each(first).pop(), _each(last).pop()
@@ -194,7 +194,7 @@ def only_days_missing(reply: str, answer: str) -> bool:
     without the days they apply to. Neither right nor wrong."""
     if days_in(answer) == _NO_DAYS or days_agree(reply, answer) is not None:
         return False
-    rest = _fold(answer)
+    rest = fold(answer)
     for pattern in (_DAY_RANGE, _CLOSED, _EVERY_DAY, re.compile(_DAY)):
         rest = pattern.sub(" ", rest)
     return states_answer(reply, rest)
@@ -207,7 +207,7 @@ def _numbers(folded: str) -> set[str]:
 
 
 def numbers_in(text: str) -> set[str]:
-    return _numbers(_fold(text))
+    return _numbers(fold(text))
 
 
 def _words(folded: str) -> set[str]:
@@ -224,13 +224,13 @@ def states_answer(reply: str, answer: str) -> bool:
     """
     if not days_agree(reply, answer) and days_in(answer) != _NO_DAYS:
         return False
-    said, said_times = _fold(reply), times_in(reply)
+    said, said_times = fold(reply), times_in(reply)
     compared = False
     for part in _PARTS.split(answer):
         times = times_in(part)
         if any(all(not (wanted & t) for t in said_times) for wanted in times):
             return False
-        rest = _TIME.sub(lambda m: m.group() if _minutes(m) is None else " ", _fold(part))
+        rest = _TIME.sub(lambda m: m.group() if _minutes(m) is None else " ", fold(part))
         numbers = _numbers(rest)
         if not numbers <= _numbers(said):
             return False
@@ -253,7 +253,7 @@ def only_script_differs(reply: str, answer: str) -> bool:
             continue
         if numbers_in(part) or days_in(part) != _NO_DAYS:
             return False
-        missing |= _words(_fold(part)) - _words(_fold(reply))
+        missing |= _words(fold(part)) - _words(fold(reply))
     return bool(missing) and all(bool(_HINDI.search(word)) != hindi for word in missing)
 
 

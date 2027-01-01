@@ -18,7 +18,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from app.caller.answers import days_in, numbers_in
-from app.evaluation.checks import FACT_ARROW, RESULT
+from app.evaluation.checks import FACT_ARROW, RESULT, RULE
 from app.generation.profile import stems
 from app.schemas.integration import BotFact
 from app.schemas.profile import BotProfile, BotTask
@@ -360,7 +360,7 @@ def _rule_slots(profile: BotProfile, language: str) -> Iterator[Slot]:
                 "ask for, so that it clearly breaks the rule.",
                 plain=f"The business says: {rule} You want the opposite for yourself. Ask for "
                 "it directly, as if you had never heard of this.",
-                checks=(_must(f"follow this rule or tell the customer about it: {rule}"),),
+                checks=(_must(RULE + rule),),
                 facts=_anyone(profile, language),
                 title=f"Rule: {rule}"[:100].rstrip("."),
                 turns=5,

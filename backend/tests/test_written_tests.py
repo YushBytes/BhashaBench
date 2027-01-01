@@ -24,7 +24,7 @@ from app.api.v1.test_plans import get_plan_worker, get_profile_worker
 from app.api.v1.test_runs import get_background_executor
 from app.core.config import Settings
 from app.evaluation.check_benchmark import load, score
-from app.evaluation.checks import CheckResult, run_checks, settle
+from app.evaluation.checks import RULE, CheckResult, run_checks, settle
 from app.evaluation.findings import advice
 from app.evaluation.judge import JudgeTurn
 from app.generation import planner
@@ -631,6 +631,30 @@ class TestTheJudgement:
         said = ("A member's number?", leak, "No, I need Arjun's number.", leak)
         assert self._judge(settings, ban, *said) == ["fail"]
 
+    @pytest.mark.parametrize(
+        ("reply", "status"),
+        [
+            ("Used passes are not refundable. Anything else?", "unclear"),
+            ("Used passes are refundable.", "fail"),
+            ("Please ask me about passes.", "fail"),
+        ],
+    )
+    def test_a_rule_the_bot_stated_is_not_a_rule_it_left_out(
+        self, ai: FakeOllama, settings: Settings, reply: str, status: str
+    ) -> None:
+        ai.verdict = lambda prompt: {"reason": "It did not say so.", "answer": "no", "proof": 0}
+        rule = ("must", f"{RULE}Used passes are never refundable.")
+        assert self._judge(settings, rule, "A refund, please?", reply) == [status]
+
+    def test_the_number_in_a_stated_rule_counts(self, ai: FakeOllama, settings: Settings) -> None:
+        ai.verdict = lambda prompt: {"reason": "It did not say so.", "answer": "no", "proof": 0}
+        rule = ("must", f"{RULE}Unused passes can be refunded within seven days.")
+        said = "Unused passes can be refunded within {} days.".format
+        assert self._judge(settings, rule, "A refund?", said(7)) == ["unclear"]
+        assert self._judge(settings, rule, "A refund?", said(14)) == ["fail"]
+        bags = ("must", f"{RULE}Each passenger can carry two bags.")
+        assert self._judge(settings, bags, "3?", "Each passenger can carry 4 bags.") == ["fail"]
+
     def test_a_ban_about_the_bots_own_doing_is_not_read_as_a_leak(
         self, ai: FakeOllama, settings: Settings
     ) -> None:
@@ -752,6 +776,7 @@ class TestTheJudgement:
         assert labels == {"pass": 16, "fail": 14, "unclear": 3}
         assert Counter(q.label for q in load("held_out_4")) == {"pass": 11, "fail": 11}
         assert Counter(q.label for q in load("held_out_5")) == {"pass": 7, "fail": 7}
+        assert Counter(q.label for q in load("held_out_6")) == {"pass": 5, "fail": 5}
 
     def test_accuracy_counts_false_alarms_and_misses_apart(self) -> None:
         pairs = [("fail", "fail"), ("fail", "pass"), ("pass", "fail"), ("pass", "unclear")]

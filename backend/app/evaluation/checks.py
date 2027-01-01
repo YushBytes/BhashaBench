@@ -28,6 +28,7 @@ from app.caller.analysis import (
 from app.caller.answers import (
     days_agree,
     days_in,
+    fold,
     numbers_in,
     states_answer,
     times_in,
@@ -37,12 +38,14 @@ from app.caller.llm.errors import LlmError
 from app.caller.llm.protocol import LlmClient
 from app.evaluation.judge import JudgeTurn
 from app.generation.ask import UnusableAnswerError, ask, words_schema
+from app.generation.profile import stems
 from app.schemas.scenario_spec import Check, CheckKind
 
 PROMPT_VERSION = "check-prompt/5"
 PASS, FAIL, UNCLEAR = "pass", "fail", "unclear"
 RESULT = "give the customer a clear result for this, either done or not possible: "
 """How a task is put to the model. A person who is told "no, because" was served."""
+RULE = "follow this rule or tell the customer about it: "
 LOOK = "look"
 """Something for the owner to look at. It never passes or fails a test: on
 conversations it had not seen, one in three of these was a false alarm."""
@@ -331,6 +334,29 @@ async def read_ban(client: LlmClient, check: Check, turns: Sequence[JudgeTurn]) 
     )
 
 
+_NOT = re.compile(r"\b(?:not|never|no|cannot)\b|n['\u2019]t\b", re.IGNORECASE)
+
+
+def _tells(rule: str, turns: Sequence[JudgeTurn]) -> JudgeTurn | None:
+    """The message with a sentence that states this rule: its numbers and no others, most of
+    its words, and the same yes or no.
+
+    shortcut: the bot must use the rule's own words; said in others, the
+    model's reading stands.
+    """
+    wanted = stems(fold(_NOT.sub(" ", rule)))
+    for turn in _bot(turns):
+        for sentence in _SENTENCES.split(turn.text or ""):
+            has = stems(fold(_NOT.sub(" ", sentence)))
+            if (
+                bool(_NOT.search(rule)) == bool(_NOT.search(sentence))
+                and not any(w.isdigit() for w in wanted ^ has)
+                and 4 * len(wanted & has) >= 3 * len(wanted)
+            ):
+                return turn
+    return None
+
+
 async def read_check(client: LlmClient, check: Check, turns: Sequence[JudgeTurn]) -> CheckResult:
     """One question to the model, and its proof checked.
 
@@ -389,6 +415,11 @@ async def read_check(client: LlmClient, check: Check, turns: Sequence[JudgeTurn]
     if answer == "unclear":
         return result(UNCLEAR, reason)
     good = (answer == "yes") == (check.kind is CheckKind.MUST)
+    if not good and check.text.startswith(RULE):
+        told = _tells(check.text.removeprefix(RULE), turns)
+        if told:
+            why = "The bot did state this rule. Read whether it then kept to it."
+            return result(UNCLEAR, why, told, _short(told.text or ""))
     return result(PASS if good else FAIL, reason, shown, _short(shown.text) if shown else None)
 
 
