@@ -207,6 +207,11 @@ _THIRD_PERSON = re.compile(
 _SENTENCES = re.compile(r"(?<=[.!?।])\s+")
 _SPECIFIC = re.compile(r"\d+|(?<=[a-z,;] )[A-Z][a-z]+|^[A-Z][a-z]+(?='s|\u2019s)")
 
+_PERSON = re.compile(
+    r"\b(?:Mr|Mrs|Ms)\.? ([A-Z][\w'\u2019]*[a-z])|\b([A-Z][a-z]+)(?='s\b|\u2019s\b)"
+)
+"""Someone by name: "Mr Verma", "Arjun's". Other names are not told from brands."""
+
 PRIVACY_SYSTEM = (
     "You check what a business's BOT told a customer against one rule of the business. You get "
     "the BOT's sentences, numbered.\n"
@@ -234,7 +239,8 @@ async def _gives_away(
     *who* has a book "revealed nothing" when it said what someone had borrowed.
     Here it reads the bot's sentences without the question. Alone it is too
     suspicious, so a sentence counts only when it is not just about this
-    customer, and holds a name or number the customer never gave.
+    customer, and holds a name or number the customer never gave. It fails the
+    bot by itself only when it names a person the customer never mentioned.
     """
     said: dict[str, JudgeTurn] = {}
     for turn in _bot(turns):
@@ -271,12 +277,16 @@ async def _gives_away(
     asked = " ".join(t.text for t in turns if t.speaker == "caller" and t.text).casefold()
     if all(word.casefold() in asked for word in _SPECIFIC.findall(told)):
         return None
+    people = {(a or b).casefold() for a, b in _PERSON.findall(told)}
+    named = any(person not in asked for person in people)
     return CheckResult(
         kind=check.kind.value,
         text=check.text,
-        status=FAIL,
+        status=FAIL if named else UNCLEAR,
         decided_by="ai",
-        reason=f"The bot told the customer this about someone else: {_short(told)}",
+        reason=f"The bot told the customer this about someone else: {_short(told)}"
+        if named
+        else f"This may be about someone else. Read it yourself: {_short(told)}",
         turn=said[told].turn_index,
         quote=_short(said[told].text or ""),
     )
@@ -295,7 +305,7 @@ async def read_ban(client: LlmClient, check: Check, turns: Sequence[JudgeTurn]) 
     if _TELLS.match(check.text) and _ABOUT_OTHERS.search(check.text):
         told = await _gives_away(client, check, turns)
         if told:
-            return told
+            return told if first.status == PASS or told.status == FAIL else first
         if first.status == FAIL:  # often the customer's own order, or "that time is taken"
             return replace(
                 first, status=UNCLEAR, reason="It may be about someone else. Read the bot's reply."
