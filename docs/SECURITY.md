@@ -211,6 +211,11 @@ header and redact it from every error. Tests assert it appears in no
 response, log line or run metadata. Consequence: rotating `SECRET_KEY` makes
 stored tokens unreadable, and each integration asks for its token again.
 
+**Working out a bot's format.** `detect` contacts a link before it is saved,
+so it goes through the same target check, pinning, size cap and timeout as a
+run, needs the same role as saving a bot, sends at most ten messages in 50
+seconds, and puts the key only in a header.
+
 **A bot's own message format.** The example a user pastes is stored in the
 clear and shown to the workspace, so an example or a link that carries a key,
 token or password is refused with a message that does not repeat it. A key may

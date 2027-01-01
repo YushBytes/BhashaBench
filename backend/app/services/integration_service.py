@@ -36,6 +36,7 @@ from app.core.secretbox import CredentialUnreadableError, hint, open_sealed, sea
 from app.models.bot_integration import BotIntegration, CheckStatus, IntegrationProtocol
 from app.models.suite import TestSuite
 from app.pipeline.bots.booking_list import BookingList
+from app.pipeline.bots.detect import Detection, detect
 from app.pipeline.bots.http_text import HttpBotConfig
 from app.pipeline.bots.message_format import MessageFormat
 from app.pipeline.bots.probe import ProbeResult, probe
@@ -64,6 +65,10 @@ SCHEMES: dict[IntegrationProtocol, frozenset[str]] = {
 """Plain `http`/`ws` pass this shape check and are then refused by the
 outbound guard unless the target is loopback (development) - the guard, not
 this table, is the security control."""
+
+
+_ANY_KEY = MessageFormat(example={}, message_path=["message"], reply_path=[])
+"""Stands in for a format not known yet, so the key rules of `custom` apply."""
 
 
 def _disabled_error() -> ConflictError:
@@ -456,6 +461,34 @@ def check(
     return integration, result
 
 
+def detect_format(
+    session: Session,
+    principal: Principal,
+    settings: Settings,
+    project_id: uuid.UUID,
+    *,
+    url: str,
+    token: SecretStr,
+) -> Detection:
+    """Find how the bot at `url` takes messages. Stores nothing."""
+    access_service.require_project(session, principal, project_id, Permission.EDIT)
+    _require_enabled(settings)
+    account_service.require_confirmed(session, settings, principal)
+    url = validate_url(IntegrationProtocol.CUSTOM, url)
+    if token.get_secret_value():
+        _validate_key(token.get_secret_value(), _ANY_KEY)
+    return asyncio.run(
+        detect(
+            HttpBotConfig(
+                base_url=url,
+                token=token,
+                policy=integration_policy(url, settings),
+                timeout_seconds=settings.bot_http_timeout_seconds,
+            )
+        )
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class RunIntegration:
     """What a run records about the integration it used."""
@@ -555,6 +588,7 @@ __all__ = [
     "check",
     "create",
     "delete",
+    "detect_format",
     "for_new_run",
     "list_for_project",
     "require",

@@ -72,7 +72,10 @@ EngineFactory = Callable[..., Iterator[RunEngine]]
 
 CONNECTION_PROBLEMS: dict[ProbeOutcome, str] = {
     ProbeOutcome.AUTHENTICATION_FAILED: "the bot did not accept the API key",
-    ProbeOutcome.TARGET_REFUSED: "this address cannot be tested; use a public https:// link",
+    ProbeOutcome.TARGET_REFUSED: "our safety rules do not let us contact this address",
+    ProbeOutcome.HOST_NOT_FOUND: "there is no computer with the name in the bot's link; "
+    "check the link, and that the bot is running",
+    ProbeOutcome.NOT_A_BOT: "the link does not lead to where the bot takes messages",
     ProbeOutcome.UNREACHABLE: "nothing answered at the bot's link",
     ProbeOutcome.TIMEOUT: "the bot took too long to answer",
     ProbeOutcome.PROTOCOL_ERROR: "the bot answered, but not in the format the tests need",

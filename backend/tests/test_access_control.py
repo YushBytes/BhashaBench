@@ -242,6 +242,9 @@ def _bodies(ids: dict[str, Any]) -> dict[tuple[str, str], Any]:
             **INTEGRATION_BODY,
             "name": "intruder",
         },
+        ("post", "/api/v1/projects/{project_id}/bot-integrations/detect"): {
+            "url": "http://169.254.169.254/"  # refused before anything is sent
+        },
         ("patch", "/api/v1/projects/{project_id}"): {"name": "renamed"},
         ("post", "/api/v1/bot-integrations/{integration_id}/tests"): {"languages": ["en-IN"]},
         ("post", "/api/v1/bot-integrations/{integration_id}/profile-draft"): {

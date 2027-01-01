@@ -21,6 +21,8 @@ from app.schemas.common import ErrorResponse
 from app.schemas.integration import (
     BotFact,
     CapabilityRead,
+    FormatDetectRequest,
+    FormatDetectResponse,
     IntegrationCheckRequest,
     IntegrationCheckResponse,
     IntegrationCreate,
@@ -124,6 +126,36 @@ def create_integration(
     )
     session.commit()
     return _read(integration)
+
+
+@router.post(
+    "/projects/{project_id}/bot-integrations/detect",
+    summary="Work out how a chatbot takes messages",
+    description=(
+        "Sends the bot at `url` at most ten short messages in common JSON formats, under the "
+        "same outbound rules as a connection check, and returns the first it answered with its "
+        "answer. Saves nothing. `unknown_format` means the owner has to paste one example."
+    ),
+    responses=_ERRORS,
+)
+def detect_format(
+    project_id: uuid.UUID,
+    payload: FormatDetectRequest,
+    principal: CurrentPrincipal,
+    session: DbSession,
+    settings: SettingsDep,
+) -> FormatDetectResponse:
+    found = integration_service.detect_format(
+        session, principal, settings, project_id, url=payload.url, token=payload.token
+    )
+    return FormatDetectResponse(
+        outcome=str(found.outcome),
+        message=found.message,
+        example=found.example,
+        reply=found.reply,
+        key_in=found.key_in,
+        key_header=found.key_header,
+    )
 
 
 @router.get("/bot-integrations/{integration_id}", summary="One connected bot", responses=_ERRORS)

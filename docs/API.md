@@ -1,6 +1,6 @@
 # API reference
 
-The API exposes **86 paths and 111 HTTP operations**, plus one WebSocket route
+The API exposes **87 paths and 112 HTTP operations**, plus one WebSocket route
 that OpenAPI 3.1 cannot describe (`/api/v1/transcription/stream`), which is
 counted separately.
 
@@ -66,8 +66,9 @@ can be named by a run (`bot_integration_id`).
 | Method | Path | Returns |
 |--------|------|---------|
 | `GET` / `POST` | `/api/v1/projects/{id}/bot-integrations` | The project's connected bots / save one (`unverified`; member or above) |
+| `POST` | `/api/v1/projects/{id}/bot-integrations/detect` | `{url, token?}`. Sends the bot at most ten short messages to work out its message format, and saves nothing. `connected` comes with the `example` it accepted, its `reply` and how it takes its key; any other outcome of a check, or `unknown_format`, comes with a `message` saying why |
 | `GET` / `PATCH` / `DELETE` | `/api/v1/bot-integrations/{id}` | One / change it (a new URL, token or `message_format` resets it to `unverified`; `facts` replaces the list of up to five `{question, answer}` every test also asks; `bookings_url` and its optional `bookings_token` name the owner's booking list, read around each booking conversation, an empty value removes it, and only the key's hint is returned) / remove it (admin or owner) |
-| `POST` | `/api/v1/bot-integrations/{id}/check` | Contacts the bot through the run's own adapter and records the outcome: `connected`, `authentication_failed`, `target_refused`, `unreachable`, `timeout`, `protocol_error` or `session_rejected`, with each capability verified, failed or not exercised |
+| `POST` | `/api/v1/bot-integrations/{id}/check` | Contacts the bot through the run's own adapter and records the outcome: `connected`, `authentication_failed`, `target_refused`, `host_not_found`, `not_a_bot` (the link opens a web page, or nothing), `unreachable`, `timeout`, `protocol_error` or `session_rejected`, with each capability verified, failed or not exercised |
 
 ## Bot tests ("Test my bot")
 

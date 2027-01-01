@@ -27,6 +27,7 @@ from app.pipeline.bots.booking_list import BookingList
 from app.pipeline.errors import (
     BotAdapterError,
     BotAuthenticationError,
+    BotHostNotFoundError,
     BotProtocolError,
     BotTargetRefusedError,
     BotTimeoutError,
@@ -46,7 +47,8 @@ RETRY_AFTER_SECONDS = (0.0, 2.0, 5.0)
 
 _PROBLEMS: tuple[tuple[type[BotAdapterError], str], ...] = (
     (BotAuthenticationError, "it did not accept the key"),
-    (BotTargetRefusedError, "this address cannot be used; use a public https:// link"),
+    (BotHostNotFoundError, "there is no computer with the name in its link"),
+    (BotTargetRefusedError, "our safety rules do not let us contact this address"),
     (BotTimeoutError, "it took too long to answer"),
     (BotProtocolError, "it did not answer with a JSON list of bookings"),
 )

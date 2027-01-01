@@ -411,8 +411,10 @@ its measured precision was 0.67.
 engine and evaluator as any other run; do not add a second scoring path.
 `evaluation/findings.py` only groups what the evaluator established.
 
-**A `custom` bot is described, never guessed at run time.** The form suggests
-a `message_format`; the person confirms it, and the adapter follows it exactly.
+**A `custom` bot is described, never guessed at run time.** `bots/detect.py`
+finds its `message_format` once, while connecting, from what the bot itself
+answers, and the form asks when a part is not plain. A run follows the saved
+format exactly.
 A message is resent only if the connection never opened: the bot does not know
 our idempotency key.
 
@@ -537,7 +539,7 @@ The generated OpenAPI document is the authority, and `scripts/api_surface.py`
 is the single place the documented figures come from:
 
 ```bash
-python scripts/api_surface.py          # 86 paths, 111 operations
+python scripts/api_surface.py          # 87 paths, 112 operations
 python scripts/api_surface.py --json   # machine-readable
 ```
 

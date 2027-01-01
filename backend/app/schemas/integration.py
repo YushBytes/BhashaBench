@@ -119,6 +119,25 @@ class IntegrationCheckRequest(BaseModel):
     )
 
 
+class FormatDetectRequest(BaseModel):
+    url: str = Field(max_length=2048, description="The exact address messages are posted to.")
+    token: SecretStr = Field(default=SecretStr(""), description="Used once and not stored.")
+
+
+class FormatDetectResponse(BaseModel):
+    """An example message and the bot's answer to it, or why there is none."""
+
+    outcome: str = Field(
+        description="`connected`, `unknown_format` when the bot is there but must be described "
+        "by hand, or the outcome of a failed connection check."
+    )
+    message: str
+    example: dict[str, Any] | None
+    reply: Any
+    key_in: str
+    key_header: str | None
+
+
 class CapabilityRead(BaseModel):
     """What the adapter declares, separate from what a check verified."""
 
@@ -133,8 +152,8 @@ class CapabilityRead(BaseModel):
 
 class LastCheckRead(BaseModel):
     outcome: str = Field(
-        description="`connected`, `authentication_failed`, `target_refused`, `unreachable`, "
-        "`timeout`, `protocol_error` or `session_rejected`."
+        description="`connected`, `authentication_failed`, `target_refused`, `host_not_found`, "
+        "`not_a_bot`, `unreachable`, `timeout`, `protocol_error` or `session_rejected`."
     )
     message: str
     protocol: str
@@ -182,6 +201,8 @@ class IntegrationCheckResponse(BaseModel):
 __all__ = [
     "BotFact",
     "CapabilityRead",
+    "FormatDetectRequest",
+    "FormatDetectResponse",
     "IntegrationCheckRequest",
     "IntegrationCheckResponse",
     "IntegrationCreate",
