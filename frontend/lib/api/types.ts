@@ -126,6 +126,17 @@ export interface IntegrationCheck {
   ok: boolean;
 }
 
+/** How a chatbot answered when we tried the common formats. `example` and
+ *  `reply` are null unless `outcome` is "connected". */
+export interface FormatDetection {
+  outcome: string;
+  message: string;
+  example: Record<string, unknown> | null;
+  reply: unknown;
+  key_in: MessageFormat["key_in"];
+  key_header: string | null;
+}
+
 export interface CreateIntegrationBody {
   name: string;
   protocol: IntegrationProtocol;

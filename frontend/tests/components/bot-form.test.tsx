@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const router = { refresh: vi.fn(), replace: vi.fn(), push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-const api = vi.hoisted(() => ({ createBot: vi.fn(), updateBot: vi.fn(), deleteBot: vi.fn(), checkBot: vi.fn() }));
+const api = vi.hoisted(() => ({ createBot: vi.fn(), updateBot: vi.fn(), deleteBot: vi.fn(), checkBot: vi.fn(), detectFormat: vi.fn() }));
 vi.mock("@/lib/api/client", async (original) => ({
   ...(await original<typeof import("@/lib/api/client")>()),
   api,
@@ -34,14 +34,14 @@ const bot: BotIntegration = {
 };
 
 /** The bot implements our format, so there is no example to paste. */
-const ourFormat = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByLabelText("In the BhashaBench format"));
+const ourFormat = (user: ReturnType<typeof userEvent.setup>) => user.selectOptions(screen.getByLabelText("How does your bot take messages?"), "ours");
 
 async function fill(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Name"), "Clinic bot");
   await user.type(screen.getByLabelText("Link"), "https://bot.example.com");
-  await user.type(screen.getByLabelText("Bot API key"), KEY);
+  await user.type(screen.getByLabelText(/API key/, { selector: "input" }), KEY);
 }
-const go = () => screen.getByRole("button", { name: "Save and check the connection" });
+const go = () => screen.getByRole("button", { name: /^(Connect|Save and check the connection)$/ });
 
 const answered = { ok: true, integration: bot };
 
@@ -67,7 +67,7 @@ describe("BotForm", () => {
     const user = userEvent.setup();
     api.createBot.mockResolvedValue({ ...bot, protocol: "ws_voice" });
     render(<BotForm projectId="p1" />);
-    await user.click(screen.getByLabelText(/^By voice/));
+    await user.click(screen.getByLabelText(/^Voice bot/));
     await fill(user);
     await user.click(go());
     expect(screen.getByText("A voice bot's link starts with wss://")).toBeTruthy();
@@ -166,6 +166,72 @@ describe("BotForm", () => {
     expect(router.replace).toHaveBeenCalledWith("/app");
   });
 
+  describe("a chatbot whose format we work out", () => {
+    const found = {
+      outcome: "connected",
+      message: "",
+      example: { messages: [{ role: "user", content: "Hello" }] },
+      reply: { reply: "Hi, how can I help?" },
+      key_in: "bearer",
+      key_header: null,
+    };
+
+    it("needs a name, a link and a key, and no example", async () => {
+      const user = userEvent.setup();
+      api.detectFormat.mockResolvedValue(found);
+      api.createBot.mockResolvedValue(bot);
+      render(<BotForm projectId="p1" />);
+      await fill(user);
+      await user.click(go());
+      expect(api.detectFormat).toHaveBeenCalledWith("p1", { url: "https://bot.example.com", token: KEY });
+      expect(api.createBot.mock.calls[0][1]).toMatchObject({
+        protocol: "custom",
+        message_format: { example: found.example, message_path: ["messages", 0, "content"], reply_path: ["reply"], key_in: "bearer" },
+      });
+      expect(router.push).toHaveBeenCalledWith("/app/bots/b1");
+    });
+
+    it("asks when the bot gives no conversation ID, and saves nothing until then", async () => {
+      const user = userEvent.setup();
+      api.detectFormat.mockResolvedValue({ ...found, example: { message: "Hello" } });
+      api.createBot.mockResolvedValue(bot);
+      render(<BotForm projectId="p1" />);
+      await fill(user);
+      await user.click(go());
+      expect((await screen.findByText(/it gave no conversation ID/)).textContent).toBeTruthy();
+      expect(api.createBot).not.toHaveBeenCalled();
+      await user.click(go()); // the owner says it is right as it is
+      expect(api.createBot).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks which part the customer sees when the reply does not show it", async () => {
+      const user = userEvent.setup();
+      api.detectFormat.mockResolvedValue({ ...found, reply: { mood: "calm", line: "Hi" } });
+      render(<BotForm projectId="p1" />);
+      await fill(user);
+      await user.click(go());
+      expect(await screen.findByText(/Tell us which part of its reply/)).toBeTruthy();
+      expect(screen.getByLabelText("Which part does the customer see?")).toBeTruthy();
+      expect(api.createBot).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["host_not_found", "No computer has the name in this link."],
+      ["not_a_bot", "This link is not where your bot takes messages."],
+      ["unknown_format", "could not work out how it takes messages"],
+    ])("says what is wrong: %s", async (outcome, text) => {
+      const user = userEvent.setup();
+      api.detectFormat.mockResolvedValue({ ...found, outcome, example: null, reply: null });
+      render(<BotForm projectId="p1" />);
+      await fill(user);
+      await user.click(go());
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toContain(text);
+      expect(alert.textContent).not.toContain("https");
+      expect(api.createBot).not.toHaveBeenCalled();
+    });
+  });
+
   describe("a bot with its own format", () => {
     const format = {
       example: { message: "Hello", conversation_id: "abc" },
@@ -177,7 +243,11 @@ describe("BotForm", () => {
       key_header: "X-API-Key",
     };
 
+    const describe = (user: ReturnType<typeof userEvent.setup>) =>
+      user.selectOptions(screen.getByLabelText("How does your bot take messages?"), "describe");
+
     async function describeBot(user: ReturnType<typeof userEvent.setup>) {
+      await describe(user);
       await fill(user);
       await user.selectOptions(screen.getByLabelText("How does your bot take its API key?"), "header");
       await user.type(screen.getByLabelText("Header name"), "X-API-Key");
@@ -190,6 +260,7 @@ describe("BotForm", () => {
     it("asks for the examples before sending anything", async () => {
       const user = userEvent.setup();
       render(<BotForm projectId="p1" />);
+      await describe(user);
       expect(screen.queryByText("Paste one message your bot accepts.")).toBeNull();
       await fill(user);
       await user.click(go());

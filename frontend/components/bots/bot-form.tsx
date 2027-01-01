@@ -5,29 +5,28 @@ import { useState } from "react";
 
 import { FormatFields, KeyPlace } from "./format-fields";
 import { PasswordInput } from "@/components/auth/password-input";
-import { Choice, Field, Input } from "@/components/ui/field";
+import { Choice, Field, Input, Select } from "@/components/ui/field";
 import { ConfirmAction, failureMessage } from "@/components/ui/interactive";
 import { Button, Notice, linkClass } from "@/components/ui/primitives";
 import { api } from "@/lib/api/client";
 import type { BotIntegration } from "@/lib/api/types";
-import { GUIDE_URL, keyProblem, linkProblem } from "@/lib/bot";
-import { draftOf, readFormat } from "@/lib/bot-format";
+import { GUIDE_URL, checkProblem, keyProblem, linkProblem } from "@/lib/bot";
+import { type FormatDraft, draftOf, readFormat } from "@/lib/bot-format";
 
 type Errors = Partial<Record<"name" | "url" | "token" | "bookingsUrl" | "bookingsKey", string>>;
-type Refused = { title: string; detail: string };
-
-const CHECK_FAILED: Record<string, string> = {
-  authentication_failed: "Your bot did not accept the key.",
-  target_refused: "We cannot use this link. It has to be a public https:// address.",
-  unreachable: "Nothing answered at this link.",
-  timeout: "Your bot took too long to answer.",
-  protocol_error: "Something answered, but we could not read a reply.",
+type Refused = ReturnType<typeof checkProblem>;
+/** Who says how a chatbot takes messages: we find out, its owner does, or it follows our guide. */
+type Format = "find" | "describe" | "ours";
+const STAGES = {
+  looking: "Working out how your bot takes messages…",
+  saving: "Saving…",
+  calling: "Checking that your bot answers…",
 };
 
 /**
- * Connect a bot: save it, send it one message, and open its page once it
- * answers. Saving happens first, so when the bot cannot be reached the
- * details are kept and only the wrong one needs changing.
+ * Connect a bot: find out how it takes messages, save it, send it one message,
+ * and open its page once it answers. What we cannot find out for certain is
+ * asked for under Advanced settings, with what we did find filled in.
  */
 export function BotForm({
   projectId,
@@ -43,17 +42,19 @@ export function BotForm({
   const [saved, setSaved] = useState(bot);
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState<string | null>(null);
-  const [stage, setStage] = useState<"saving" | "calling" | null>(null);
-  const [how, setHow] = useState(bot?.protocol ?? "custom");
-  const own = how === "custom";
-  const voice = how === "ws_voice";
+  const [stage, setStage] = useState<keyof typeof STAGES | null>(null);
+  const [voice, setVoice] = useState(bot?.protocol === "ws_voice");
+  const [format, setFormat] = useState<Format>(bot?.protocol === "http" ? "ours" : bot?.message_format ? "describe" : "find");
+  const [advanced, setAdvanced] = useState(false);
+  const own = !voice && format === "describe";
+  const finds = !voice && format === "find";
   const [draft, setDraft] = useState(() => draftOf(bot?.message_format));
   const [tried, setTried] = useState<Refused | null>(null);
   const [bookingsUrl, setBookingsUrl] = useState(bot?.bookings_url ?? "");
   const [checked, setChecked] = useState(false);
   const read = readFormat(draft, saved?.message_format);
   const keyless = own && draft.keyIn === "none";
-  const change = (part: Partial<typeof draft>) => {
+  const change = (part: Partial<FormatDraft>) => {
     setTried(null);
     setDraft((now) => ({ ...now, ...part }));
   };
@@ -68,8 +69,9 @@ export function BotForm({
     const link = linkProblem(url, voice);
     if (link) problems.url = link;
     const keeps = saved && saved.credential_hint !== "" && !token;
-    const key = keyless || keeps ? null : keyProblem(token, own ? 1 : undefined);
+    const key = keyless || (keeps && !finds) || (finds && !token) ? null : keyProblem(token, own || finds ? 1 : undefined);
     if (key) problems.token = key;
+    if (finds && keeps) problems.token = "Type the key again, so we can work out the format.";
     const bookingsLink = bookingsUrl.trim();
     const bookingsKey = String(data.get("bookings_token") ?? "").trim();
     const badList = bookingsLink ? linkProblem(bookingsLink) : null;
@@ -80,13 +82,43 @@ export function BotForm({
     setError(null);
     setTried(null);
     setChecked(true);
+    if (problems.bookingsUrl || problems.bookingsKey || (own && !read.format)) setAdvanced(true);
     if (Object.keys(problems).length > 0 || (own && !read.format)) return;
 
-    setStage("saving");
     try {
+      let message_format = own ? read.format : null;
+      if (finds) {
+        setStage("looking");
+        const found = await api.detectFormat(projectId, { url, token });
+        if (found.outcome === "connected") {
+          const next = {
+            ...draftOf(),
+            example: JSON.stringify(found.example, null, 2),
+            reply: JSON.stringify(found.reply, null, 2),
+            keyIn: found.key_in,
+            keyHeader: found.key_header ?? "",
+          };
+          const guess = readFormat(next);
+          if (guess.format && !guess.unsure && !guess.forgets) message_format = guess.format;
+          else ask(next, guess.forgets);
+        } else {
+          setTried(checkProblem(found.outcome, found.message, url));
+          if (found.outcome === "unknown_format") {
+            setFormat("describe");
+            setChecked(false);
+            setDraft((now) => ({ ...now, keyIn: token ? now.keyIn : "none" }));
+            setAdvanced(true);
+          }
+        }
+        if (!message_format) {
+          setStage(null);
+          return;
+        }
+      }
+      setStage("saving");
       const settings = {
-        protocol: how,
-        message_format: own ? read.format : null,
+        protocol: voice ? ("ws_voice" as const) : format === "ours" ? ("http" as const) : ("custom" as const),
+        message_format,
         bookings_url: bookingsLink,
         ...(bookingsKey ? { bookings_token: bookingsKey } : {}),
       };
@@ -101,12 +133,28 @@ export function BotForm({
         return;
       }
       const last = integration.last_check;
-      setTried({ title: CHECK_FAILED[last?.outcome ?? ""] ?? "The bot could not be reached.", detail: last?.message ?? "" });
+      setTried(checkProblem(last?.outcome, last?.message ?? "", url));
       setStage(null);
     } catch (cause) {
       setError(failureMessage(cause, "Something went wrong. Try again."));
       setStage(null);
     }
+  }
+
+  /** The bot answered, but one thing is for its owner to say. */
+  function ask(next: FormatDraft, forgets: boolean) {
+    setDraft(next);
+    setFormat("describe");
+    setAdvanced(true);
+    setTried(
+      forgets
+        ? {
+            title: "Your bot answered, but it gave no conversation ID.",
+            help: "It may forget what was said before. If it needs an ID, add that field to the example message above. If not, connect as it is.",
+            detail: "",
+          }
+        : { title: "Your bot answered. Tell us which part of its reply the customer sees.", help: "Choose it above, then connect.", detail: "" },
+    );
   }
 
   return (
@@ -123,32 +171,30 @@ export function BotForm({
           <Input name="name" maxLength={120} autoComplete="off" defaultValue={bot?.name} placeholder="City Clinic bot" />
         </Field>
         <fieldset>
-          <legend className="text-[15px] font-medium">How does your bot take messages?</legend>
+          <legend className="text-[15px] font-medium">What kind of bot is it?</legend>
           <div className="mt-2 space-y-2">
-            <Choice type="radio" name="own" checked={own} onChange={() => setHow("custom")} label="In its own format" />
-            <Choice type="radio" name="own" checked={how === "http"} onChange={() => setHow("http")} label="In the BhashaBench format" />
-            <Choice type="radio" name="own" checked={voice} onChange={() => setHow("ws_voice")} label="By voice, in the BhashaBench voice format" />
+            <Choice type="radio" name="kind" checked={!voice} onChange={() => setVoice(false)} label="Chatbot, it answers typed messages" />
+            <Choice type="radio" name="kind" checked={voice} onChange={() => setVoice(true)} label="Voice bot, it listens and speaks" />
           </div>
-          {own ? null : (
+          {voice ? (
             <p className="mt-1.5 text-[14px] leading-relaxed text-text-3">
               For bots built with{" "}
               <a href={GUIDE_URL} target="_blank" rel="noreferrer" className={linkClass}>
                 our guide
               </a>
-              .{voice ? " We speak to your bot and listen to it. We leave out the conversation that mixes Hindi and English. Hindi works only if its extra speech files are installed." : null}
+              . We speak to your bot and listen to it. We leave out the conversation that mixes Hindi and English. Hindi works only if
+              its extra speech files are installed.
             </p>
-          )}
+          ) : null}
         </fieldset>
         <Field
           id="url"
           label="Link"
           error={errors.url}
           hint={
-            own
-              ? "The exact address your bot receives messages at. This is not the link to your website."
-              : voice
+            voice
               ? "Where your bot takes voice conversations. This is not the link to your website."
-              : "Where your bot answers messages. This is not the link to your website."
+              : "The address your bot receives messages at. This is not the link to your website."
           }
         >
           <Input
@@ -158,64 +204,84 @@ export function BotForm({
             autoComplete="off"
             spellCheck={false}
             defaultValue={bot?.url}
-            placeholder={own ? "https://bot.example.com/chat" : voice ? "wss://bot.example.com/v1/voice" : "https://bot.example.com"}
+            placeholder={voice ? "wss://bot.example.com/v1/voice" : "https://bot.example.com/chat"}
           />
         </Field>
-        {own ? <KeyPlace draft={draft} error={checked ? read.problems.keyHeader : undefined} onChange={change} /> : null}
         {keyless ? null : (
           <Field
             id="token"
-            label="Bot API key"
+            label={finds ? "API key, if your bot needs one" : "Bot API key"}
             error={errors.token}
             hint={
-              saved?.credential_hint
+              saved?.credential_hint && !finds
                 ? `Leave this empty to keep the saved key (${saved.credential_hint}).`
-                : "The key that lets us talk to your bot. Ask whoever built it. We store it encrypted and never show it again."
+                : "The key that lets us talk to your bot. We store it encrypted and never show it again."
             }
           >
             <PasswordInput what="key" name="token" autoComplete="off" spellCheck={false} />
           </Field>
         )}
-        {own ? (
-          <FormatFields
-            draft={draft}
-            read={read}
-            saved={Boolean(saved?.message_format)}
-            showProblems={checked}
-            onChange={change}
-          />
-        ) : null}
 
-        <Field
-          id="bookings-url"
-          label="Link to your booking list (optional)"
-          error={errors.bookingsUrl}
-          hint="For bots that take bookings. An address that returns your bookings as JSON. We read it before and after each booking conversation to see whether the booking was really saved. We never keep what is in it. Use a test copy if you can."
-        >
-          <Input
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            spellCheck={false}
-            value={bookingsUrl}
-            onChange={(e) => setBookingsUrl(e.target.value)}
-            placeholder="https://bot.example.com/bookings"
-          />
-        </Field>
-        {bookingsUrl.trim() ? (
-          <Field
-            id="bookings-token"
-            label="Booking list key (optional)"
-            error={errors.bookingsKey}
-            hint={
-              saved?.bookings_credential_hint
-                ? `Leave this empty to keep the saved key (${saved.bookings_credential_hint}).`
-                : "Only if the list needs one. We send it as a bearer token and store it encrypted."
-            }
-          >
-            <PasswordInput what="booking list key" name="bookings_token" autoComplete="off" spellCheck={false} />
-          </Field>
-        ) : null}
+        <details open={advanced} onToggle={(e) => setAdvanced(e.currentTarget.open)} className="border-y border-line py-3">
+          <summary className="cursor-pointer text-[15px] font-medium">Advanced settings</summary>
+          <div className="mt-5 space-y-6 pb-3">
+            {voice ? null : (
+              <Field
+                id="format"
+                label="How does your bot take messages?"
+                hint={
+                  finds
+                    ? "We send your bot a few short messages in the common formats and use the one it answers."
+                    : format === "ours"
+                      ? "For bots built with our connection guide."
+                      : undefined
+                }
+              >
+                <Select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
+                  <option value="find">Work it out for me</option>
+                  <option value="describe">I will paste an example</option>
+                  <option value="ours">In the BhashaBench format</option>
+                </Select>
+              </Field>
+            )}
+            {own ? (
+              <>
+                <KeyPlace draft={draft} error={checked ? read.problems.keyHeader : undefined} onChange={change} />
+                <FormatFields draft={draft} read={read} saved={Boolean(saved?.message_format)} showProblems={checked} onChange={change} />
+              </>
+            ) : null}
+            <Field
+              id="bookings-url"
+              label="Link to your booking list (optional)"
+              error={errors.bookingsUrl}
+              hint="For bots that take bookings. An address that returns your bookings as JSON. We read it before and after each booking conversation to see whether the booking was really saved. We never keep what is in it. Use a test copy if you can."
+            >
+              <Input
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                value={bookingsUrl}
+                onChange={(e) => setBookingsUrl(e.target.value)}
+                placeholder="https://bot.example.com/bookings"
+              />
+            </Field>
+            {bookingsUrl.trim() ? (
+              <Field
+                id="bookings-token"
+                label="Booking list key (optional)"
+                error={errors.bookingsKey}
+                hint={
+                  saved?.bookings_credential_hint
+                    ? `Leave this empty to keep the saved key (${saved.bookings_credential_hint}).`
+                    : "Only if the list needs one. We send it as a bearer token and store it encrypted."
+                }
+              >
+                <PasswordInput what="booking list key" name="bookings_token" autoComplete="off" spellCheck={false} />
+              </Field>
+            ) : null}
+          </div>
+        </details>
 
         {error ? <Notice tone="bad">{error}</Notice> : null}
 
@@ -223,13 +289,14 @@ export function BotForm({
           {tried ? (
             <Notice tone="bad">
               {tried.title}
+              {tried.help ? <span className="mt-1 block text-[14px] text-text-2">{tried.help}</span> : null}
               {tried.detail ? <span className="mt-1 block break-words text-[14px] text-text-2">{tried.detail}</span> : null}
             </Notice>
           ) : null}
         </div>
 
         <Button type="submit" tone="primary" disabled={stage !== null} aria-busy={stage !== null}>
-          {stage === "saving" ? "Saving…" : stage === "calling" ? "Calling your bot…" : "Save and check the connection"}
+          {stage ? STAGES[stage] : bot ? "Save and check the connection" : "Connect"}
         </Button>
       </form>
 

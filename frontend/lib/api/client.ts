@@ -23,6 +23,7 @@ import type {
   BotTestSummary,
   CreateIntegrationBody,
   CreatePlanBody,
+  FormatDetection,
   IntegrationCheck,
   LoginResult,
   Me,
@@ -266,6 +267,15 @@ export const api = {
   /** Saves only; contacts nothing. `startTest` is what reaches the bot. */
   createBot: (projectId: string, body: CreateIntegrationBody, o?: RequestOptions) =>
     request<BotIntegration>(`/api/v1/projects/${projectId}/bot-integrations`, { ...o, method: "POST", body }),
+
+  /** Sends the bot a few messages to find its format. Saves nothing. */
+  detectFormat: (projectId: string, body: { url: string; token: string }, o?: RequestOptions) =>
+    request<FormatDetection>(`/api/v1/projects/${projectId}/bot-integrations/detect`, {
+      ...o,
+      method: "POST",
+      body,
+      timeoutMs: o?.timeoutMs ?? 60_000,
+    }),
 
   updateBot: (id: string, body: UpdateIntegrationBody, o?: RequestOptions) =>
     request<BotIntegration>(`/api/v1/bot-integrations/${id}`, { ...o, method: "PATCH", body }),

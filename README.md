@@ -18,8 +18,8 @@ after every change.
 
 ## How it works
 
-1. **Connect your bot.** Paste its link, its key and one example message. Your
-   bot does not change.
+1. **Connect your bot.** Give its link and its key. We send it a few short
+   messages to work out how it takes them. Your bot does not change.
 2. **Say what it does.** An AI turns your words into a list of tasks, facts,
    rules and things it must never do. You correct the list. Anything your words
    do not support is left out.
@@ -98,11 +98,9 @@ open <http://localhost:3000>, create an account, and connect a practice bot:
 | Field | Value |
 |-------|-------|
 | Name | Sunrise Dental Clinic |
-| How does your bot take messages? | In its own format |
+| What kind of bot is it? | Chatbot |
 | Link | `http://practice-bots:8097/clinic-faulty/chat` |
-| How does your bot take its API key? | It has no key |
-| A message your bot accepts | `{"message": "Hello", "chat_id": "1"}` |
-| A reply your bot sends back | `{"answer": "Hi", "chat_id": "1"}` |
+| API key | Leave it empty |
 
 Describe it like this:
 

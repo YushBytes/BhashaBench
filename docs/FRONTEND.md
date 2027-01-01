@@ -14,7 +14,7 @@ hand to learn anything. What those screens did is still in the API.
 | `/privacy` | What is stored, what a bot receives, and how to delete it. Keep it true |
 | `/app` | My bots: each bot and its latest result |
 | `/demo`, `/demo/[runId]` | One recorded test of the broken practice shop and its conversations, from `lib/demo-result.json`. Public, labelled as recorded, calls nothing |
-| `/app/bots/connect` | How the bot takes messages (its own format, ours, or by voice), link, bot API key, one example message and reply (`lib/bot-format.ts` suggests which part is which), languages, up to five questions the bot must get right, an optional link to the booking list, **Try it**, **Test my bot**. `?bot=<id>` edits one |
+| `/app/bots/connect` | Name, chatbot or voice bot, link, and a key if the bot needs one. **Connect** works out how a chatbot takes messages (`POST …/bot-integrations/detect`, then `lib/bot-format.ts` picks the parts) and asks only for what it could not tell. Under **Advanced settings**: an example message and reply, our format, where the key goes, an optional link to the booking list. `?bot=<id>` edits one |
 | `/app/bots/[botId]` | One bot: its description, the sets of tests written for it, the ready-made tests and past results |
 | `/app/bots/[botId]/profile` | Describe the bot, then check and correct what the AI understood |
 | `/app/test-sets/[planId]` | The tests before they run. Change, reword or remove any, then start |

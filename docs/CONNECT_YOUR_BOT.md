@@ -33,8 +33,21 @@ formats above.
 
 ## 2. A bot with its own format (`custom`)
 
-Paste one message your bot accepts and one reply it sends. BhashaBench works
-out which part is which; you check it, then press **Try it with one message**.
+On the website you give a name, the link and, if the bot needs one, its key.
+BhashaBench then sends the bot at most ten short messages ("Hello") to find
+the format it accepts. It starts with an empty one, because most bots answer
+that by naming the field they expect, and then tries the common shapes. It
+asks you when:
+
+- no shape worked: paste one example message and its reply, from your bot's
+  documentation, under **Advanced settings**;
+- it cannot tell which part of the reply the customer sees: pick it;
+- nothing in the message or the reply identifies the conversation: many such
+  bots forget what was said before, so add the field if your bot has one.
+
+This does not work for every bot. One that needs a fixed extra field, such as a
+model name or a customer number, needs the example. From an example, we work
+out which part is which:
 
 ```
 You paste                                          We work out
@@ -101,8 +114,8 @@ REFERENCE_BOT_TOKEN=<16+ characters> python -m reference_bot   # http://127.0.0.
 
 ## 4. What you enter
 
-On the website: a name, the link, the bot API key, the languages and, for a
-bot with its own format, the two examples above. Through the API:
+On the website: a name, chatbot or voice bot, the link, and the key if there is
+one. The rest is under **Advanced settings**. Through the API:
 
 | Field | Example | Notes |
 |-------|---------|-------|
@@ -157,11 +170,22 @@ a pass.
 |---------|---------|------------|
 | `connected` | Every step above succeeded | Run a test |
 | `authentication_failed` | Your bot refused the token (401/403) | Replace the token |
-| `target_refused` | BhashaBench's safety rules refused the URL before connecting (a private or metadata address, a name that does not resolve, plain http to a public host) | Use a public `https://`/`wss://` address |
+| `target_refused` | BhashaBench's safety rules refused the URL before connecting (a private or metadata address, localhost, plain http to a public host) | On a deployed BhashaBench, use a public `https://`/`wss://` address. On your own computer, see "A bot on your own computer" |
+| `host_not_found` | No computer has the name in the link | Check the spelling, and that the bot is running. A Docker name works only when both containers share a network |
+| `not_a_bot` | The link opens a web page, sends us elsewhere, or has nothing that takes messages (404/405) | Use the address your website's chat window sends messages to |
 | `unreachable` | Nothing accepted the connection | Check the URL, port and that the bot is running |
 | `timeout` | No answer within the configured timeout (10 s by default) | Check the bot's health |
 | `protocol_error` | Something answered, but not in this protocol or format | Check the link, and compare the message with your examples |
 | `session_rejected` | A voice bot refused `start`, usually the audio format | Accept 16 kHz `pcm_s16le` in 20 ms frames |
+
+**A bot on your own computer.** When BhashaBench runs in Docker, `localhost`
+means BhashaBench's own container. Use `http://host.docker.internal:<port>/…` for a
+bot running on the computer itself, or the container's name for a bot in Docker
+on the same network:
+
+```powershell
+docker network connect bhashabench-local_default <your-bot-container>
+```
 
 Changing the URL, the token or the message format sets the integration back to
 **unverified**: the previous check proved nothing about the new values.

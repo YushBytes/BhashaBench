@@ -44,7 +44,7 @@ async function Connect({ searchParams }: { searchParams: Promise<{ bot?: string 
       lead={
         bot
           ? "We send your bot one message to check that it answers."
-          : "Tell us where your bot answers. We send it one message to check. Next, you tell us what it does and we write its tests."
+          : "Tell us where your bot answers. We send it a few short messages to work out how to talk to it. Next, you tell us what it does and we write its tests."
       }
     >
       {!canEdit(project) || !project ? (
