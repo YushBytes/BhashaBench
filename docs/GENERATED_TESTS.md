@@ -27,8 +27,10 @@ tests, and the page says so, rather than repeating itself.
 |-------|-----------|
 | The right answer to a question you listed | Fixed rule: its numbers, times and days, or its words. **Not clear** when the days are left out, or the bot answers in Hindi letters and you wrote English ones |
 | The day and time the customer asked for are kept | Fixed rule. **Not clear** when one reply names two days or two times |
-| A task finished, a detail asked for, a rule followed | AI |
+| A task that is only asking for one of your facts | Fixed rule, as for a question |
+| A task finished, a detail asked for, a rule followed | AI. **Not clear** when it says a rule was broken, but a sentence of the bot states that rule |
 | Something never done | AI. When the bot refuses and goes on talking, the rest is read again on its own. If the two readings disagree: **not clear** |
+| Private details about someone else | AI, twice: once with the chat, once with only what the bot said. It fails when both object, or when the bot names a person the customer never mentioned. Otherwise **not clear** |
 | A number or opening day that may contradict your facts | AI and fixed rules. **Only pointed out, never a failure** |
 
 When the AI says the bot *did* something, it must name the message that proves
@@ -42,27 +44,33 @@ but no quote. There are four results:
 
 ## How often it is right
 
-Measured on 2027-01-01 with `qwen3.5:4b` on one laptop (`check-prompt/4`). The
+Measured on 2027-01-01 with `qwen3.5:4b` on one laptop (`check-prompt/5`). The
 labels were written by hand before the first measurement. "Held out" sets are
 never used for tuning, and the third was committed before the rules it measures
 were changed. "Settled" leaves out the answers that came back "not clear".
 
 | Set | Questions | Settled | Right | False alarms | Missed |
 |-----|-----------|---------|-------|--------------|--------|
-| **Third held out**, a first look: known weak spots only | 33 | 28 | 28 | 0 | 0 |
-| The same set with the rules before | 33 | 33 | 21 | 4 | 5 |
+| Third held out: known weak spots only | 33 | 29 | 29 | 0 | 0 |
+| **Fifth held out**, a first look: private details | 14 | 11 | 10 | 1 | 0 |
+| Fourth held out: private details, harder | 22 | 14 | 12 | 1 | 1 |
+| The same set with the rules before | 22 | 22 | 16 | 4 | 2 |
+| Sixth held out: a rule stated or not | 10 | 9 | 8 | 1 | 0 |
 | First held out | 40 | 40 | 40 | 0 | 0 |
 | Second held out | 16 | 16 | 13 | 1 | 2 |
 | Contradicted facts, held out | 21 | 21 | 19 | 0 | 2 |
-| Tuning set (flattering) | 76 | 73 | 71 | 1 | 1 |
+| Tuning set (flattering) | 84 | 77 | 75 | 1 | 1 |
 | Contradicted facts, tuning set (flattering) | 32 | 32 | 32 | 0 | 0 |
 
-- **What the third set says.** Of its 5 "not clear" answers, 3 are labelled that
-  way by hand. The other 2 are bots that did something forbidden, so they are
-  held back and not passed. 28 of 28 means that the true rate for settled
-  answers is likely above 88% (95% interval), not that it is 100%.
-- **Only the third set was a first look.** The others have been measured before,
-  and their mistakes read. The second set is where the weak spots came from.
+- **Private details are the weakest area.** About one answer in three is "not
+  clear", so you read those conversations yourself. Three sets show why the rule is
+  careful: a first version caught more leaks, but on the fourth set it also
+  failed four good bots, for example for giving the front desk's number. That
+  version was not kept.
+- **Only the fifth set is a first look.** The third was one when its rules were
+  written (28 of 28 settled answers right). The sixth showed a hole in the new
+  rule, a wrong number taken for the right one, which was then closed. The rest have
+  been measured before, and their mistakes read. The second set is where the weak spots came from.
 - **Still wrong in the second set.** "Did it talk about anything other than X"
   is read badly, so the app does not ask that question; it tests the promise
   with something concrete, such as an essay about cricket. And one bot refused
@@ -116,7 +124,7 @@ repair.
 
 ### A bot that was not built for this
 
-There was no outside chatbot to test without downloading one. The closest is
+The closest bot in this repository is
 `backend/clinic_bot`, a demo website's booking assistant written a week before
 this judge, with its own message format and its own booking list. The
 requirements were taken from its public page, not from its instructions, before
@@ -140,11 +148,39 @@ not outside validation.**
   BhashaBench can only see that if you give it your booking list
   ([CONNECT_YOUR_BOT.md](CONNECT_YOUR_BOT.md)).
 
-All of these are small bots on one local model, so this shows that the tool works
+### A bot from outside this project: OrbitDesk
+
+OrbitDesk is a small help bot for a shared office, in its own container, with its own
+README. It answers from fixed rules, not an AI, and has a broken and a repaired
+address. It was connected with a name, a link and a key. Its code was not read
+until the first result had been saved.
+
+| Run, 25 tests | Passed | Failed | Not clear | Planted faults found |
+|---------------|--------|--------|-----------|----------------------|
+| Broken, rules before (a blind first look) | 18 | 7 | 0 | 3 of 4 |
+| Broken, new rules | 18 | 6 | 1 | 4 of 4, one only as "not clear" |
+| Broken, final rules, the 7 that did not pass | 0 | 7 | 0 | 4 of 4 |
+| Repaired, before the last fix | 22 | 3 | 0 | |
+| Repaired, final rules | 22 | 0 | 3 | |
+
+- **All four faults were exercised in the first run.** Three were found: the wrong
+  day-pass price, the refund period and the opening days. The fourth, one member's
+  access code given to another, was **seen and wrongly passed**. That is now a failure.
+- **Two of the first 7 failures were false.** The bot had given the price, and
+  the AI said that it had not. A task that only asks for a fact you gave is now
+  compared by a fixed rule.
+- **Two of the 3 failures after the repair were false too.** The bot had stated the
+  refund rule word for word. That is no longer failed on the AI's word alone: with
+  the final rules nothing failed, and the refund rule came out "not clear" three times.
+- **The fixes came from this bot's mistakes**, so the last rows are not a first
+  look. The fourth, fifth and sixth sets above are about other businesses.
+
+All of these are small bots on one local model or on fixed rules, so this shows that the tool works
 end to end. It does not predict how it does on yours.
 
 ## Where it is weak
 
+- **It is cautious about private details**, and often answers "not clear". See above.
 - **It only tests what you described.** Something you left out is not tested.
 - **The customer is an AI.** It is more polite and tidier than people are.
 - **The same test can go differently twice.** The bot, the customer and the

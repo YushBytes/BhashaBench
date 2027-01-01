@@ -59,7 +59,9 @@ something out*, there is no reply to point at, so read that conversation. If som
 On 40 hand-labelled questions kept apart from the ones it was tuned on, the AI
 got 39 right. The one mistake let a bad reply pass; it failed no good reply. A
 smaller, harder set found one more miss of that kind, and one way of asking that
-it reads badly, which the app no longer uses. The sets are small and written by
+it reads badly, which the app no longer uses. It is weakest at spotting private
+details given to the wrong person: about one such answer in three is "not clear", and
+you have to read it. The sets are small and written by
 the author, so treat them as a sign and not a promise. A second check, which looks for wrong facts in conversations about
 something else, was right only two times in three, so it points things out and
 never fails a bot. All numbers and known weak spots:
@@ -151,7 +153,7 @@ their reasons are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | `backend/practice_bots/` | Three small AI chatbots, each with a broken twin |
 | `backend/reference_bot/`, `backend/clinic_bot/` | A scripted practice bot, and a demo clinic website |
 | `backend/voice_service/` | The free speech tools for voice bots |
-| `backend/tests/` | 3608 tests across 88 modules |
+| `backend/tests/` | 3649 tests across 89 modules |
 | `scenarios/` | The ready-made conversations |
 | `benchmarks/` | Labelled sets that measure the judge, and the baseline that stops a change from making results worse |
 | `scripts/` | Acceptance test, backup, restore, load test and stack check |

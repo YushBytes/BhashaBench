@@ -1,9 +1,9 @@
 # Testing
 
-The backend suite **collects 3608 tests** across eighty-eight modules.
-**3567 run by default and pass**; the 41 live provider tests are *collected
+The backend suite **collects 3649 tests** across eighty-nine modules.
+**3608 run by default and pass**; the 41 live provider tests are *collected
 and skipped* unless you opt in. They are skipped, not deselected — which is
-why the collected total (3608) exceeds the number that run (3567). On
+why the collected total (3649) exceeds the number that run (3608). On
 Windows one more is skipped (a symlink test the OS refuses without
 developer mode), so a local run there reports 3503 passed, 42 skipped:
 
@@ -64,7 +64,7 @@ developer mode), so a local run there reports 3503 passed, 42 skipped:
 | `test_speech_core.py` | 121 | The Timbre contract constants, voice catalogue, domain models, registry and service rules - including that a tag the model ignores is refused rather than spoken aloud |
 | `test_speech_api.py` | 77 | The real FastAPI speech routes: binary response and its media types, `X-Speech-*` headers, error mapping, provider capabilities, cleanup on every exit path, security |
 | `test_caller_core.py` | 88 | The caller state machine, the transcript analyser (Indic digits, code-switched keywords), the decision schema and the provider registry |
-| `test_caller_answers.py` | 52 | Reading clock times in English and Hindi, and whether a reply contains the expected answer: prices, hours, opening days, names, near misses, and replies the rule cannot read |
+| `test_caller_answers.py` | 57 | Reading clock times in English and Hindi, and whether a reply contains the expected answer: prices, hours, opening days, names, near misses, and replies the rule cannot read |
 | `test_caller_rules.py` | 236 | Every rule of the deterministic caller; that five different bot replies produce five different turns; a legality sweep of every state against every shape of reply; a booking for the wrong day or time, and what is not one; a caller with one question |
 | `test_caller_service.py` | 34 | Decision validation, instruction-leak and invented-identifier rejection, synthesis, credential redaction in an error |
 | `test_caller_orchestrator.py` | 39 | Multi-turn conversations against real PostgreSQL: success, every failure reason, determinism, persistence, transcription failure, audio artefacts |
@@ -89,9 +89,10 @@ developer mode), so a local run there reports 3503 passed, 42 skipped:
 | `test_bot_integrations.py` | 33 | Bring your own bot against the reference bot on real sockets: saving is unverified and never returns the token; sealed and row-bound storage; URL and token rules; the connection check's outcomes (connected, wrong token, unreachable, forbidden addresses, voice handshake in the run's format); demotion on change; the whole journey to a completed run that records its bot; mode, project and deletion refusals; tenancy |
 | `test_opinions.py` | 24 | AI opinions, with no model running: every address and model that could leave this machine refused, the documented Ollama request and reply, each failure normalised; and over a real conversation the opinion stored without touching any evaluation, retried after a failure, one at a time, and switched off |
 | `test_clinic_bot.py` | 5 | The demo clinic website: a booking is listed once and a correction replaces it, a reply out of format is refused, one chat is remembered and two are never mixed, a failed reply is not remembered, and the page says it is a demo |
+| `test_format_detection.py` | 17 | Working out a bot's message format from its link alone: each common shape recognised, a bounded number of tries, and a wrong name, web page, refused key or non-bot each explained as itself |
 | `test_custom_format_bot.py` | 63 | Connecting a bot in its own message format: the body built from the example, conversation ids made by either side, whole-conversation bots, replies in parts, formats and keys that are refused without being echoed; and two practice bots with different formats, unchanged, passing the check and the full ten conversations |
 | `test_voice_tests.py` | 30 | Voice bots through the free local tools: the real `voice_service`, adapters, WebSocket bot and run engine, with a tone standing in for each sentence - the practice bot's flaw found, a wrong time caught, the recording playable; Hindi spoken when installed, and its heard words turned into digits, sentences and questions; missing Hindi, missing tools and stopped tools refused plainly; tools off this machine refused at startup |
-| `test_written_tests.py` | 82 | Tests written for one bot, with a stand-in for the local model: every part of a profile covered and nothing else, wording that spoils a test refused, a proposal grounded in the description, a good and a bad bot told apart with proof, the customer never told what is checked, an AI that dies costing a verdict and not the bot, a wrong fact pointed out without failing anything, a refusal that is not kept, a booking for two times, sums told apart from wrong prices, retest and follow-ups. How often the real model is right is measured apart ([GENERATED_TESTS.md](GENERATED_TESTS.md)) |
+| `test_written_tests.py` | 101 | Tests written for one bot, with a stand-in for the local model: every part of a profile covered and nothing else, wording that spoils a test refused, a proposal grounded in the description, a good and a bad bot told apart with proof, the customer never told what is checked, an AI that dies costing a verdict and not the bot, a wrong fact pointed out without failing anything, a refusal that is not kept, a booking for two times, private details given in passing and never failed on one reading alone, sums told apart from wrong prices, retest and follow-ups. How often the real model is right is measured apart ([GENERATED_TESTS.md](GENERATED_TESTS.md)) |
 | `test_practice_bots.py` | 5 | The three practice businesses: their planted faults really in the instructions, and the chat endpoint |
 | `test_bot_tests.py` | 34 | "Test my bot" against the practice bot on a real socket: ten conversations, eight passes and two honest failures; a bot that books the wrong day or time; the owner's facts, asked and scored; the owner's booking list deciding, and one that cannot be read left unjudged; findings, reply times and what changed; an unreachable bot or refused key starts nothing; one test at a time; stopping, resuming after a restart, and an interrupted conversation left unjudged; packs and tenancy |
 | `test_scope_cache.py` | 7 | The per-request project-role cache: roles read once per request, never shared between callers, and never stale after a promotion, removal, new project or rollback; identity and scope in two statements |
@@ -124,7 +125,7 @@ they were skipped and not passed. They never silently pass.
 Point them elsewhere with `BHASHABENCH_TEST_DATABASE_URL`.
 
 ```
-================ 3567 passed, 41 skipped ================
+================ 3608 passed, 41 skipped ================
 ```
 
 pytest is configured in `pyproject.toml` with `filterwarnings = ["error"]`,
