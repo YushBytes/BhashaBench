@@ -15,7 +15,7 @@ import asyncio
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from pydantic import SecretStr
@@ -185,6 +185,26 @@ class TestAConversationWithTheReferenceBot:
             if t.speaker.value == "caller"
         )
         assert "Bot confirms the request" not in caller_text
+
+    def test_nothing_is_spoken_to_a_bot_that_only_reads(
+        self, db_session: Session, settings: Settings, bot_url: str
+    ) -> None:
+        """It cost a second per message, and wrote a failure when voice was off."""
+        spoken: list[str] = []
+
+        class Speech:
+            async def synthesise(self, text: str, **_: Any) -> None:
+                spoken.append(text)
+                raise AssertionError("a text bot hears nothing")
+
+        engine = _engine(db_session, settings, _http(bot_url))
+        loud = settings.model_copy(update={"caller_synthesise_audio": True})
+        engine._orchestrator._caller = CallerService(
+            DeterministicCallerProvider(), settings=loud, speech=cast(Any, Speech())
+        )
+        report = _run(engine, db_session, ExecutionMode.TEXT_BOT_TEST)
+        assert report.status is PipelineStatus.COMPLETED, report.error
+        assert spoken == []
 
 
 class TestFailuresKeepTheirOwnNames:

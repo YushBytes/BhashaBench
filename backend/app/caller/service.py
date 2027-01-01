@@ -97,8 +97,10 @@ class CallerService:
 
     # -- Turn production ----------------------------------------------------
 
-    async def produce_turn(self, context: CallerContext) -> CallerTurn:
+    async def produce_turn(self, context: CallerContext, *, speak: bool = True) -> CallerTurn:
         """Decide the next utterance, validate it, and synthesise if enabled.
+
+        `speak=False` when nobody will hear it: a text bot only reads.
 
         Raises:
             InvalidCallerDecisionError: the provider's decision was unusable.
@@ -115,7 +117,7 @@ class CallerService:
         synthesis_ms: float | None = None
         synthesis_error: str | None = None
 
-        if self._settings.caller_synthesise_audio and self._speech is not None:
+        if speak and self._settings.caller_synthesise_audio and self._speech is not None:
             audio, synthesis_ms, synthesis_error = await self._synthesise(decision, context)
 
         logger.info(

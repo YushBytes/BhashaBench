@@ -336,7 +336,9 @@ class ConversationOrchestrator:
             )
         return tuple(views)
 
-    async def next_caller_turn(self, conversation_id: uuid.UUID) -> CallSession:
+    async def next_caller_turn(
+        self, conversation_id: uuid.UUID, *, speak: bool = True
+    ) -> CallSession:
         """Produce and persist the caller's next utterance.
 
         Raises:
@@ -373,7 +375,7 @@ class ConversationOrchestrator:
             resources=_resources_of(meta),
         )
 
-        turn = await self._caller.produce_turn(context)
+        turn = await self._caller.produce_turn(context, speak=speak)
         decision = turn.decision
 
         audio_reference: str | None = None
