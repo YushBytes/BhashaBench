@@ -110,39 +110,23 @@ from app.transcription.redaction import redact
 logger = logging.getLogger("bhashabench")
 
 DESCRIPTION = """
-**BhashaBench** is an automated testing and benchmarking platform for
-Indian-language voice AI.
+**BhashaBench** tests existing chatbots and voice bots. It connects to a bot,
+writes tests from a description of it, plays the customer, and reports what went
+wrong with the bot's own words as evidence.
 
-Implemented so far (original phase numbering; see
-`docs/DEVELOPMENT_ROADMAP.md`):
+* **Bots** - connect a text bot that speaks JSON, or a voice bot that uses
+  BhashaBench's own voice format. The message format is worked out where it can be.
+* **Tests** - written from the bot's approved profile by a local model, or taken
+  from the scripted, repeatable test sets.
+* **Runs** - each conversation with its turns, audio, timings and evidence.
+* **Evaluation** - fixed rules first. A local model reads the rest and must point
+  at the reply that proves a claim; otherwise the result is "not clear".
+* **Comparison** - repeat a test and see what was fixed and what broke.
+* **Scenarios, suites and analytics** - available here and in the `bhashabench`
+  command line; the website has no screen for them.
 
-* **Phase 1** - application skeleton, configuration and health endpoints.
-* **Phase 2** - PostgreSQL persistence via Alembic migrations, and the
-  scenario engine: YAML authoring, strict validation and CRUD for test suites
-  and scenarios.
-* **Phase 3** - the scenario library: cross-suite search, suite editing, copy
-  and move, a 13-language catalogue, YAML bundles and the `bhashabench` CLI.
-* **Phase 4** - speech to text behind a provider-independent interface, with a
-  Gnani Prisma adapter and an offline fake. Nothing is persisted.
-* **Phase 5** - text to speech behind a `SynthesisProvider` interface, with a
-  Gnani Timbre adapter and an offline fake. Returns binary audio; nothing is
-  persisted.
-* **Phase 6** - a simulated caller that conducts scenario-driven multi-turn
-  conversations, persisted as call sessions and turns. The caller is a
-  **deterministic rule engine**; Gnani Evon is *not* integrated - see
-  `docs/PROVIDERS.md`.
-* **Phase 7** - the end-to-end voice pipeline: a scenario becomes a multi-turn
-  conversation with real audio, with reproducible audio degradation from a
-  fixed seed. Simulated acoustic conditions, **not** field recordings. No live
-  call is placed and no real voice bot is contacted; `telephony_test` is
-  refused.
-* **Phase 9 (partial)** - the process-wide concurrent-run limit is enforced,
-  refusing with 503 rather than queueing.
-* **Phases 12 and 13 (partial)** - run listing and stored artefact audio,
-  which the operator workspace and public site are built on.
-
-Telephony and automated evaluation are **not** implemented - see
-`docs/DEVELOPMENT_ROADMAP.md`.
+Telephony is mocked: no call can be placed. Live calls to paid speech and
+language services are off. See `docs/architecture/PROVIDERS.md`.
 """
 
 

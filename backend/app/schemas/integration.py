@@ -58,7 +58,8 @@ class IntegrationCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120, description="A label for this bot.")
     protocol: IntegrationProtocol = Field(
         description="`http` for a text bot speaking `bhashabench-text-bot/1`, `ws_voice` "
-        "for a streaming voice bot speaking `bhashabench-voice-bot/1` (docs/BOT_PROTOCOL.md), "
+        "for a streaming voice bot speaking `bhashabench-voice-bot/1` "
+        "(docs/guides/BOT_PROTOCOL.md), "
         "`custom` for a text bot with its own JSON format, described by `message_format`."
     )
     url: str = Field(

@@ -103,7 +103,7 @@ export default function HomePage() {
             Any chatbot that answers over the web with JSON, whatever its job. Your bot does not have to change: paste one message
             it accepts and one reply it sends, and we work out the rest. Whoever built it can check{" "}
             <a
-              href="https://github.com/YushBytes/BhashaBench/blob/main/docs/CONNECT_YOUR_BOT.md"
+              href="https://github.com/YushBytes/BhashaBench/blob/main/docs/guides/CONNECT_YOUR_BOT.md"
               target="_blank"
               rel="noreferrer"
               className={linkClass}
@@ -117,7 +117,7 @@ export default function HomePage() {
 
       <footer className="border-t border-line">
         <p className="mx-auto w-full max-w-5xl px-5 py-6 text-[14px] text-text-3">
-          BhashaBench is a portfolio project.{" "}
+          BhashaBench, all rights reserved.{" "}
           <a href="https://github.com/YushBytes/BhashaBench" target="_blank" rel="noreferrer" className={linkClass}>
             See the code
           </a>{" "}

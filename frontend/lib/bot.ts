@@ -9,7 +9,7 @@
 
 import type { BotTestSummary, CallCondition, StartTestBody } from "./api/types";
 
-export const GUIDE_URL = "https://github.com/YushBytes/BhashaBench/blob/main/docs/CONNECT_YOUR_BOT.md";
+export const GUIDE_URL = "https://github.com/YushBytes/BhashaBench/blob/main/docs/guides/CONNECT_YOUR_BOT.md";
 
 export const MIN_KEY_CHARS = 16;
 export const MAX_KEY_CHARS = 4096;
