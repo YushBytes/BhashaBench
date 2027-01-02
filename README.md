@@ -248,7 +248,7 @@ use Gnani. The key counts as stolen until the owner replaces it.
 | :-- | :-- | :-- |
 | Backend, against real PostgreSQL | 3,608 passed, 41 skipped | No: scripted models and local test bots |
 | Frontend | 109 passed (59 unit, 50 component) | No |
-| End to end, on the running local stack | 74 checks passed | No |
+| End to end, on the running local stack | 70 checks passed | No |
 | The judge's accuracy | See [Measured results](#measured-results) | **Yes**, by hand on a laptop |
 
 The 41 skipped tests would call a paid speech service, so they run only when switched on.
