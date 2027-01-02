@@ -1,7 +1,7 @@
 """Tests for the committed reference scenarios in `scenarios/`.
 
 These files are documentation that executes. They are cited by
-`docs/SCENARIO_FORMAT.md` and `scenarios/README.md`, used in the CLI examples,
+`docs/guides/SCENARIO_FORMAT.md` and `scenarios/README.md`, used in the CLI examples,
 and are the first thing a new contributor copies - so a schema change that
 invalidates one of them has to fail the build rather than quietly leave the
 examples wrong.

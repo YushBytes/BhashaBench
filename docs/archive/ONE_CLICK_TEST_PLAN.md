@@ -1,10 +1,13 @@
 # One-click bot test: plan
 
+> **Archived.** The design record of the ready-made tests. Screen names and the
+> connection form have changed since; see [CONNECT_YOUR_BOT.md](../guides/CONNECT_YOUR_BOT.md).
+
 **Status: steps 1 to 5 are built (2026-12-24), and three more test
 packs from step 8: order complaints, table booking and enquiries. Steps 6 and 7 are not started.**
 
 This is the plan of the ready-made tests. Tests written for one bot from its
-description came later: [GENERATED_TESTS.md](GENERATED_TESTS.md).
+description came later: [GENERATED_TESTS.md](../evaluation/GENERATED_TESTS.md).
 
 ## Goal
 
@@ -44,7 +47,7 @@ form asks "Where is your bot?" and shows only the fields that choice needs.
 
 | Choice | The user gives | How it connects | Status |
 |--------|----------------|-----------------|--------|
-| Custom bot using our format | Link, API key | Directly, per [`BOT_PROTOCOL.md`](BOT_PROTOCOL.md) | Exists |
+| Custom bot using our format | Link, API key | Directly, per [`BOT_PROTOCOL.md`](../guides/BOT_PROTOCOL.md) | Exists |
 | Custom bot with its own text API | Link, API key, and which fields hold the message, the reply and the conversation id | **Flexible connector**: one adapter that follows those settings | Exists |
 | Ready-made platform | Platform name, API key, bot id | One adapter per platform, written from its official documentation | **New** |
 
@@ -127,7 +130,7 @@ Scoring (exists, now automatic) --> Findings (NEW: combines the scores)
 | 4 | Connect form, progress and findings pages | The whole flow works in a browser with the reference bot |
 | 5 | Flexible connector for custom text APIs | A test bot with a different message format passes the connection check and a full test |
 | 6 | First platform adapter | Its offline tests pass; a real check needs an account on that platform |
-| 7 | Voice bots | Built for English and Hindi, with free tools on this computer ([VOICE.md](VOICE.md)). The Hindi voice's licence covers your own use only |
+| 7 | Voice bots | Built for English and Hindi, with free tools on this computer ([VOICE.md](../guides/VOICE.md)). The Hindi voice's licence covers your own use only |
 | 8 | More packs, languages and platforms | Chosen from what real users bring |
 
 Steps 1 to 5 use text bots only and cost nothing.

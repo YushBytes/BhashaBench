@@ -40,7 +40,7 @@ CAPABILITIES = SynthesisCapabilities(
     notes=(
         "Runs on this computer and costs nothing.",
         "English in one voice with a US accent, not an Indian one.",
-        "Hindi only when its optional files are installed (docs/VOICE.md).",
+        "Hindi only when its optional files are installed (docs/guides/VOICE.md).",
     ),
 )
 

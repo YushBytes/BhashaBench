@@ -2,7 +2,7 @@
 
 A workspace the caller does not belong to is a 404, never a 403: its
 existence is not disclosed. A member whose role is too low gets a 403 that
-names the role and the permission. See docs/AUTH.md for the matrix.
+names the role and the permission. See docs/architecture/AUTH.md for the matrix.
 """
 
 from __future__ import annotations

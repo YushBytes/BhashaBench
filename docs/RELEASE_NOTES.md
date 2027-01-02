@@ -1,6 +1,7 @@
-# Release notes (draft)
+# Release notes
 
-Not released. Waiting for the owner's review and approval.
+Accepted by the owner and merged into `main` on 2027-01-01. **Not released and not
+publicly deployed.**
 
 ## Tests written for your bot
 
@@ -36,7 +37,7 @@ Not released. Waiting for the owner's review and approval.
 **Fixed**
 
 - The server's log no longer holds a bot's cookies or its full address
-  ([SECURITY.md](SECURITY.md)).
+  ([SECURITY.md](architecture/SECURITY.md)).
 - An unreachable database is given up on after 10 seconds, not 130.
 
 **Upgrade**
@@ -46,4 +47,4 @@ Not released. Waiting for the owner's review and approval.
 - Written tests need Ollama on the same computer. Without it, everything that
   worked before still works.
 
-**Known limits** are listed in [GENERATED_TESTS.md](GENERATED_TESTS.md).
+**Known limits** are listed in [GENERATED_TESTS.md](evaluation/GENERATED_TESTS.md).

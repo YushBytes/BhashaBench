@@ -2,7 +2,7 @@
 
 The first adapter that sends a request outside this process, so the first one
 whose every request passes the outbound guard (`app/core/outbound.py`). The
-contract it speaks is `docs/BOT_PROTOCOL.md`; it does not adapt itself to any
+contract it speaks is `docs/guides/BOT_PROTOCOL.md`; it does not adapt itself to any
 vendor's API, and it invents none.
 
 **Text only, and says so everywhere.** It moves no audio. A run that uses it
@@ -83,7 +83,7 @@ CAPABILITIES = BotCapabilities(
     notes=(
         "Text only. Sends the caller's words and records the bot's words; no "
         "audio is synthesised, sent, received or transcribed.",
-        "Speaks the protocol in docs/BOT_PROTOCOL.md. A bot that does not "
+        "Speaks the protocol in docs/guides/BOT_PROTOCOL.md. A bot that does not "
         "implement it needs its own adapter.",
         "Every request is checked against BOT_HTTP_ALLOWED_HOSTS and the "
         "outbound address rules; redirects are not followed.",

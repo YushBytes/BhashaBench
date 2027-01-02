@@ -121,6 +121,8 @@ backups/
 *.wav
 *.mp3
 *.ogg
+*.webm
+*.mp4
 *.log
 logs/
 
@@ -139,6 +141,17 @@ logs/
 # repository is still ignored. Do not broaden it, and never add a recording of
 # a real call here - see that directory's README.
 !backend/tests/fixtures/audio/*.wav
+
+# ---------------------------------------------------------------------------
+# Local AI and speech models, and exported results
+# ---------------------------------------------------------------------------
+# Models are large and some may not be redistributed (docs/guides/VOICE.md).
+# An exported result can hold a real bot's replies.
+*.gguf
+*.onnx
+*.safetensors
+/models/
+/exports/
 
 # ---------------------------------------------------------------------------
 # Editors and OS

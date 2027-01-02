@@ -1,6 +1,6 @@
 """Write the caller-phrase review sheet a fluent speaker fills in.
 
-    python scripts/phrase_review_sheet.py            # writes docs/phrase-review/*.csv
+    python scripts/phrase_review_sheet.py            # writes docs/evaluation/phrase-review/*.csv
     python scripts/phrase_review_sheet.py --check    # exits 1 if the sheets are stale
 
 Also `test-packs-hi-IN.csv`: every Hindi line "Test my bot" says.
@@ -10,7 +10,7 @@ actually speaks (`backend/app/caller/providers/deterministic.py`), so a
 reviewer never reviews a copy that has drifted. The reviewer columns start
 empty and the status column starts `pending`: nothing here records a review
 until a person fills it in, and only moving the language to the reviewed set
-in code (see `docs/PHRASE_REVIEW.md`) signs it off.
+in code (see `docs/evaluation/PHRASE_REVIEW.md`) signs it off.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.caller.providers import deterministic  # noqa: E402
 from app.services.test_packs import packs  # noqa: E402
 
-OUT = ROOT / "docs" / "phrase-review"
+OUT = ROOT / "docs" / "evaluation" / "phrase-review"
 USE = {
     "opening": "first turn; {identity} and {objective} come from the scenario",
     "ask": "the caller asks for information",

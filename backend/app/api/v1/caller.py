@@ -5,7 +5,7 @@ conversation, produce a caller turn, feed the bot's reply back in (as text or
 as audio), read the state and the transcript, and stop.
 
 **These handlers are `def`, not `async def`, except where a provider is
-awaited.** `docs/ARCHITECTURE.md` settled that database handlers stay
+awaited.** `docs/architecture/ARCHITECTURE.md` settled that database handlers stay
 synchronous so FastAPI runs them in a worker thread, and these touch the
 database. The two that await a caller turn are `async def` because the provider
 interface is asynchronous - they still hold a synchronous session, which is

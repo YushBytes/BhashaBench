@@ -120,7 +120,7 @@ jobs:
         run: npm run test:components
 
       # Runtime dependencies only, at high severity: dev-only tooling
-      # advisories are reviewed by hand (docs/SECURITY.md) rather than
+      # advisories are reviewed by hand (docs/architecture/SECURITY.md) rather than
       # fixed by a forced, breaking toolchain upgrade.
       - name: Dependency audit (runtime, high and above)
         run: npm audit --omit=dev --audit-level=high

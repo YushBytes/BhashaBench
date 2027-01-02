@@ -8,7 +8,7 @@
 # - production image targets: no dev dependencies, no reload, non-root;
 # - the database publishes no port; only the frontend is exposed, on
 #   loopback, and a TLS reverse proxy in front of it is required
-#   (docs/DEPLOYMENT.md);
+#   (docs/guides/DEPLOYMENT.md);
 # - migrations run once in their own service before the backend starts;
 # - every secret comes from the environment file, which is never committed.
 
@@ -56,7 +56,7 @@ services:
     volumes:
       - artefacts:/storage
     # A ceiling, not a reservation: about 100 MB per uvicorn worker idle, so
-    # 1 GB leaves room for UVICORN_WORKERS=2 under load (docs/DEPLOYMENT.md).
+    # 1 GB leaves room for UVICORN_WORKERS=2 under load (docs/guides/DEPLOYMENT.md).
     mem_limit: 1g
     expose:
       - "8000"

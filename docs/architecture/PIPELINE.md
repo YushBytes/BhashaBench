@@ -261,7 +261,7 @@ value and the `reason` — and the API and inspector show it:
 
 | Setting | Listed when | Why |
 |---|---|---|
-| `constraints.allow_interruptions` | unless the run sets `caller_barge_in_after_ms` | the caller does not talk over the bot. With that setting (only on `ws_voice`, which `supports_caller_barge_in`; any other adapter is refused with 422) it does, every bot turn, and each `bot_exchange` records `caller_barge_in` (see `docs/BOT_PROTOCOL.md`) |
+| `constraints.allow_interruptions` | unless the run sets `caller_barge_in_after_ms` | the caller does not talk over the bot. With that setting (only on `ws_voice`, which `supports_caller_barge_in`; any other adapter is refused with 422) it does, every bot turn, and each `bot_exchange` records `caller_barge_in` (see `docs/guides/BOT_PROTOCOL.md`) |
 | `persona.accent` | the speech provider does not render it (today: always) | no configured provider documents an accented voice. The run's `accent` object records `requested`, `applied: null`, the provider and the reason |
 | `constraints.max_silence_seconds` | always | nothing re-prompts after silence; `ws_voice` ends a bot turn on its own configured timeout, not this value |
 | `constraints.required_phrases`, `forbidden_phrases` | non-empty | they are about what the caller says; the evaluation reports them and they never decide a verdict (`EVALUATION.md`) |
@@ -306,7 +306,7 @@ silently running it clean would report a result for a condition never applied.
 
 A scenario's `audio` section may declare ten channel conditions (gain,
 clipping, sample rate, codec, jitter, dropouts, truncation, leading and
-trailing silence; see `docs/SCENARIO_FORMAT.md`). `POST /test-runs` accepts the same
+trailing silence; see `docs/guides/SCENARIO_FORMAT.md`). `POST /test-runs` accepts the same
 ten under `audio_conditions`, with the same bounds, as operator overrides.
 Resolution is **per field**: an operator value wins over the scenario's for
 that field only. The run records the result in
@@ -465,15 +465,15 @@ streams audio in real time.
 |---------|------|---------------------------|
 | `scripted` | Replays fixture audio, one payload per turn. Deterministic | `false` |
 | `manual` | Stores the caller's audio and waits for an operator to post the reply | `false` |
-| `http` | Exchanges text with a bot speaking `bhashabench-text-bot/1` (`docs/BOT_PROTOCOL.md`). Usable only in `text_bot_test` | `true` |
-| `custom` | Exchanges text with a connected bot in **the bot's own** JSON format, described by its `message_format` (`docs/CONNECT_YOUR_BOT.md`). Exists only for a connected bot, so it is not in the adapter list. Usable only in `text_bot_test` | `true` |
-| `ws_voice` | Streams 16 kHz PCM to a bot speaking `bhashabench-voice-bot/1` over a WebSocket and records its audio reply (`docs/BOT_PROTOCOL.md`). Usable in `external_bot_test` | `true` |
+| `http` | Exchanges text with a bot speaking `bhashabench-text-bot/1` (`docs/guides/BOT_PROTOCOL.md`). Usable only in `text_bot_test` | `true` |
+| `custom` | Exchanges text with a connected bot in **the bot's own** JSON format, described by its `message_format` (`docs/guides/CONNECT_YOUR_BOT.md`). Exists only for a connected bot, so it is not in the adapter list. Usable only in `text_bot_test` | `true` |
+| `ws_voice` | Streams 16 kHz PCM to a bot speaking `bhashabench-voice-bot/1` over a WebSocket and records its audio reply (`docs/guides/BOT_PROTOCOL.md`). Usable in `external_bot_test` | `true` |
 
 ### Connected bots (`bot_integration_id`)
 
 The four adapters above are configured by the operator. A workspace can also
 connect its **own** bot (`/projects/{id}/bot-integrations`, guide in
-`docs/CONNECT_YOUR_BOT.md`). Such a bot uses the same `http`, `custom` or `ws_voice`
+`docs/guides/CONNECT_YOUR_BOT.md`). Such a bot uses the same `http`, `custom` or `ws_voice`
 adapter, built from the integration's own URL and decrypted token rather than
 from `BOT_HTTP_*`/`BOT_WS_URL`, with an allowlist of exactly that URL's host.
 
@@ -494,7 +494,7 @@ Configured from `BOT_HTTP_*` settings only; no request field selects a URL.
 `GET /test-runs/bot-adapters/available` reports `available: false` with the
 missing setting's name until `BOT_HTTP_BASE_URL`, `BOT_HTTP_TOKEN` and
 `BOT_HTTP_ALLOWED_HOSTS` are all set. Every request is checked by the
-outbound guard (`docs/SECURITY.md`), redirects are not followed, and a turn
+outbound guard (`docs/architecture/SECURITY.md`), redirects are not followed, and a turn
 is retried only after a connection that never opened or a `502`/`503`/`504`,
 with the same idempotency key. The session is opened on the first bot turn,
 its greeting is recorded as `bot_greeting` (not as a turn - the caller
@@ -661,7 +661,7 @@ provider error category, and each stage's duration.
 correctness, or conversation quality. None is possible without a reviewed
 reference transcript — the test fixtures contain tones and generated audio, not
 speech with known ground truth. Scores belong to the evaluation engine
-(`docs/EVALUATION.md`), which reads what a run stored. A successful
+(`docs/evaluation/EVALUATION.md`), which reads what a run stored. A successful
 transcription means the pipeline worked, not that the bot answered well.
 
 `RunReportResponse.measurement_note` states this on the wire, so a consumer
@@ -881,7 +881,7 @@ run executes on the server with its own database session and engine
 ## The streaming voice adapter (Phase 9)
 
 `ws_voice` drives a bot over `bhashabench-voice-bot/1`
-([BOT_PROTOCOL.md](BOT_PROTOCOL.md#bhashabench-voice-bot1--streaming-voice-phase-9)):
+([BOT_PROTOCOL.md](../guides/BOT_PROTOCOL.md#bhashabench-voice-bot1--streaming-voice-phase-9)):
 one WebSocket per run, caller audio streamed in real time, the bot's audio
 end-pointed by an energy voice-activity detector, with barge-in, silence
 timeouts and a per-turn deadline. It contacts an external system, so it is

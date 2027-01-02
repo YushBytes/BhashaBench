@@ -4,7 +4,7 @@
     POST /speak   {"text", "language", "sample_rate_hz", "speed"} -> audio/wav
     POST /listen?language=en-IN        a 16-bit WAV           -> {"text", "model"}
 
-It runs in its own process and its own environment (docs/VOICE.md), because
+It runs in its own process and its own environment (docs/guides/VOICE.md), because
 Piper is GPL software and both tools are far heavier than the backend. The
 backend and the practice bot reach it over HTTP on this machine only.
 """
@@ -28,7 +28,7 @@ from voice_service.hindi import as_written
 VOICES = {"en-IN": "en_US-ljspeech-medium", "hi-IN": "hi_IN-rohan-medium"}
 MODELS = {"en-IN": "whisper-small", "hi-IN": "indicconformer-hi"}
 """Hindi has its own listener: Whisper small heard "ग्यारह बजे" as "यारा बजे", so a
-bot that booked the wrong time could pass. The measurements are in docs/VOICE.md."""
+bot that booked the wrong time could pass. The measurements are in docs/guides/VOICE.md."""
 SENTENCE_PAUSE_SECONDS = 0.4
 """Quiet this long ends a sentence. Within one, the longest measured was 0.32 s."""
 MAX_BODY_BYTES = 10 * 1024 * 1024
@@ -59,7 +59,7 @@ def broken_at(tokens: Sequence[str], times: Sequence[float], pauses: Iterable[fl
 
 
 def installed(models: Path) -> dict[str, str]:
-    """The languages whose files are all here. Hindi is optional (docs/VOICE.md)."""
+    """The languages whose files are all here. Hindi is optional (docs/guides/VOICE.md)."""
     return {
         tag: model
         for tag, model in MODELS.items()

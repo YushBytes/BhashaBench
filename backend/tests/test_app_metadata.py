@@ -48,7 +48,7 @@ class TestOpenApiDocument:
 
         The transcription WebSocket at `/api/v1/transcription/stream` is
         deliberately absent: OpenAPI 3.1 has no way to describe a WebSocket,
-        so it is documented in `docs/PROVIDERS.md` instead. A path appearing
+        so it is documented in `docs/architecture/PROVIDERS.md` instead. A path appearing
         here that is not in that set is still a failure.
         """
         paths = client.get("/openapi.json").json()["paths"]

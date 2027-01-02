@@ -13,7 +13,7 @@ latency figure fiction; this is the one adapter whose timings describe what
 a person on the line would experience, so it is not accelerated in tests
 either.
 
-Speaks the project's own protocol (docs/BOT_PROTOCOL.md), never a vendor's.
+Speaks the project's own protocol (docs/guides/BOT_PROTOCOL.md), never a vendor's.
 Every URL passes the outbound guard, at construction and again at every
 connect, and the socket is opened to an address that check established
 (`app/core/pinned.py`), so the host is never resolved twice. The token is

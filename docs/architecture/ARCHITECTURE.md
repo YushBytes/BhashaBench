@@ -9,8 +9,8 @@
 > Phase 2 added persistence and the scenario engine; Phase 3 added the
 > scenario library, its tooling and a second front end over the same services.
 > For detail see [`DATABASE.md`](DATABASE.md) (schema, ER diagram,
-> migrations), [`SCENARIO_FORMAT.md`](SCENARIO_FORMAT.md) (the YAML and bundle
-> formats) and [`CLI.md`](CLI.md) (the command-line tool).
+> migrations), [`SCENARIO_FORMAT.md`](../guides/SCENARIO_FORMAT.md) (the YAML and bundle
+> formats) and [`CLI.md`](../guides/CLI.md) (the command-line tool).
 
 ---
 
@@ -170,7 +170,7 @@ are what the API filters, sorts and enforces uniqueness on. YAML is parsed
 only with `yaml.safe_load`, under size, node-count and nesting limits.
 
 Full detail, including the reasoning behind every schema decision, is in
-[`DATABASE.md`](DATABASE.md) and [`SCENARIO_FORMAT.md`](SCENARIO_FORMAT.md).
+[`DATABASE.md`](DATABASE.md) and [`SCENARIO_FORMAT.md`](../guides/SCENARIO_FORMAT.md).
 
 ### 3.2a The scenario library and its two front ends (Phase 3)
 

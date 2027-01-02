@@ -127,7 +127,7 @@ METRICS: tuple[MetricDefinition, ...] = (
         "scenarios that declare no checks.",
         limitations=(
             "The model can be wrong. Its measured agreement with hand-written labels is in "
-            "docs/GENERATED_TESTS.md, and it comes from a small set.",
+            "docs/evaluation/GENERATED_TESTS.md, and it comes from a small set.",
         ),
         unit="count",
     ),

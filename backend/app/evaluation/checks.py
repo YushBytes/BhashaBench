@@ -7,7 +7,7 @@ counts only with proof: a "yes" must point at a message the bot really wrote,
 which is then shown word for word. Without that, or when the model is unsure,
 the check is inconclusive. A "no" has nothing to point at, so something the bot
 left out is reported with a reason and no quote. How often it is right is
-measured, not assumed: see docs/GENERATED_TESTS.md.
+measured, not assumed: see docs/evaluation/GENERATED_TESTS.md.
 """
 
 from __future__ import annotations

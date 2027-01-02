@@ -53,7 +53,7 @@ When it says `Ready` and lists the languages it has, start the site with voice s
 docker compose -f docker-compose.local.yml -f docker-compose.voice.yml up --build -d
 ```
 
-Choose **Connect a bot**, then **By voice**. To try it with the practice bot,
+Choose **Connect a bot**, then **Voice bot**. To try it with the practice bot,
 use the link `ws://reference-bot:8090/v1/voice` and the key
 `bhashabench-local-reference-bot`.
 

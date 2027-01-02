@@ -8,8 +8,9 @@ This guide covers which bots can be connected, what you enter, what the
 connection check proves (and what it does not), and how to run your first
 test. The API is described in [API.md](API.md).
 
-**The website tests bots that book appointments or tables, take order
-complaints, or collect enquiries for a call back.** Voice bots are tested on a computer with the free speech tools ([VOICE.md](VOICE.md)). The "token" below is what the website calls the *bot API key*.
+**Any job.** The website writes tests from your description of the bot. It also has
+ready-made tests for bots that book appointments or tables, take order complaints,
+or collect enquiries for a call back. Voice bots are tested on a computer with the free speech tools ([VOICE.md](VOICE.md)). The "token" below is what the website calls the *bot API key*.
 
 ## 1. Choose how your bot is reached
 
@@ -248,7 +249,7 @@ POST /api/v1/test-runs/{run_id}/start
 
 ## 8. No bot yet? Use the practice bot
 
-The local Docker stack includes one; `docs/LOCAL_DEPLOYMENT.md`, section 4, has
+The local Docker stack includes one; `docs/guides/LOCAL_DEPLOYMENT.md`, section 4, has
 its link and key. It is a scripted bot, and its results say nothing about any
 real one.
 

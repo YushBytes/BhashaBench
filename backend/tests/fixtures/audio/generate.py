@@ -18,7 +18,7 @@ What they are sufficient for: exercising container detection, header parsing,
 size and duration limits, the multipart upload path, the streaming frame
 pipeline, and every error branch. What they cannot do: verify recognition
 accuracy. That needs real speech and a real provider, and is gated behind
-`TRANSCRIPTION_LIVE_TESTS` - see `docs/PROVIDERS.md`.
+`TRANSCRIPTION_LIVE_TESTS` - see `docs/architecture/PROVIDERS.md`.
 """
 
 from __future__ import annotations

@@ -1,5 +1,8 @@
 # Execution checkpoint
 
+> **Archived.** The work log up to the accepted version of 2027-01-01. Figures in it
+> were true on the day they were written.
+
 The resume point for continuous execution of the remaining phases, under the
 owner's standing authorisation of 2026-11-16 (see `CLAUDE.md`, "Phase
 discipline"). Updated as units land. Phase numbers are the original ones.
@@ -130,7 +133,7 @@ captured live; the sweep is not scheduled).
 | Local stack's allowed origins follow `FRONTEND_HOST_PORT` | `508b5e8` | ✅ 44398495799 |
 
 **Local deployment: complete and verified.** `docker-compose.local.yml`
-(`docs/LOCAL_DEPLOYMENT.md`) runs everything on one Windows machine with no
+(`docs/guides/LOCAL_DEPLOYMENT.md`) runs everything on one Windows machine with no
 keys, no `.env` and no spending. Measured on 2026-11-19 against a fresh clone
 of `508b5e8`:
 
@@ -259,8 +262,8 @@ render per request); a hydration fix (one date locale); per-request
 project-scope cache (statements down; throughput unchanged at about 106 req/s
 for one process, 263 with four workers); a caller fix for read-back
 contradictions; unreviewed Bengali, Marathi and Telugu phrase tables with
-`docs/PHRASE_REVIEW.md`; LLM-judge validation tooling with
-`docs/JUDGE_VALIDATION.md` (nothing validated); and `bot_integration` on run,
+`docs/evaluation/PHRASE_REVIEW.md`; LLM-judge validation tooling with
+`docs/evaluation/JUDGE_VALIDATION.md` (nothing validated); and `bot_integration` on run,
 listing and comparison responses.
 
 Finished afterwards: the run and compare pages name the connected bot; the
@@ -282,7 +285,7 @@ beyond what CI's clean checkout already does.
 - **Workers:** the stale-run sweep is now safe with several workers (advisory
   lock); `UVICORN_WORKERS` documented, 2 recommended for the 2 vCPU VM;
   memory ceilings in the production compose file.
-- **Phrase review:** generated review sheets in `docs/phrase-review/`; every
+- **Phrase review:** generated review sheets in `docs/evaluation/phrase-review/`; every
   row pending. No reviewer supplied.
 - **Judge:** per-language validation and a metric provenance table. Nothing
   validated: no labels, no authorised model calls.
@@ -294,7 +297,7 @@ beyond what CI's clean checkout already does.
 ## Round of 2026-12-24 ("Test my bot")
 
 The owner asked for a rebuild around one action; the plan is
-`docs/ONE_CLICK_TEST_PLAN.md`, steps 1 to 4 of which are done:
+`docs/archive/ONE_CLICK_TEST_PLAN.md`, steps 1 to 4 of which are done:
 
 - **Scoring fixed** (`bb-eval-3`): required and forbidden phrases describe the
   caller and no longer decide a bot's verdict.
@@ -325,11 +328,11 @@ platform and have an account on it.
 
 Accepted by the owner at `a77a9db` and merged into `main` on 2027-01-01. Not
 released and not publicly deployed. The evaluator's known limits, private
-details first, are in [GENERATED_TESTS.md](GENERATED_TESTS.md).
+details first, are in [GENERATED_TESTS.md](../evaluation/GENERATED_TESTS.md).
 
 - A description becomes a profile, the profile becomes tests, an AI customer
   holds the conversations, and the result needs proof
-  ([GENERATED_TESTS.md](GENERATED_TESTS.md)).
+  ([GENERATED_TESTS.md](../evaluation/GENERATED_TESTS.md)).
 - Failures can be repeated on the same scenarios and looked into with more tests.
 - Voice bots can be tested on a bad line and at other speeds.
 - Practice bots with planted faults, and labelled sets that measure the judge.
@@ -337,15 +340,15 @@ details first, are in [GENERATED_TESTS.md](GENERATED_TESTS.md).
 ## Next task
 
 **Blocked on the owner.** Choose and pay for a VM and a domain
-(`docs/DEPLOYMENT.md` lists them with indicative prices), rotate the Gnani
+(`docs/guides/DEPLOYMENT.md` lists them with indicative prices), rotate the Gnani
 key, and create `.env.production` on the host. Then: deploy with the
 runbook, rehearse a restore there, add external uptime alerting and a
 `/metrics` scraper, re-run the load test on the VM, run a week unattended,
 and only then cut `1.0.0`.
 
 Not blocked, if wanted meanwhile: a fluent-speaker review of the Bengali,
-Marathi and Telugu phrase tables (`docs/PHRASE_REVIEW.md`), and a decision
-on the worker count for the chosen VM (`docs/DEPLOYMENT.md`, load test). The
+Marathi and Telugu phrase tables (`docs/evaluation/PHRASE_REVIEW.md`), and a decision
+on the worker count for the chosen VM (`docs/guides/DEPLOYMENT.md`, load test). The
 earlier list here (phrase tables, frontend CSP, component tests, address
 pinning, scope caching) was done on 2026-11-20.
 

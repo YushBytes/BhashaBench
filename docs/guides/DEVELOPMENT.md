@@ -154,7 +154,7 @@ their phase lands.
 | `CALLER_AUDIO_STORAGE_DIR` | Conversation audio directory; `storage/` is git-ignored | `storage/caller-audio` |
 | `CALLER_SYNTHESISE_AUDIO` | Synthesise caller audio per turn. Off deliberately — with `SPEECH_PROVIDER=timbre` every turn is a billable call. The pipeline forces it on for runs that move audio | `false` |
 | `PIPELINE_BOT_ADAPTER` | Default bot adapter. `scripted` and `manual` send nothing anywhere, which is why one is the default; `http` must be chosen per run | `scripted` |
-| `BOT_HTTP_BASE_URL` | Base URL of a bot speaking `bhashabench-text-bot/1` (`docs/BOT_PROTOCOL.md`) | empty |
+| `BOT_HTTP_BASE_URL` | Base URL of a bot speaking `bhashabench-text-bot/1` (`docs/guides/BOT_PROTOCOL.md`) | empty |
 | `BOT_HTTP_TOKEN` | Bearer token for that bot. Never commit a value | empty |
 | `BOT_HTTP_ALLOWED_HOSTS` | Comma-separated hosts the `http` adapter may contact, exactly or `*.suffix`. Empty refuses every host | empty |
 | `BOT_HTTP_ALLOW_LOOPBACK` | Permit a loopback bot (the local reference bot). Refused when `APP_ENV` is staging or production | `false` |
@@ -162,7 +162,7 @@ their phase lands.
 | `BOT_HTTP_ALLOW_PLAIN_PRIVATE` | Accept plain `http`/`ws` to a private-network bot (the local Docker stack's reference bot). Does not make private addresses reachable; refused when `APP_ENV` is staging or production | `false` |
 | `BOT_HTTP_TIMEOUT_SECONDS` | Ceiling on one request to the bot | `10` |
 | `BOT_VOICE_SILENCE_SECONDS` | How long a connected voice bot may stay silent before the turn counts as saying nothing | `5` |
-| `LOCAL_VOICE_URL` | Where `voice_service` runs on this machine, for the `local` speech and transcription providers (`docs/VOICE.md`) | empty |
+| `LOCAL_VOICE_URL` | Where `voice_service` runs on this machine, for the `local` speech and transcription providers (`docs/guides/VOICE.md`) | empty |
 | `BOT_HTTP_MAX_ATTEMPTS` | Requests per turn, counting retries | `2` |
 | `PIPELINE_FIXTURE_AUDIO_PATH` | WAV the `scripted` adapter replays as every bot reply. Unset, a scripted audio run fails on turn 0 | _unset_ |
 | `PIPELINE_FIXTURE_BOT_TEXT_PATH` | Bot replies as text, one per line, for `offline_simulation` with the `scripted` adapter. Unset, such a run fails on its first bot turn | _unset_ |
@@ -261,7 +261,7 @@ alembic upgrade head --sql           # print the SQL without running it
 
 Add new models to `app/models/__init__.py` first, or autogenerate will not see
 them. Read every generated migration: autogenerate misses renames and cannot
-know about data backfills. See [`docs/DATABASE.md`](DATABASE.md).
+know about data backfills. See [`docs/architecture/DATABASE.md`](../architecture/DATABASE.md).
 
 ### Frontend
 

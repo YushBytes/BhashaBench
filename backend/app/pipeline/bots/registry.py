@@ -292,7 +292,7 @@ _FACTORIES: dict[str, Callable[[Sequence[bytes] | None, Settings | None], BotAda
     WS_VOICE_ADAPTER: _build_ws_voice,
 }
 """`http` and `ws_voice` are the only adapters that contact anything, and both
-speak the project's own documented protocols (docs/BOT_PROTOCOL.md) rather
+speak the project's own documented protocols (docs/guides/BOT_PROTOCOL.md) rather
 than any vendor's. A vendor bot gets an adapter written against its
 documentation. `custom` is absent: it needs the message format saved with a
 connected bot, so it exists only through `build_integration_adapter`."""

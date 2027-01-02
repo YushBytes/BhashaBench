@@ -239,4 +239,4 @@ because the socket goes to the pinned address. Each request (and each retry)
 is checked afresh, and connects to what that check approved. Network-level
 egress filtering (a firewall that drops traffic to private ranges from the API
 container) is still recommended on a deployed host as defence in depth; see
-`docs/DEPLOYMENT.md`.
+`docs/guides/DEPLOYMENT.md`.

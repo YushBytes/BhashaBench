@@ -199,7 +199,7 @@ answer took 40 to 200 seconds on a laptop that was also running another model.
 Six examples show that it runs, not how often it is right: no human-labelled set
 exists. The page says so beside every answer.
 
-**How it would be validated.** `docs/JUDGE_VALIDATION.md` is the protocol
+**How it would be validated.** `docs/evaluation/JUDGE_VALIDATION.md` is the protocol
 (dataset, annotation guide, acceptance rule) and
 `app/evaluation/judge_validation.py` the measurement: per criterion, Cohen's
 kappa against adjudicated human labels, false pass and false fail rates,

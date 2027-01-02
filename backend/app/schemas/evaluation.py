@@ -32,7 +32,7 @@ class MetricCatalogueResponse(BaseModel):
     normalisation_version: str
     composite_score: None = Field(
         default=None,
-        description="Always null. There is no composite score; see docs/EVALUATION.md.",
+        description="Always null. There is no composite score; see docs/evaluation/EVALUATION.md.",
     )
     metrics: list[MetricDefinitionResponse]
 

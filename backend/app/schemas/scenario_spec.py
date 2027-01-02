@@ -197,7 +197,7 @@ class AudioConditions(SpecModel):
     condition is never applied and never reported, so a scenario written
     before these existed means exactly what it meant before. Each declared
     value is applied by the pipeline and its achieved value measured per
-    artefact (`docs/PIPELINE.md`). Shared by a scenario's `audio` section and
+    artefact (`docs/architecture/PIPELINE.md`). Shared by a scenario's `audio` section and
     a run's operator overrides, so both obey the same bounds.
     """
 

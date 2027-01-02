@@ -139,7 +139,7 @@ def _require_speech_tools(settings: Settings, asked: set[str]) -> None:
     if not asked <= spoken_here:
         raise InvalidRequestError(
             "the speech tools on this computer only speak English; add the Hindi files "
-            "(docs/VOICE.md), or remove Hindi, including any question written in Hindi"
+            "(docs/guides/VOICE.md), or remove Hindi, including any question written in Hindi"
         )
 
 

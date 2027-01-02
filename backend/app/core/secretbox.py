@@ -10,7 +10,7 @@ to their bot), so it cannot be hashed like a session token.
   so it is never the signing key itself and no new secret has to be
   provisioned. Consequence, stated: rotating `SECRET_KEY` makes every stored
   credential unreadable. The integration then reports that and asks for the
-  credential again (`docs/DEPLOYMENT.md`, "Rotate a secret").
+  credential again (`docs/guides/DEPLOYMENT.md`, "Rotate a secret").
 - **Associated data binds a ciphertext to its row** (the integration id), so a
   ciphertext copied onto another integration does not decrypt there.
 - **Versioned format**: `b"v1" + nonce(12) + ciphertext+tag`, so a later key

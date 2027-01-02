@@ -4,7 +4,7 @@ clock of its own - every decision is a function of frames and the times they
 were observed, so each rule is unit-testable with synthetic audio.
 
 **Wire format.** 16-bit little-endian mono PCM at 16 kHz in 20 ms frames
-(640 bytes), the shape `bhashabench-voice-bot/1` uses (docs/BOT_PROTOCOL.md).
+(640 bytes), the shape `bhashabench-voice-bot/1` uses (docs/guides/BOT_PROTOCOL.md).
 
 **Voice activity.** A frame is voiced when its RMS level is at or above
 `TurnPolicy.voice_threshold_dbfs`. Energy, not a learned model: it is

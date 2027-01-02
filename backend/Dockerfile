@@ -86,7 +86,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS http://127.0.0.1:8000/health || exit 1
 
 # One worker by default: the rate-limit windows and the run concurrency
-# limiter are per process (docs/SECURITY.md, docs/PIPELINE.md), so more
+# limiter are per process (docs/architecture/SECURITY.md, docs/architecture/PIPELINE.md), so more
 # workers multiply those limits. Raise UVICORN_WORKERS knowingly.
 # --proxy-headers so the client address is right behind the reverse proxy;
 # TRUST_FORWARDED_FOR must be set for the rate limiter to use it.

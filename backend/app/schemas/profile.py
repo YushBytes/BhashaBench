@@ -19,7 +19,7 @@ def _unique(items: list[str]) -> list[str]:
 
 Phrases = Annotated[list[Phrase], Field(max_length=12), AfterValidator(_unique)]
 TestLanguage = Literal["en-IN", "hi-IN"]
-"""The two the simulated customer writes well enough. See docs/GENERATED_TESTS.md."""
+"""The two the simulated customer writes well enough. See docs/evaluation/GENERATED_TESTS.md."""
 
 
 class _Part(BaseModel):

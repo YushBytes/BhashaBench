@@ -4,14 +4,9 @@ BhashaBench is built in **15 phases** — the original plan, restored. Each phas
 is a reviewable increment that ends with working code, passing tests and
 updated documentation.
 
-**Current status: Phases 1–5 complete; Phase 6 partially complete (a
-deterministic caller is delivered and a Sarvam language-model caller is
-implemented and tested offline, with live calls neither authorised nor
-verified; Evon itself remains blocked); Phases 7, 9, 10, 12, 13 and 15
-partially complete; Phases 8, 11 and 14 not started. Phase 0 — a baseline and
-defect-remediation pass before new functionality — is complete: approved by
-the owner, pushed, and green in CI. A closing audit of Phase 1 on 2026-11-15
-found its criteria met with no new work.**
+> **Archived.** This is the record of how the first version was planned and built.
+> The phase table below is its final state. What the product does today is in the
+> [README](../../README.md).
 
 Where this document describes an unfinished phase in the present tense, read
 it as the intended design, not as existing behaviour.
@@ -271,7 +266,7 @@ and event mapping rest on the vendor's published example alone.
 claims otherwise. The committed fixtures are synthesised tones with no reviewed
 ground truth, so the live result means "the pipe works", not "the model is
 good". Quality benchmarking is Phase 11 and needs licensed, transcribed
-speech. Per-capability detail is in `docs/PROVIDERS.md`.
+speech. Per-capability detail is in `docs/architecture/PROVIDERS.md`.
 
 **Deliberately not in this phase.** Prisma's asynchronous batch-jobs pipeline
 for long or many files; the three output modes whose literal wire values the
@@ -424,7 +419,7 @@ the year it registered a holding.
 | Conversation quality / naturalness | Not evaluated. A rule engine composing from fixed phrase tables |
 | Behaviour against a real voice bot | Not verified. Nothing here has had a conversation with one |
 | Code-mixed caller speech | Not generated. A scenario may declare it; the caller will not produce it |
-| Languages beyond `ta-IN`, `hi-IN`, `en-IN` | `bn-IN`, `mr-IN`, `te-IN` run on unreviewed, machine-written tables, and each run is labelled so (`docs/PHRASE_REVIEW.md`). Other catalogue languages are refused, not answered in English |
+| Languages beyond `ta-IN`, `hi-IN`, `en-IN` | `bn-IN`, `mr-IN`, `te-IN` run on unreviewed, machine-written tables, and each run is labelled so (`docs/evaluation/PHRASE_REVIEW.md`). Other catalogue languages are refused, not answered in English |
 
 **Exit criteria.** The simulated caller completes a multi-turn conversation
 without human input — **met** offline, against a scripted bot and against
@@ -560,7 +555,7 @@ claiming no authorisation. Real access control is still Phase 15.)
 ## Phases 13 and 12 (partial) — Operator Workspace & Public Site
 
 > **Superseded on 2026-12-24.** The screens below were removed and replaced by
-> eight pages around "Test my bot" ([FRONTEND.md](FRONTEND.md)). The API behind
+> eight pages around "Test my bot" ([FRONTEND.md](../architecture/FRONTEND.md)). The API behind
 > them is unchanged.
 
 *Competition Phase 8. The workspace is the delivered part of original
@@ -663,7 +658,7 @@ remains Phase 15 for the whole application.
 is not authorised; the ₹100 figure is a ceiling for later. The Sarvam contract
 is transcribed from documentation and unconfirmed. No model has generated a
 caller turn, so `uses_language_model` has never been `true` on a real run.
-The plan for a first live test is in `docs/PROVIDERS.md`.
+The plan for a first live test is in `docs/architecture/PROVIDERS.md`.
 
 
 Blocked for **Evon specifically**: no Gnani text-generation endpoint is
@@ -704,7 +699,7 @@ asserted in tests.
 ## Phase 8 — Telephony Integration 🟡
 
 **Partial, 2026-11-18.** Delivered against a provider abstraction and a
-mocked provider only (`docs/TELEPHONY.md`): E.164 numbers, every guardrail
+mocked provider only (`docs/architecture/TELEPHONY.md`): E.164 numbers, every guardrail
 checked before dialling, signed webhooks with replay protection, provider
 statuses that can only move a call forward and are the only route to
 `DIALING`, `NO_ANSWER` and `BUSY`, the `telephony_calls` table (migration
@@ -737,7 +732,7 @@ Delivered: a sequential, request-driven turn loop with a process-wide
 concurrency limit (Part A, competition Phases 7 and 7.1).
 
 Delivered 2026-11-16, as the approved early prerequisite: the text protocol
-`bhashabench-text-bot/1` (`docs/BOT_PROTOCOL.md`), a reference bot that
+`bhashabench-text-bot/1` (`docs/guides/BOT_PROTOCOL.md`), a reference bot that
 implements it (`backend/reference_bot/`), an outbound guard against SSRF, and
 the `http` adapter behind a new `text_bot_test` mode. Verified over real
 localhost sockets against the reference bot only; no third-party bot has been
@@ -775,7 +770,7 @@ contract with a local filesystem adapter, signed expiring audio links
 (moved here from Phase 12), and the retirement of `PIPELINE_SERVE_ARTEFACTS`.
 Earlier parts: per-turn original and degraded audio with provenance,
 per-turn transcripts, the three failure modes kept distinct; transcript
-export shipped with Phase 12. Design: `docs/STORAGE.md`.
+export shipped with Phase 12. Design: `docs/architecture/STORAGE.md`.
 
 **Not delivered, and not claimed:** object storage (no paid bucket is
 authorised; `STORAGE_BACKEND` accepts `local` only), a recording captured
@@ -794,7 +789,7 @@ a retention period enforced and deletion tested.
 reproducible pass/fail with per-criterion reasoning (`POST
 /test-runs/{id}/evaluations`, fingerprinted and append-only), and WER and CER
 are computed against reviewed references recorded per bot turn. Methodology:
-`docs/EVALUATION.md`.
+`docs/evaluation/EVALUATION.md`.
 
 **Not delivered, and not claimed:** a validated LLM judge (since 2026-12-24 a local
 model gives opinions on request; before that the interface and its
@@ -827,7 +822,7 @@ identified by `GET /analytics/regressions` (Fisher's exact test, p < 0.05 and
 at least five decided runs a side, otherwise `insufficient_evidence`). Also
 delivered: aggregates grouped by language, scenario, adapter, mode, outcome
 or suite with Wilson intervals, day/week trends, and CSV/JSON export with
-formula-injection neutralisation. Contract: `docs/REPORTING.md`.
+formula-injection neutralisation. Contract: `docs/architecture/REPORTING.md`.
 
 **Not delivered, and not claimed:** artefacts served with signed, expiring
 URLs — moved to Phase 10, because signing belongs to the storage abstraction
@@ -870,7 +865,7 @@ server-side sessions with an HttpOnly cookie or a bearer token, workspaces,
 projects and four roles, every existing route authenticated and scoped to
 the caller's workspace, migrations `05f303520380` and `b588560f044d`, the
 frontend signing in through a same-origin proxy, and an OpenAPI-driven test
-that fails when a route is added without a check. Design: `docs/AUTH.md`.
+that fails when a route is added without a check. Design: `docs/architecture/AUTH.md`.
 
 **Part 2 delivered on 2026-11-18**, closing the phase against its exit
 criterion - a deliberately introduced regression fails CI
@@ -898,7 +893,7 @@ GitHub Environments, and cost guardrails.
 
 Delivered: the competition demonstration and its materials.
 
-Delivered 2026-11-18 (`docs/DEPLOYMENT.md`): production images (non-root,
+Delivered 2026-11-18 (`docs/guides/DEPLOYMENT.md`): production images (non-root,
 health-checked, the frontend's backend address compiled in),
 `docker-compose.prod.yml` with a one-shot migration and no published database
 port, startup refusal of the placeholder secret, database password and a

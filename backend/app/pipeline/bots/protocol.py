@@ -9,7 +9,7 @@ implement is worse than declaring it now.
 replays fixtures, and one that waits for a human or an external system to
 supply the reply. Both are honest about being offline. A real integration is
 an adapter someone writes against a real bot's documentation, registered the
-same way a speech provider is - see `docs/PIPELINE.md`.
+same way a speech provider is - see `docs/architecture/PIPELINE.md`.
 
 **The default must not send audio anywhere.** §7 requires it, and the registry
 enforces it: the default adapter is the scripted one, and no adapter in this

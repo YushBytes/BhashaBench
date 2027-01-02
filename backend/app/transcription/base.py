@@ -103,7 +103,7 @@ class TranscriptionProvider(Protocol):
     Both methods are `async`: transcription is network-bound, and the
     streaming path has to interleave sending audio with receiving events,
     which a synchronous interface cannot express. This is a departure from the
-    synchronous database sessions described in `docs/ARCHITECTURE.md`, and a
+    synchronous database sessions described in `docs/architecture/ARCHITECTURE.md`, and a
     deliberate one - these calls touch no database, so they are not subject to
     the reasoning that made sessions synchronous.
     """

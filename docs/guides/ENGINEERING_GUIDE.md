@@ -8,10 +8,9 @@ change needs before it is pushed.
 
 ## Before you start
 
-What works and what comes next is in the
-[plan](ONE_CLICK_TEST_PLAN.md) and the
-[roadmap](DEVELOPMENT_ROADMAP.md). Keep one change to one concern, so it
-can be reviewed and verified on its own.
+What works is in the [README](../../README.md). What is easy to break in each
+subsystem is in the [engineering rules](../architecture/ENGINEERING_RULES.md). Keep
+one change to one concern, so it can be reviewed and verified on its own.
 
 Two rules matter more than anything else here:
 
@@ -198,15 +197,15 @@ warning fails the suite. Fix the cause rather than widening the filter.
 - [ ] `ruff check .` and `ruff format --check .` pass
 - [ ] `npm run lint`, `npm run typecheck` and `npm run build` pass
 - [ ] `docker compose config --quiet` passes, if you touched Compose
-- [ ] New configuration documented in `.env.example` **and** `docs/DEVELOPMENT.md`
+- [ ] New configuration documented in `.env.example` **and** `docs/guides/DEVELOPMENT.md`
 - [ ] `git diff --cached` reviewed — no secrets, no build artefacts, no
       unrelated hunks
 - [ ] Documentation updated if behaviour or setup changed
 
 ### The commit
 
-State what changed and why in the body, how it was verified, and which
-phase it belongs to. A behaviour change says so explicitly.
+State what changed and why in the body, and how it was verified. A behaviour
+change says so explicitly.
 
 ### Pushing
 
@@ -226,16 +225,16 @@ Update documentation in the same commit as the code:
 | File | When |
 |------|------|
 | `README.md` | What a user can do changes |
-| `docs/DEVELOPMENT.md` | Setup, commands or environment variables change |
-| `docs/API.md` | An endpoint changes |
+| `docs/guides/DEVELOPMENT.md` | Setup, commands or environment variables change |
+| `docs/guides/API.md` | An endpoint changes |
 | `docs/README.md` | A document is added or removed |
-| `docs/ARCHITECTURE.md` | A structural decision is made or revised |
-| `docs/DEVELOPMENT_ROADMAP.md` | A phase's scope or status changes |
+| `docs/architecture/ARCHITECTURE.md` | A structural decision is made or revised |
 | `.env.example` | Any configuration variable is added or renamed |
-| `docs/ENGINEERING_GUIDE.md` | The process itself changes |
+| `docs/guides/ENGINEERING_GUIDE.md` | The process itself changes |
 
-Keep the phase-status tables in `CLAUDE.md` and the roadmap in agreement —
-they are the first thing a reader checks to find out what actually works.
+Keep the README's **Limitations** and the measured results in
+`docs/evaluation/GENERATED_TESTS.md` in agreement: they are the first things a
+reader checks to find out what actually works.
 
 ---
 

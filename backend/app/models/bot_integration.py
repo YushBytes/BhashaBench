@@ -1,7 +1,7 @@
 """A chatbot a workspace has connected so it can be tested ("bring your own bot").
 
 One row is one external bot: how it is spoken to (one of the two published
-protocols in `docs/BOT_PROTOCOL.md`, or its own `message_format`), where it
+protocols in `docs/guides/BOT_PROTOCOL.md`, or its own `message_format`), where it
 lives, and the key BhashaBench sends it. The bot itself is never built or hosted here.
 
 - **The token is stored encrypted** (`app/core/secretbox.py`), bound to this

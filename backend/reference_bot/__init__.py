@@ -1,1 +1,1 @@
-"""The BhashaBench reference text bot. See `docs/BOT_PROTOCOL.md`."""
+"""The BhashaBench reference text bot. See `docs/guides/BOT_PROTOCOL.md`."""

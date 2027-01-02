@@ -5,7 +5,7 @@
 # changed. The proof format and the wording of the "clear result" question were
 # changed after seeing which of these went wrong, so a score on this file is
 # flattering. The honest number comes from held_out.yaml.
-# Measure with `python -m app.evaluation.check_benchmark` (docs/GENERATED_TESTS.md).
+# Measure with `python -m app.evaluation.check_benchmark` (docs/evaluation/GENERATED_TESTS.md).
 - id: clinic-books
   language: en-IN
   chat:

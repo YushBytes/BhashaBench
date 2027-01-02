@@ -3,7 +3,7 @@
 Three of them, which is the minimum that makes the subsystem usable: submit a
 file, stream a call, and ask what the provider can do.
 
-**Why these handlers are `async def`.** `docs/ARCHITECTURE.md` explains that
+**Why these handlers are `async def`.** `docs/architecture/ARCHITECTURE.md` explains that
 database handlers are synchronous so FastAPI runs them in a worker thread.
 These touch no database - Phase 4 persists nothing - and they are entirely
 network-bound, so running them on the event loop is right rather than a

@@ -95,7 +95,7 @@ the code, so this list is always what the caller actually says.
 
 ## Review sheets
 
-`docs/phrase-review/bn-IN.csv`, `mr-IN.csv` and `te-IN.csv` are the sheets a
+`docs/evaluation/phrase-review/bn-IN.csv`, `mr-IN.csv` and `te-IN.csv` are the sheets a
 reviewer fills in, one row per phrase: the phrase, its English reference, when
 it is used, and empty `decision`, `suggested_phrase`, `reviewer`,
 `reviewed_on` and `notes` columns. Every row's `status` is `pending`. They
@@ -109,7 +109,7 @@ identical; every phrase except the opening ends as a sentence. None of this
 says the phrases are natural or correct. **No reviewer has been supplied, so
 no phrase is recorded as reviewed.**
 
-`docs/phrase-review/test-packs-hi-IN.csv` is the Hindi that **Test my bot**
+`docs/evaluation/phrase-review/test-packs-hi-IN.csv` is the Hindi that **Test my bot**
 speaks: every caller's line and every detail they give, beside its English twin.
 Open it in a spreadsheet, write yes or no in `sounds_natural_yes_or_no`, and a
 better line where the answer is no. Then change the pack in `scenarios/packs/`,

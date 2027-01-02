@@ -25,7 +25,7 @@ python scripts/api_surface.py --json   # same, machine-readable
 
 ## Authentication
 
-See [docs/AUTH.md](AUTH.md).
+See [docs/architecture/AUTH.md](../architecture/AUTH.md).
 
 | Method | Path | Returns |
 |--------|------|---------|
@@ -43,7 +43,7 @@ See [docs/AUTH.md](AUTH.md).
 
 ## Workspaces, members and projects
 
-A workspace the caller is not a member of answers 404. Roles and rules: [docs/AUTH.md](AUTH.md).
+A workspace the caller is not a member of answers 404. Roles and rules: [docs/architecture/AUTH.md](../architecture/AUTH.md).
 
 | Method | Path | Returns |
 |--------|------|---------|
@@ -57,8 +57,8 @@ A workspace the caller is not a member of answers 404. Roles and rules: [docs/AU
 ## Connected bots (bring your own bot)
 
 A workspace connects a chatbot it already runs, over one of the two published
-protocols ([docs/BOT_PROTOCOL.md](BOT_PROTOCOL.md)); the guide is
-[docs/CONNECT_YOUR_BOT.md](CONNECT_YOUR_BOT.md). The token is stored
+protocols ([docs/guides/BOT_PROTOCOL.md](BOT_PROTOCOL.md)); the guide is
+[docs/guides/CONNECT_YOUR_BOT.md](CONNECT_YOUR_BOT.md). The token is stored
 AES-GCM-encrypted and never returned. Saving contacts nothing; only a
 successful check makes an integration `connected`, and only a connected one
 can be named by a run (`bot_integration_id`).
@@ -88,7 +88,7 @@ one is reported as not judged.
 ## Tests written for one bot
 
 How they are made and how often they are right:
-[GENERATED_TESTS.md](GENERATED_TESTS.md). Each `POST` that asks the AI for
+[GENERATED_TESTS.md](../evaluation/GENERATED_TESTS.md). Each `POST` that asks the AI for
 something answers 202 and works in the background; ask again with `GET`. All
 are 409 with the reason when no AI is configured.
 
@@ -103,7 +103,7 @@ are 409 with the reason when no AI is configured.
 
 ## Telephony (mocked provider only)
 
-No route places a call: no run mode can use one. See [docs/TELEPHONY.md](TELEPHONY.md).
+No route places a call: no run mode can use one. See [docs/architecture/TELEPHONY.md](../architecture/TELEPHONY.md).
 
 | Method | Path | Returns |
 |--------|------|---------|
@@ -113,7 +113,7 @@ No route places a call: no run mode can use one. See [docs/TELEPHONY.md](TELEPHO
 ## Test suites
 
 Every route below needs a session; a suite in a workspace you are not in is
-404. Roles and the full enforcement table: [docs/AUTH.md](AUTH.md).
+404. Roles and the full enforcement table: [docs/architecture/AUTH.md](../architecture/AUTH.md).
 
 | Method | Path | Returns |
 |--------|------|---------|
@@ -161,32 +161,32 @@ Every route below needs a session; a suite in a workspace you are not in is
 | `GET` | `/api/v1/test-runs/{id}/turns` | Every utterance of the run's conversation |
 | `GET` | `/api/v1/test-runs/{id}/artifacts` | Audio references and measured metadata. A degraded artefact names the original it came from |
 | `GET` | `/api/v1/test-runs/{id}/artifacts/{turn_index}/audio` | The stored audio for one turn (`?variant=original\|processed`), with single-range `bytes=` support so a player can seek. Needs the viewer role in the run's workspace, or a signed link from `POST .../audio-links` |
-| `POST` | `/api/v1/test-runs/{id}/audio-links` | A signed link, valid at most 15 minutes, that opens one turn's audio (or the recording) without a session. Bound to that file and to its minter, whose access is re-checked on every use. See [docs/STORAGE.md](STORAGE.md) |
+| `POST` | `/api/v1/test-runs/{id}/audio-links` | A signed link, valid at most 15 minutes, that opens one turn's audio (or the recording) without a session. Bound to that file and to its minter, whose access is re-checked on every use. See [docs/architecture/STORAGE.md](../architecture/STORAGE.md) |
 | `DELETE` | `/api/v1/test-runs/{id}` | Deletes a finished run, its evidence and every stored audio file (admin or owner). 409 while in flight or for a protected historical run. Not reversible |
-| `GET` | `/api/v1/test-runs/{id}/recording` | The full-conversation recording's manifest: status, duration, and each segment linked to its turn artefact. Assembled after the run, no silence inserted. See [docs/STORAGE.md](STORAGE.md) |
+| `GET` | `/api/v1/test-runs/{id}/recording` | The full-conversation recording's manifest: status, duration, and each segment linked to its turn artefact. Assembled after the run, no silence inserted. See [docs/architecture/STORAGE.md](../architecture/STORAGE.md) |
 | `GET` | `/api/v1/test-runs/{id}/recording/audio` | The recording itself, 16-bit mono WAV, with `Range` support. Same access rules as turn audio |
 | `GET` | `/api/v1/test-runs/{id}/report` | Full evidence: state, artefacts, caller state transitions and every stage with its measured duration. Measurements, not scores |
 | `GET` | `/api/v1/test-runs/bot-adapters/available` | Bot adapters with their capabilities and whether each is configured, plus the execution modes a run may use |
-| `POST` | `/api/v1/test-runs/{id}/evaluations` | Evaluates the run from its stored evidence and appends the result: a `pass` / `fail` / `undetermined` verdict with per-criterion reasons, and every metric with its working. See [docs/EVALUATION.md](EVALUATION.md) |
+| `POST` | `/api/v1/test-runs/{id}/evaluations` | Evaluates the run from its stored evidence and appends the result: a `pass` / `fail` / `undetermined` verdict with per-criterion reasons, and every metric with its working. See [docs/evaluation/EVALUATION.md](../evaluation/EVALUATION.md) |
 | `GET` | `/api/v1/test-runs/{id}/evaluations` | Every evaluation of the run, newest first |
 | `GET` / `POST` | `/api/v1/test-runs/{id}/opinion` | What a local AI model thinks of a finished conversation: `off`, `none`, `reading`, `done` or `failed` / ask it (202, member or above). Never part of a result |
 | `POST` | `/api/v1/test-runs/{id}/turns/{turn_index}/reference` | Records a reviewed reference transcript for a bot turn - the ground truth WER and CER need. Append-only; 409 for a caller turn |
 | `GET` | `/api/v1/test-runs/{id}/turns/{turn_index}/reference` | A bot turn's references, oldest first; the last is used |
 | `GET` | `/api/v1/evaluation/metrics` | Every metric's definition, formula, evidence, direction, missing-data rule and limitations. `composite_score` is always null |
 | `POST` | `/api/v1/evaluation/error-rate` | WER and CER of a hypothesis against a reference, with the full breakdown. Stores nothing |
-| `GET` | `/api/v1/analytics/summary` | Verdict counts and pass rate (pass / (pass + fail), Wilson 95% interval), pooled WER and per-run latency distribution, optionally `group_by` language, scenario, adapter, mode, outcome or suite. See [docs/REPORTING.md](REPORTING.md) |
+| `GET` | `/api/v1/analytics/summary` | Verdict counts and pass rate (pass / (pass + fail), Wilson 95% interval), pooled WER and per-run latency distribution, optionally `group_by` language, scenario, adapter, mode, outcome or suite. See [docs/architecture/REPORTING.md](../architecture/REPORTING.md) |
 | `GET` | `/api/v1/analytics/compare` | Two evaluated runs side by side with per-metric deltas and comparability warnings. 409 if either is unevaluated; makes no statistical claim |
 | `GET` | `/api/v1/analytics/regressions` | Pass-rate regression between `baseline_*` and `candidate_*` groups by Fisher's exact test; `insufficient_evidence` below five decided runs a side |
 | `GET` | `/api/v1/analytics/trend` | Verdict counts and pass rate per day or week |
 | `GET` | `/api/v1/analytics/runs.csv` | Runs with their latest verdict and key metrics as CSV, cells neutralised against formula injection |
 | `GET` | `/api/v1/test-runs/{id}/export` | One run's metadata, turns, references and latest evaluation as JSON (default) or per-turn CSV |
-| `WS` | `/api/v1/transcription/stream` | Streaming transcription. Send PCM frames, receive `started` / `final_transcript` / `completed` events. Not in the OpenAPI document - OpenAPI 3.1 cannot describe a WebSocket; see [docs/PROVIDERS.md](PROVIDERS.md) |
+| `WS` | `/api/v1/transcription/stream` | Streaming transcription. Send PCM frames, receive `started` / `final_transcript` / `completed` events. Not in the OpenAPI document - OpenAPI 3.1 cannot describe a WebSocket; see [docs/architecture/PROVIDERS.md](../architecture/PROVIDERS.md) |
 | `POST` | `/api/v1/suites/{suite_id}/scenarios/import` | Bulk import from a bundle. Takes `{"yaml": ..., "dry_run": ..., "atomic": ...}` |
 | `GET` | `/api/v1/suites/{suite_id}/scenarios/export` | The suite as a deterministic, re-importable bundle |
 
 Scenario names are unique **per suite**, so two suites may each hold an
 `appointment_booking`. See
-[`docs/SCENARIO_FORMAT.md`](SCENARIO_FORMAT.md) for the YAML format.
+[`docs/guides/SCENARIO_FORMAT.md`](SCENARIO_FORMAT.md) for the YAML format.
 
 `POST /api/v1/scenarios/validate` returns **200 even for invalid YAML**, with
 the verdict in `valid` and field-addressed errors. A 4xx there would make

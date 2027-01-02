@@ -5,7 +5,7 @@
 #   docker compose -f docker-compose.local.yml up --build
 #
 # Then open http://localhost:3000 and create an account. Full guide, with
-# PowerShell commands: docs/LOCAL_DEPLOYMENT.md.
+# PowerShell commands: docs/guides/LOCAL_DEPLOYMENT.md.
 #
 # What this stack is, deliberately:
 # - Production images (the same ones CI builds), run with APP_ENV=development
@@ -111,7 +111,7 @@ services:
     restart: unless-stopped
 
   # Three small businesses' chatbots, each with a second version that was broken
-  # on purpose (docs/GENERATED_TESTS.md). They use the same free model.
+  # on purpose (docs/evaluation/GENERATED_TESTS.md). They use the same free model.
   practice-bots:
     <<: *backend-image
     command: ["python", "-m", "practice_bots"]

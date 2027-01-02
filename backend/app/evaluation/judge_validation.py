@@ -4,7 +4,7 @@ The judge (`app/evaluation/judge.py`) scores each rubric criterion `pass`,
 `fail` or `uncertain`. Nothing about it is trusted until this module says the
 evidence supports it, and today it cannot: no human-labelled set exists and no
 model judgement has ever been produced (live calls are not authorised). This
-module is the measurement, ready for the data; `docs/JUDGE_VALIDATION.md` is
+module is the measurement, ready for the data; `docs/evaluation/JUDGE_VALIDATION.md` is
 the protocol for producing the data.
 
 What is measured, per criterion, over items both a human and the judge scored:

@@ -78,7 +78,7 @@ provider is a rule engine that runs entirely in process.
 **Code-mixing is not generated.** A scenario may declare it; the caller will
 not produce it. Reviewed phrase tables exist for `ta-IN`, `hi-IN` and `en-IN`;
 `bn-IN`, `mr-IN` and `te-IN` have machine-written, **unreviewed** tables
-(`docs/PHRASE_REVIEW.md`), and every run in one records
+(`docs/evaluation/PHRASE_REVIEW.md`), and every run in one records
 `caller_phrase_review: unreviewed`. A scenario in any other catalogue language
 is refused rather than answered in English.
 
@@ -87,7 +87,7 @@ is refused rather than answered in English.
 `app/speech/providers/local.py` and `app/transcription/providers/local.py`
 call `backend/voice_service`, this project's own small server, at
 `LOCAL_VOICE_URL`. Only this machine is accepted. Setup, measurements and
-licences: [VOICE.md](VOICE.md). **Verified live**, at no cost. English uses
+licences: [VOICE.md](../guides/VOICE.md). **Verified live**, at no cost. English uses
 Whisper small. Hindi uses IndicConformer, because Whisper misheard Hindi clock
 times, and is available only when its files are installed. That model writes
 numbers as words and no punctuation, so `voice_service/hindi.py` puts digits,
@@ -1120,7 +1120,7 @@ deliberately malformed files, so **none has an expected transcript**. No
 licensed Indian-language speech recordings have been supplied to this
 repository, and writing ground truth for audio nobody has listened to would
 put fabricated expectations into the suite. See
-[`backend/tests/fixtures/audio/README.md`](../backend/tests/fixtures/audio/README.md)
+[`backend/tests/fixtures/audio/README.md`](../../backend/tests/fixtures/audio/README.md)
 for provenance, licensing and how to add real recordings.
 
 ---

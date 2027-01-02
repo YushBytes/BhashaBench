@@ -1,4 +1,4 @@
-"""Blob storage for artefacts (Phase 10). See docs/STORAGE.md.
+"""Blob storage for artefacts (Phase 10). See docs/architecture/STORAGE.md.
 
 One protocol, `BlobStore`, and one adapter, the local filesystem. There is
 no cloud adapter: it would need a paid bucket and a new dependency, neither

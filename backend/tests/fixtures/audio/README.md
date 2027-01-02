@@ -31,7 +31,7 @@ branch in `app/transcription/audio.py`.
 
 What they cannot verify: that Gnani Prisma transcribes Hindi correctly. That
 requires real speech and a real provider call, which is gated behind
-`TRANSCRIPTION_LIVE_TESTS=true` and documented in [`docs/PROVIDERS.md`](../../../../docs/PROVIDERS.md).
+`TRANSCRIPTION_LIVE_TESTS=true` and documented in [`docs/architecture/PROVIDERS.md`](../../../../docs/architecture/PROVIDERS.md).
 
 **To add real speech fixtures later**, supply recordings you own or that carry a
 clear licence (CC0 or CC-BY are fine; record the attribution below), keep them

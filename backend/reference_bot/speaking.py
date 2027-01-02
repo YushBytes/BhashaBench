@@ -1,7 +1,7 @@
 """The practice bot's real voice: `bhashabench-voice-bot/1`, listening and speaking.
 
 It answers from the same script as the text endpoints, so it has the same
-deliberate flaws. Its ears and mouth are `voice_service` (docs/VOICE.md).
+deliberate flaws. Its ears and mouth are `voice_service` (docs/guides/VOICE.md).
 """
 
 from __future__ import annotations

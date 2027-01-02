@@ -111,7 +111,7 @@ pass. The report lists every reason.
 Running the judge on about 150 conversations twice is about 300 model
 requests. That is a live, paid call to an external provider, so it needs the
 owner's explicit instruction to begin live testing, under the existing spend
-ceiling and ledger (`docs/CALLER.md`). Annotation needs fluent speakers'
+ceiling and ledger (`docs/architecture/CALLER.md`). Annotation needs fluent speakers'
 time. Neither is available today, and neither is simulated here.
 
 ## What validation would and would not allow

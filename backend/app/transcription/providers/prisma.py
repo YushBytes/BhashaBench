@@ -9,7 +9,7 @@ evaluation phases that follow deal exclusively in
 Gnani's official documentation (see `prisma_contract`). No live request has
 been made against the service from this repository: no credentials have been
 issued to it. The adapter is therefore *contract-verified* but not
-*transport-verified*, and `docs/PROVIDERS.md` says so in those words. The
+*transport-verified*, and `docs/architecture/PROVIDERS.md` says so in those words. The
 distinction is the whole point - an adapter that compiles and has passing unit
 tests against a mocked transport has not proven the vendor agrees with it.
 """

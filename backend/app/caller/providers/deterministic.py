@@ -62,7 +62,7 @@ _REVIEWED_LANGUAGES = frozenset({"ta-IN", "hi-IN", "en-IN"})
 # speaker (added 2026-11-20 so the Bengali, Marathi and Telugu reference
 # scenarios can run). They are machine-written, kept in plain register, and
 # use only the slots the rules fill. They stay here, not above, until a fluent
-# speaker signs them off through `docs/PHRASE_REVIEW.md`; moving a language
+# speaker signs them off through `docs/evaluation/PHRASE_REVIEW.md`; moving a language
 # into `_REVIEWED_LANGUAGES` is that sign-off and nothing else.
 _UNREVIEWED_LANGUAGES = frozenset({"bn-IN", "mr-IN", "te-IN"})
 

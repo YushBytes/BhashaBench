@@ -87,7 +87,7 @@ response: reported as a bot defect, never repaired.
 | Response body | 64 KiB | — |
 | Reply text | 4000 characters | — |
 | Attempts per turn | 2 | `BOT_HTTP_MAX_ATTEMPTS` |
-| Hosts | none | `BOT_HTTP_ALLOWED_HOSTS` (see `docs/SECURITY.md`) |
+| Hosts | none | `BOT_HTTP_ALLOWED_HOSTS` (see `docs/architecture/SECURITY.md`) |
 
 ---
 

@@ -1,7 +1,7 @@
 """The reference text bot: a real HTTP service speaking the BhashaBench bot protocol.
 
 It is the system under test for the HTTP adapter's integration tests and for
-local end-to-end runs, and the executable form of `docs/BOT_PROTOCOL.md`. It
+local end-to-end runs, and the executable form of `docs/guides/BOT_PROTOCOL.md`. It
 holds sessions in memory, answers from a deterministic script, and is **not a
 voice bot**: it accepts and returns text only, so a run against it is a
 `text_bot_test` and establishes nothing about audio.

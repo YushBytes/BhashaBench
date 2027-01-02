@@ -5,7 +5,7 @@ The backend suite **collects 3649 tests** across eighty-nine modules.
 and skipped* unless you opt in. They are skipped, not deselected — which is
 why the collected total (3649) exceeds the number that run (3608). On
 Windows one more is skipped (a symlink test the OS refuses without
-developer mode), so a local run there reports 3503 passed, 42 skipped:
+developer mode), so a local run there reports 3607 passed, 42 skipped:
 
 | Module | Tests | Covers |
 |--------|-------|--------|
@@ -92,11 +92,11 @@ developer mode), so a local run there reports 3503 passed, 42 skipped:
 | `test_format_detection.py` | 17 | Working out a bot's message format from its link alone: each common shape recognised, a bounded number of tries, and a wrong name, web page, refused key or non-bot each explained as itself |
 | `test_custom_format_bot.py` | 63 | Connecting a bot in its own message format: the body built from the example, conversation ids made by either side, whole-conversation bots, replies in parts, formats and keys that are refused without being echoed; and two practice bots with different formats, unchanged, passing the check and the full ten conversations |
 | `test_voice_tests.py` | 30 | Voice bots through the free local tools: the real `voice_service`, adapters, WebSocket bot and run engine, with a tone standing in for each sentence - the practice bot's flaw found, a wrong time caught, the recording playable; Hindi spoken when installed, and its heard words turned into digits, sentences and questions; missing Hindi, missing tools and stopped tools refused plainly; tools off this machine refused at startup |
-| `test_written_tests.py` | 101 | Tests written for one bot, with a stand-in for the local model: every part of a profile covered and nothing else, wording that spoils a test refused, a proposal grounded in the description, a good and a bad bot told apart with proof, the customer never told what is checked, an AI that dies costing a verdict and not the bot, a wrong fact pointed out without failing anything, a refusal that is not kept, a booking for two times, private details given in passing and never failed on one reading alone, sums told apart from wrong prices, retest and follow-ups. How often the real model is right is measured apart ([GENERATED_TESTS.md](GENERATED_TESTS.md)) |
+| `test_written_tests.py` | 101 | Tests written for one bot, with a stand-in for the local model: every part of a profile covered and nothing else, wording that spoils a test refused, a proposal grounded in the description, a good and a bad bot told apart with proof, the customer never told what is checked, an AI that dies costing a verdict and not the bot, a wrong fact pointed out without failing anything, a refusal that is not kept, a booking for two times, private details given in passing and never failed on one reading alone, sums told apart from wrong prices, retest and follow-ups. How often the real model is right is measured apart ([GENERATED_TESTS.md](../evaluation/GENERATED_TESTS.md)) |
 | `test_practice_bots.py` | 5 | The three practice businesses: their planted faults really in the instructions, and the chat endpoint |
 | `test_bot_tests.py` | 34 | "Test my bot" against the practice bot on a real socket: ten conversations, eight passes and two honest failures; a bot that books the wrong day or time; the owner's facts, asked and scored; the owner's booking list deciding, and one that cannot be read left unjudged; findings, reply times and what changed; an unreachable bot or refused key starts nothing; one test at a time; stopping, resuming after a restart, and an interrupted conversation left unjudged; packs and tenancy |
 | `test_scope_cache.py` | 7 | The per-request project-role cache: roles read once per request, never shared between callers, and never stale after a promotion, removal, new project or rollback; identity and scope in two statements |
-| `test_caller_phrases.py` | 33 | Phrase tables: every slot filled with only its placeholders, each table in its own script, the unreviewed status declared and reported by the provider listing and on every run, and docs/PHRASE_REVIEW.md identical to the code |
+| `test_caller_phrases.py` | 33 | Phrase tables: every slot filled with only its placeholders, each table in its own script, the unreviewed status declared and reported by the provider listing and on every run, and docs/evaluation/PHRASE_REVIEW.md identical to the code |
 | `test_judge_validation.py` | 12 | LLM-judge validation arithmetic: Cohen's kappa against hand-worked values, undefined as null, false pass and false fail rates, abstention, consistency, and the acceptance rule refusing too few items, one weak criterion and unmeasured rates |
 
 ```bash
@@ -134,14 +134,16 @@ silently.
 
 ## Continuous integration
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push to
-`main` or a `feature/` branch and every pull request against it, in three independent jobs:
+[`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs on every push to
+`main` or a `feature/` branch and every pull request against it, in five independent jobs:
 
 | Job | Checks |
 |---|---|
-| `backend` | Python 3.12, a PostgreSQL 16 service, `ruff check`, `ruff format --check`, `alembic upgrade head`, `alembic check`, then `pytest` with `BHASHABENCH_REQUIRE_DATABASE=1` |
-| `frontend` | Node 22, `npm ci`, `npm run typecheck`, `npm run lint`, `npm run build` |
-| `compose` | `docker compose config --quiet` against the placeholders in `.env.example` |
+| `backend` | Python 3.12, a PostgreSQL 16 service, `ruff check`, `ruff format --check`, `alembic upgrade head`, `alembic check`, then `pytest` with `BHASHABENCH_REQUIRE_DATABASE=1`; also `pip-audit` |
+| `frontend` | Node 22, `npm ci`, `npm run typecheck`, `npm run lint`, unit tests, component tests, `npm audit` (runtime), `npm run build` |
+| `secrets` | Gitleaks over the whole Git history |
+| `images` | Both production images build, run as a non-root user and have a health check. Nothing is pushed |
+| `compose` | `docker compose config --quiet` for the development and production files, with placeholder values |
 
 `BHASHABENCH_REQUIRE_DATABASE=1` turns an unreachable test database into a
 failure instead of a skip, so a broken database service cannot pass CI with

@@ -2,7 +2,7 @@
 
 Six scenarios, one per language, chosen so that each one fails for a different
 reason when a bot is weak. They are the worked examples for
-[`docs/SCENARIO_FORMAT.md`](../docs/SCENARIO_FORMAT.md) and the fixtures used
+[`docs/guides/SCENARIO_FORMAT.md`](../docs/guides/SCENARIO_FORMAT.md) and the fixtures used
 when demonstrating the library commands.
 
 | File | Language | What it stresses |
@@ -44,7 +44,7 @@ English for the policy number and the amount, on a rural mobile line.
 > including the recorded demo runs `479ecd51` and `c6fa33c3` — applied the
 > `light_background_noise` preset instead (25 dB, no packet loss), and their
 > artefacts record that. Each degraded artefact records the requested and the
-> measured values — quote those. See `docs/PIPELINE.md`.
+> measured values — quote those. See `docs/architecture/PIPELINE.md`.
 
 The caller's spoken opening is built from `persona.identity` and
 `goal.objective`, so in this file both are written as first-person colloquial
@@ -86,7 +86,7 @@ bhashabench scenario list --tag logistics
 bhashabench scenario list --language ta-IN
 ```
 
-See [`docs/CLI.md`](../docs/CLI.md) for the full command reference.
+See [`docs/guides/CLI.md`](../docs/guides/CLI.md) for the full command reference.
 
 ---
 

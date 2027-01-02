@@ -19,7 +19,7 @@ reconsider; it is not needed to make speech sound like a phone call.
 **Every transformation is a documented approximation, not a measurement.**
 These are simulated conditions. `LIGHT_BACKGROUND_NOISE` is shaped white noise
 at a stated SNR, not a recording of a market in Coimbatore, and nothing in this
-repository claims otherwise. See `docs/PIPELINE.md`.
+repository claims otherwise. See `docs/architecture/PIPELINE.md`.
 
 **Reproducibility is the property that matters.** A degraded artefact is only
 evidence if the same input, profile and seed produce the same bytes. The seed

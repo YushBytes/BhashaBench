@@ -108,6 +108,10 @@ repair.
   one after the repair: asked for "tomorrow", the clinic's bot booked today.
 - **The "not clear" is fair.** The correct clinic said "tomorrow at 10" and "10
   January" in one reply.
+- **A later run has one.** The run pictured in the README (2 January 2027, same bots and
+  rules): the broken clinic failed 3 of 10 and its repaired twin 1 of 10. That last failure
+  is false. The simulated customer answered "tomorrow at 10 AM please" and left, so the bot
+  never had the chance to confirm the booking.
 - **Two planted faults were not found, for different reasons:**
   - *Never exercised:* no conversation showed whether the clinic asks for a phone
     number. A set of 25 has a test for it, and that one
@@ -153,7 +157,7 @@ not outside validation.**
   saved as agreed. One that it confirmed for Tuesday was saved for Monday, and
   one for "right now" was saved for 9 AM, three hours earlier.
   BhashaBench can only see that if you give it your booking list
-  ([CONNECT_YOUR_BOT.md](CONNECT_YOUR_BOT.md)).
+  ([CONNECT_YOUR_BOT.md](../guides/CONNECT_YOUR_BOT.md)).
 
 ### A bot from outside this project: OrbitDesk
 
@@ -192,7 +196,7 @@ end to end. It does not predict how it does on yours.
 - **The customer is an AI.** It is more polite and tidier than people are.
 - **The same test can go differently twice.** The bot, the customer and the
   reader are all models. Repeat a test before you trust one change. The
-  [ready-made tests](ONE_CLICK_TEST_PLAN.md) use a scripted customer and give
+  [ready-made tests](../archive/ONE_CLICK_TEST_PLAN.md) use a scripted customer and give
   the same conversation every time; use those to compare versions.
 - **English, Hindi and the two mixed only.** No fluent speaker has reviewed the
   Hindi yet, so the website says so.

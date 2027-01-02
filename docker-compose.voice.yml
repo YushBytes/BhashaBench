@@ -1,6 +1,6 @@
 # Adds voice bot testing to the local stack. Free. Hindi is optional.
 #
-# Start the speech tools first (docs/VOICE.md), then:
+# Start the speech tools first (docs/guides/VOICE.md), then:
 #
 #   docker compose -f docker-compose.local.yml -f docker-compose.voice.yml up --build
 #

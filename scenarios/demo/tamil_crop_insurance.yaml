@@ -73,7 +73,7 @@ expected_outcomes:
 # before Phase 0 (479ecd51, c6fa33c3) applied the `light_background_noise`
 # preset instead - 25 dB, no packet loss - and their artefacts record that.
 # Every degraded artefact records the requested and the measured values;
-# quote those. See docs/PIPELINE.md.
+# quote those. See docs/architecture/PIPELINE.md.
 audio:
   noise_profile: rural
   snr_db: 10

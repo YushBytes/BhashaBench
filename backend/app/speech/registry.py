@@ -87,7 +87,7 @@ def _build_local(settings: Settings) -> SynthesisProvider:
     if not settings.local_voice_url:
         raise SpeechConfigurationError(
             "SPEECH_PROVIDER=local requires LOCAL_VOICE_URL: where voice_service "
-            "runs on this computer. See docs/VOICE.md.",
+            "runs on this computer. See docs/guides/VOICE.md.",
             provider=LOCAL_PROVIDER,
         )
     return LocalSynthesisProvider(

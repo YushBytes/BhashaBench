@@ -3,7 +3,7 @@
 Cookie attributes are chosen here, once: `HttpOnly` (page script cannot read
 the token), `SameSite=Strict` (a cross-site request does not carry it),
 `Secure` outside local development, `Path=/`, and a `Max-Age` equal to the
-session's absolute lifetime. See docs/AUTH.md.
+session's absolute lifetime. See docs/architecture/AUTH.md.
 """
 
 from __future__ import annotations

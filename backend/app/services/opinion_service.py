@@ -3,7 +3,7 @@
 It reads what the fixed rules cannot judge: did the bot get the details right,
 was it polite. It is an opinion and never a result: it changes no verdict,
 count or finding, and nobody has yet measured how often this model is right
-(`docs/JUDGE_VALIDATION.md`).
+(`docs/evaluation/JUDGE_VALIDATION.md`).
 
 The model runs on the operator's own machine and can take minutes, so the
 request only marks the run and the work happens after the response. The mark

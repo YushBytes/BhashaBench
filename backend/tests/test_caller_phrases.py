@@ -2,7 +2,7 @@
 
 Three tables (Bengali, Marathi, Telugu) are machine-written and unreviewed.
 These tests keep that status visible end to end - in the capabilities, the
-provider listing, each run's record - and keep `docs/PHRASE_REVIEW.md`, the
+provider listing, each run's record - and keep `docs/evaluation/PHRASE_REVIEW.md`, the
 document a fluent reviewer works from, identical to what the caller says.
 """
 
@@ -27,7 +27,7 @@ from app.models import Scenario
 from app.models.suite import TestSuite as SuiteModel
 from tests.test_pipeline_api import SPEC, pipeline_client  # noqa: F401 - fixture
 
-REVIEW_DOC = Path(__file__).resolve().parents[2] / "docs" / "PHRASE_REVIEW.md"
+REVIEW_DOC = Path(__file__).resolve().parents[2] / "docs" / "evaluation" / "PHRASE_REVIEW.md"
 
 SCRIPTS = {
     "bn-IN": (0x0980, 0x09FF),  # Bengali
@@ -97,7 +97,7 @@ class TestMechanicalReview:
             assert text.rstrip()[-1] in ".?!।", (language, slot)
 
     def test_the_review_sheets_match_the_code(self) -> None:
-        root = REVIEW_DOC.parents[1]
+        root = REVIEW_DOC.parents[2]
         result = subprocess.run(
             [sys.executable, str(root / "scripts" / "phrase_review_sheet.py"), "--check"],
             capture_output=True,

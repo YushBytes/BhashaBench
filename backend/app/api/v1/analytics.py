@@ -2,7 +2,7 @@
 
 Read-only. Every figure is computed from stored runs and their latest
 evaluations; see `app/analytics/service.py` for the rules that keep the
-numbers honest, and `docs/REPORTING.md` for the contract.
+numbers honest, and `docs/architecture/REPORTING.md` for the contract.
 
 No `from __future__ import annotations` here, deliberately: the filter
 dependency builds its query aliases from a closure variable, and postponed

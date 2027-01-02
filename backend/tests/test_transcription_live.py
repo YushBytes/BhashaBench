@@ -28,7 +28,7 @@ provider `request_id`.
 Still unverified: the streaming endpoint, and the nine non-Hindi languages.
 Recognition accuracy is **not** verified by any test here and cannot be - the
 committed fixtures are synthesised tones with no reviewed ground truth. See
-`docs/PROVIDERS.md` for the per-capability table.
+`docs/architecture/PROVIDERS.md` for the per-capability table.
 """
 
 from __future__ import annotations

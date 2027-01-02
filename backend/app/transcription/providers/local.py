@@ -35,7 +35,7 @@ CAPABILITIES = ProviderCapabilities(
     notes=(
         "Runs on this computer and costs nothing.",
         "Takes several seconds a reply on an ordinary laptop.",
-        "Hindi only when its optional files are installed (docs/VOICE.md).",
+        "Hindi only when its optional files are installed (docs/guides/VOICE.md).",
         "Hindi numbers and punctuation are put back by rules, not heard.",
     ),
 )

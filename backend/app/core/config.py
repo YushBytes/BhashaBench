@@ -306,7 +306,7 @@ class Settings(BaseSettings):
 
     # -- Simulated caller (Phase 6) ------------------------------------------
     # The default provider is a rule engine and needs no credential. Gnani Evon
-    # is not integrated - see docs/PROVIDERS.md - so there is deliberately no
+    # is not integrated - see docs/architecture/PROVIDERS.md - so there is deliberately no
     # EVON_API_KEY here to suggest otherwise.
     caller_provider: str = Field(
         default="deterministic",

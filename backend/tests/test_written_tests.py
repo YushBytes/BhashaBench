@@ -3,7 +3,7 @@
 The routes, the planner, the engine, the evaluator and the Ollama client are
 real. Only the model is not: `fake_ollama` answers in its place, so nothing
 here says how good the real model is. That is measured by
-`app.evaluation.check_benchmark` and written down in docs/GENERATED_TESTS.md.
+`app.evaluation.check_benchmark` and written down in docs/evaluation/GENERATED_TESTS.md.
 """
 
 from __future__ import annotations

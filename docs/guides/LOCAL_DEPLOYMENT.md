@@ -30,6 +30,9 @@ Read this before drawing conclusions from a run.
   are the offline `fake` providers (`stt_provider: fake`,
   `tts_provider: fake`). The transcripts are scripted, not recognised. No
   accuracy figure from this stack describes Gnani or any other engine.
+- **The AI:** the tests, the AI customer and the AI part of the judging run on a
+  real model in Ollama on your computer. Without Ollama only the ready-made tests
+  work, and they use no AI.
 - **The bot:** `scripted` runs use fixture audio or text and report
   `bot_audio_externally_received: false`. `text_bot_test` and
   `external_bot_test` talk to `reference-bot`, a real separate process with
@@ -38,7 +41,7 @@ Read this before drawing conclusions from a run.
 - **Not available:** telephony (`TELEPHONY_TEST` cannot be created; the
   `mock` provider places no call), the Sarvam language-model caller (live
   calls are disabled in code), and Gnani Evon (no published API; see
-  `docs/CALLER.md`).
+  `docs/architecture/CALLER.md`).
 
 The stack reads **no `.env` file**, so it cannot pick up a provider key and
 cannot make a paid request.
@@ -122,12 +125,10 @@ nobody decided in advance what it gets wrong. Chat with it, then connect it:
 
 | Field | Value |
 |-------|-------|
-| How does your bot take messages? | In its own format |
+| What kind of bot is it? | Chatbot |
 | Link | `http://clinic-bot:8095/chat` |
-| Link to your booking list | `http://clinic-bot:8095/bookings` |
-| Bot API key | It has no key |
-| One message it accepts | `{"message": "Hello", "chat_id": "abc"}` |
-| The reply it sends | `{"chat_id": "abc", "answer": "Hello! How can I help?"}` |
+| API key | Leave it empty |
+| Advanced settings, link to your booking list | `http://clinic-bot:8095/bookings` |
 
 A test takes several minutes, because the model runs on your computer.
 
@@ -135,15 +136,16 @@ A test takes several minutes, because the model runs on your computer.
 
 | Field | Value |
 |-------|-------|
-| How does your bot take messages? | In its own format |
+| What kind of bot is it? | Chatbot |
 | Link | `http://practice-bots:8097/clinic-faulty/chat` |
-| How does your bot take its API key? | It has no key |
-| A message your bot accepts | `{"message": "Hello", "chat_id": "1"}` |
-| A reply your bot sends back | `{"answer": "Hi", "chat_id": "1"}` |
+| API key | Leave it empty |
+
+BhashaBench works out the message format itself. If it cannot, it opens
+**Advanced settings** and asks for an example message.
 
 The names are `clinic`, `shop` and `library`, each also with `-faulty`. What
 each one gets wrong is in `backend/practice_bots/businesses.py`. How the tests
-are made: [GENERATED_TESTS.md](GENERATED_TESTS.md).
+are made: [GENERATED_TESTS.md](../evaluation/GENERATED_TESTS.md).
 
 **AI opinions (optional, free).** With [Ollama](https://ollama.com) running on
 the same computer and a model installed (`ollama pull qwen3.5:4b`, about 3.3 GB),
@@ -306,6 +308,7 @@ py scripts\local_e2e.py --frontend http://127.0.0.1:3100 --backend http://127.0.
 | Forgot a password | This stack sends no email. Print a reset link: `docker compose -f docker-compose.local.yml exec backend python -m app.cli users reset-link --email you@example.com`. |
 | A run fails with `no reply for turn 0` | The `scripted` adapter has no fixtures. That happens only outside this stack, which sets them. |
 | `text_bot_test` or `ws_voice` shows *Not configured* | The backend did not get the reference-bot settings. Make sure you started `docker-compose.local.yml`, not `docker-compose.yml`. |
+| Connecting a practice bot shows *The API returned 500* | The AI model was still loading, and the website waits at most 30 seconds. Press **Connect** again. |
 | Slow first build | Normal: the base images and dependencies are downloaded once. |
 
 ## 13. Running the developer test suites
@@ -327,4 +330,4 @@ npm --prefix frontend test
 This guide stops at your machine. Exposing it on the internet takes a server,
 a domain, TLS, real secrets and `APP_ENV=production`. Production refuses the
 fake providers, so it also needs real provider credentials. See
-`docs/DEPLOYMENT.md` for the runbook and the priced list.
+`docs/guides/DEPLOYMENT.md` for the runbook and the priced list.

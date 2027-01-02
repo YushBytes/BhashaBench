@@ -33,7 +33,7 @@ internet --443--> reverse proxy (TLS) --127.0.0.1:3000--> frontend --/api/v1--> 
 | Off-host backup storage | Recommended | provider object storage, priced per GB stored; not yet chosen | to confirm |
 | Gnani Prisma / Timbre usage | Only for real audio runs | per the Gnani contract | owner's account |
 | Sarvam LLM caller | Not until live calls are authorised | capped at ₹100 by the ledger when authorised | `app/caller/llm/budget.py` |
-| Telephone number and calls | Not possible: no adapter exists | - | docs/TELEPHONY.md |
+| Telephone number and calls | Not possible: no adapter exists | - | docs/architecture/TELEPHONY.md |
 
 **Smallest monthly total** for a single public deployment: one VM plus a
 domain, roughly the price of a small VM per month plus about ₹80–90 per
@@ -97,7 +97,7 @@ name, and downgrading `bcf146f6c696` drops `telephony_calls` with its rows.
 
 The API refuses private, loopback, link-local and metadata destinations for
 every bot URL, and pins the address it checked into the connection
-(`docs/SECURITY.md`, "Outbound requests"). A host firewall rule adds a second,
+(`docs/architecture/SECURITY.md`, "Outbound requests"). A host firewall rule adds a second,
 independent layer: drop new connections from the API container to
 `169.254.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12` (except the compose network)
 and `192.168.0.0/16`. With `ufw` that is a `DOCKER-USER` chain rule. It is

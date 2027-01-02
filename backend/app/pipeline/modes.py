@@ -52,7 +52,7 @@ class ExecutionMode(StrEnum):
     the bot's words came back as text.
 
     Tests what an external bot *says* over `bhashabench-text-bot/1`
-    (`docs/BOT_PROTOCOL.md`). No audio moves, so it establishes nothing about
+    (`docs/guides/BOT_PROTOCOL.md`). No audio moves, so it establishes nothing about
     recognition, synthesis or audio quality - and it is never described as an
     audio or voice-bot test. Requires a text adapter that contacts an external
     system; `bot_text_externally_received` is computed from the replies.
